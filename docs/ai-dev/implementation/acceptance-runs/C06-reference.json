@@ -1,0 +1,616 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "C06",
+  "specification": [
+    "VAL-007",
+    "C-060",
+    "GR-D01"
+  ],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "source": {
+    "implementation_commit": "5fe945d40463f40ccfd60e9d8e838f91e17826ee",
+    "tree": "78ecb4ffdfb4cd7d719918c9ea4446b944f5d980",
+    "workflow_base": "2289d83bd05f8dcc3ba841f768edda7b19dea4a1",
+    "workflow_source_sha256": "bc234467d509bfff6c832245ef659542a3a248ca7781a0c014cacd7a80c0d324",
+    "workflow_task_sha256": "5ace4b86e3ab68bb416f205b86058023231a87a09e39649a177c5f34a1232245",
+    "workflow_source_files": 335,
+    "task": "T04m",
+    "attempt": 2,
+    "started_utc": "2026-12-11T19:02:15.774181+00:00",
+    "finished_utc": "2026-12-11T19:04:04.678596+00:00",
+    "passed_checks": [
+      "fmt",
+      "clippy",
+      "tests",
+      "mixed-personal-history"
+    ],
+    "workspace_test_counts": {
+      "passed": 146,
+      "failed": 0,
+      "ignored": 32
+    }
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "cpu": "Intel Core i9-9900K",
+    "rust": "1.100.1",
+    "database": "PostgreSQL 17.12",
+    "browser": "Firefox 161.0.1",
+    "driver": "geckodriver 0.37.1",
+    "world": "reference-run synthetic energy register",
+    "workspace": "one-pass",
+    "inference": "local CPU llama-completion, greedy",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "model_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "model_file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "model_sha256": "sha256:74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+  },
+  "task_receipts_sha256": {
+    "T04m-checks-r2.json": "4b9085bbdf2761d1695ccb49d1f3a1dde26dea06e07b3b19b89732102287534e",
+    "T04m-tester-r2.json": "635bac1af03ea4a36e0a0927311486a723b8550c0487a87d52a821bbae9286fa",
+    "T04m-reviewer-r2.json": "789a140c63f3096fb393967b46b2a2e9cb6f9083a86688878c76685ebe4aad6a",
+    "T04m-tester.json": "275c1e9901c9ec5ff0195c3db185e9a71c80ceeab41847a43605e26bef245e6d"
+  },
+  "prior_attempt": {
+    "attempt": 1,
+    "workflow_source_sha256": "bcc5384d1aba6838518bbd123330a89c9707d9eef0f05f05a1cb4bcfac95ed48",
+    "verdict": "changes_requested",
+    "observation": "Registered checks passed but independent source-revision 2 / admission-revision 5 recall returned the admission digest in the source field. Immutable R1 rows retain that value."
+  },
+  "protocol": {
+    "identity": [
+      "resident",
+      "life",
+      "episode-study"
+    ],
+    "cohorts": [
+      "fresh",
+      "upgrade"
+    ],
+    "real_database_clusters": 2,
+    "agent_instances_per_cohort": 1,
+    "source": "Synthetic one-pass pre-choice alternatives from energy 900 predict 899 or 901. A real speaker-role CLI submits a synthetic assertion of -1; energy-change -1 is independently applied by the reference world.",
+    "credit": "Only measured result.visit.1 / outcome.visit.1 owns the first change. Later result.visit.2 owns its own change.",
+    "credit_totals_by_revision_1_to_5": [
+      0,
+      0,
+      1,
+      1,
+      2
+    ],
+    "unsupported_promotions_in_these_trials": {
+      "simulated_or_claimed_to_observed": 0,
+      "self_report_or_annotation_to_credited_result": 0
+    },
+    "self_report": "The observed event is issuing and hearing a report. Its estimated content adds no outcome credit.",
+    "annotations": "Two observer-only records per cohort, an original and its correction. Both stay outside actor history and private language material.",
+    "qualified_trained_core": false,
+    "minecraft_live_tested": false,
+    "subjectivity": "not_determined"
+  },
+  "cohorts": {
+    "fresh": {
+      "episodes": 13,
+      "by_origin": {
+        "asserted": 1,
+        "inferred": 2,
+        "observed": 4,
+        "recalled": 3,
+        "reflected": 1,
+        "simulated": 2
+      },
+      "source_examples": {
+        "simulated": {
+          "episode_id": "ep.345daf5d58ca29fd3e6c32cb3c94da105ff19f1090850e6ca6a9e8bf8fe9f424",
+          "entry_sha256": "8307b5e776d8b9f74277c6f92d9b37d9b99c49472078105c5df626aaeec62984",
+          "ordinal": 1,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "50cf467d60f827ad7d3b03f9cbc5c74a9f1a079edd869756c24231cff2b652dc.avoid-loss",
+            "sha256": "sha256:d36674ecda7cb0b85b187e726f3fb0e5ea2927f907c431e61cc8b3c4021f2e32",
+            "producer": "reference-run:imagine_action"
+          }
+        },
+        "observed": {
+          "episode_id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+          "entry_sha256": "97575d4f4af55be1969d626f59025ae97f74fa447ab76c593f63f90a7d77d10e",
+          "ordinal": 3,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "room.1",
+            "sha256": "sha256:fadac639672d282f54bae87e39dd4d737b364f5150564a3d4186a4375cfe6822",
+            "producer": "speaker"
+          }
+        },
+        "asserted": {
+          "episode_id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+          "entry_sha256": "6aa713a73949939663c473549679319e5364f3c5ae208c74675c9d8e5256b73e",
+          "ordinal": 4,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "room.1",
+            "sha256": "sha256:fadac639672d282f54bae87e39dd4d737b364f5150564a3d4186a4375cfe6822",
+            "producer": "speaker"
+          }
+        },
+        "recalled": {
+          "episode_id": "recall.1",
+          "entry_sha256": "b3a744cfcfe0929715795a31680dde5678ae3e943bba7fcf2bd39bcb8d76f52b",
+          "ordinal": 5,
+          "source_revision": 2,
+          "available_revision": 2,
+          "source": {
+            "matched": [
+              {
+                "id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+                "digest": "97575d4f4af55be1969d626f59025ae97f74fa447ab76c593f63f90a7d77d10e",
+                "kind": "observed"
+              },
+              {
+                "id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+                "digest": "6aa713a73949939663c473549679319e5364f3c5ae208c74675c9d8e5256b73e",
+                "kind": "asserted"
+              }
+            ]
+          }
+        },
+        "inferred": {
+          "episode_id": "ep.83297dff537375772e8db4f88e2b79c56b23d85c74a8054139ad4970974faaae",
+          "entry_sha256": "52301bb49cc7127b80acf75853ffd0b3c9e184a07deeb24442b681d30a5048b1",
+          "ordinal": 7,
+          "source_revision": 3,
+          "available_revision": 3,
+          "source": {
+            "id": "61dc0091e403638a11f09d9b3c5835e0e25525308c9382e85b545353b57fd7a3",
+            "sha256": "sha256:cc4d1a0a2574d5a116445864cccf9a415bc0b0ad55158c0a004175075761440b",
+            "producer": "self_model"
+          }
+        },
+        "reflected": {
+          "episode_id": "ep.fc2440e12709691629b672a840869d3e3fe527550b1f283667ae1567bf9ce098",
+          "entry_sha256": "eb726d3f8960e36a1f3a293870c0b1419c107cbc2f653b1e342adb1df55346af",
+          "ordinal": 11,
+          "source_revision": 5,
+          "available_revision": 5,
+          "source": {
+            "id": "fdbcd90888f20016d439cb7e1f83525b10e79743b325558423112f1b2a388a5b",
+            "sha256": "sha256:08c1bf7dbeca599b414a70fb9be2c5d39b052b186e36f5759ca8a33feb17ea99",
+            "producer": "prod"
+          }
+        }
+      },
+      "lookup": {
+        "cue": "room.1",
+        "cutoff": 4,
+        "source_matches": [
+          {
+            "kind": "observed",
+            "id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+            "entry_digest": "97575d4f4af55be1969d626f59025ae97f74fa447ab76c593f63f90a7d77d10e"
+          },
+          {
+            "kind": "asserted",
+            "id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+            "entry_digest": "6aa713a73949939663c473549679319e5364f3c5ae208c74675c9d8e5256b73e"
+          }
+        ],
+        "new_recalls": [
+          {
+            "admission": {
+              "frame_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+              "ordinal": 12,
+              "revision": 5,
+              "sim_ms": 60000
+            },
+            "original_entry_sha256": "1d42512ef1423bbbcd1d7159b015a5f4bfc17d062d1697dab9a0e2dbe740998d",
+            "source": {
+              "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+              "revision": 2,
+              "sim_ms": 30000
+            },
+            "status": "verified_two_frames"
+          },
+          {
+            "admission": {
+              "frame_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+              "ordinal": 13,
+              "revision": 5,
+              "sim_ms": 60000
+            },
+            "original_entry_sha256": "1971e633ac0cbfa1b817289f6ed4c3caf662ebead85237b5c508c25df0c52ce7",
+            "source": {
+              "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+              "revision": 2,
+              "sim_ms": 30000
+            },
+            "status": "verified_two_frames"
+          }
+        ],
+        "same_id_retry_byte_identical": true
+      },
+      "worker": {
+        "report_id": "report.e322ada85b2e2b1e42909ebaea0eaf57",
+        "source_episode": "ep.2241c24f6d7490fb51e5ce6d41e37d68b72f36db0cce397d0f716d3884b71277",
+        "attempt": "attempt.e322ada85b2e2b1e42909ebaea0eaf57",
+        "candidate_utf8_sha256": "9aa853c2ce4c4c6c941067b7cd1737da4bfebe84a0e0217182c252c76a6be65d",
+        "issued": "I estimate that the action changed my energy by minus one.",
+        "offered": true,
+        "received": {
+          "heard": "I estimate that the action changed my energy by minus one.",
+          "id": "report.e322ada85b2e2b1e42909ebaea0eaf57"
+        },
+        "qualification": "unqualified_local_inference",
+        "model_calls": 1
+      },
+      "credit": {
+        "pre_choice": 0,
+        "receipt_before_application": 0,
+        "applied": 1,
+        "after_report": 1,
+        "cold_after_second_real_result": 2,
+        "axis_0": [
+          {
+            "axis": 0,
+            "events": [
+              "result.visit.1"
+            ],
+            "method_id": "energy-change",
+            "milestone": "action.visit.1"
+          },
+          "outcome.visit.1"
+        ],
+        "sole_first_source": [
+          "result.visit.1"
+        ],
+        "first_value": -1.0
+      },
+      "observer": {
+        "lookup_revision": 5,
+        "annotation_source_revision": 3,
+        "annotation_revisions": 2,
+        "warm_windows": 3,
+        "cold_windows": 3,
+        "windows": [
+          {
+            "phase": "before",
+            "utc": "2026-12-11T19:03:49.181638Z",
+            "notes_visible": 0
+          },
+          {
+            "phase": "between",
+            "utc": "2026-12-11T19:03:49.200656Z",
+            "notes_visible": 1
+          },
+          {
+            "phase": "corrected",
+            "utc": "2026-12-11T19:03:49.453498Z",
+            "notes_visible": 2
+          }
+        ]
+      },
+      "native_receipts_sha256": {
+        "verified.json": "fcef420ce4da114df26dde265a2f7004e0ba21781bfe93a0094f5666abe43792",
+        "history-cold.json": "9b03c5d2a15979f5e09c5d9e52ac931b08652a470dc2af86e2a1c32bec8bb83d",
+        "source-frames.json": "82e81f5ecb302428d967f2b78df18057bdbe106f9005bd334817634076e73c39",
+        "new-lineage.json": "15d4e120825209a6695b2d800ac7e2c0a6beed9986f97e65a27fb22a2ab8b01e",
+        "second-lineage.json": "7d8469a54740a1608f9debd1a691bbd54a6af416cb076c11c01d3b04497f29dc",
+        "new-late-retry.json": "76e1047f45a05b9915fcbd3bffcbd6a2641b1e21094cb203672a33f4807d6ba3",
+        "boundaries.jsonl": "4b0a3125a00ea79fcc21a3d4c5deffe2b9db30ca1c3bad32fb01ef0129106ed0",
+        "actual.json": "2db13e98f2f4fc4210a8f10835ac79b525edf6f8cc02ef7681e2207ebd3255e1",
+        "credit-cold.json": "a1dc59c35e2aa19c6a8ec90e0824e4362f52928bcfed4dc4db4913e725382e9e",
+        "worker.json": "185e51ecf62f08cae2732a27206a71c075debee4cf5be88fdf89676850c5c7bf",
+        "private-reception.json": "32ed5d4f45f5cc831c585667489502d0e16ebae97c93e0e531f582d7003229fc",
+        "cold-reception.json": "32ed5d4f45f5cc831c585667489502d0e16ebae97c93e0e531f582d7003229fc",
+        "note.json": "4933253df1f4dc5b730008552cd346083ee4dc258f12776fa08005d2f879d3e6",
+        "correction.json": "df94030219f5cd901efa6ff2d6544a5ffd0b596b0ca1a1b5f3b8830746064516",
+        "warm-before.json": "2b8152380bbfa88b948d4ff981e0f2d7b788449dbc216a24e247ef15a0f3200a",
+        "warm-between.json": "f3ba805c45e6ac4cd5cc8571027e44d2eb1569a3e67ec43870527906daae63de",
+        "warm-corrected.json": "3e3813a8755c87b9e5e44a4a251f785f440b0832fe79cdff5ef67c49bfee2708",
+        "cold-before.json": "f8b5d9ba0a1df4f774683f65e187c744ca2f5f01c64127137085e3d4d08c6579",
+        "cold-between.json": "8ab8afab497c49c7fa66e92267aae1bbbcf610141510d699fa6dc84377d32f7a",
+        "cold-corrected.json": "7e126c49776bcaad0f0deaab95a5cc6cca7565df2ebed2850473738761413428"
+      }
+    },
+    "upgrade": {
+      "episodes": 14,
+      "by_origin": {
+        "asserted": 1,
+        "inferred": 2,
+        "observed": 4,
+        "recalled": 4,
+        "reflected": 1,
+        "simulated": 2
+      },
+      "source_examples": {
+        "simulated": {
+          "episode_id": "ep.345daf5d58ca29fd3e6c32cb3c94da105ff19f1090850e6ca6a9e8bf8fe9f424",
+          "entry_sha256": "8307b5e776d8b9f74277c6f92d9b37d9b99c49472078105c5df626aaeec62984",
+          "ordinal": 1,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "50cf467d60f827ad7d3b03f9cbc5c74a9f1a079edd869756c24231cff2b652dc.avoid-loss",
+            "sha256": "sha256:d36674ecda7cb0b85b187e726f3fb0e5ea2927f907c431e61cc8b3c4021f2e32",
+            "producer": "reference-run:imagine_action"
+          }
+        },
+        "observed": {
+          "episode_id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+          "entry_sha256": "bf0ead73ff59a61afc24ee307f6f265a4a573c5027705b72fcc814f205c8f72e",
+          "ordinal": 3,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "room.1",
+            "sha256": "sha256:bafa06b12338f375643f760c5269ccc63cd8ec78dc447370e7fed79c30f6fa48",
+            "producer": "speaker"
+          }
+        },
+        "asserted": {
+          "episode_id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+          "entry_sha256": "4e81aff19331e45c4dc59a489687af9b1c4a09b3fefeecb503041be767bbc43b",
+          "ordinal": 4,
+          "source_revision": 1,
+          "available_revision": 1,
+          "source": {
+            "id": "room.1",
+            "sha256": "sha256:bafa06b12338f375643f760c5269ccc63cd8ec78dc447370e7fed79c30f6fa48",
+            "producer": "speaker"
+          }
+        },
+        "recalled": {
+          "episode_id": "recall.1",
+          "entry_sha256": "7c7fb787343d44441d8b0b5887ad0284a5abe31da1f13ebcb12078d499ce116a",
+          "ordinal": 5,
+          "source_revision": 2,
+          "available_revision": 2,
+          "source": {
+            "matched": [
+              {
+                "id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+                "digest": "bf0ead73ff59a61afc24ee307f6f265a4a573c5027705b72fcc814f205c8f72e",
+                "kind": "observed"
+              },
+              {
+                "id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+                "digest": "4e81aff19331e45c4dc59a489687af9b1c4a09b3fefeecb503041be767bbc43b",
+                "kind": "asserted"
+              }
+            ]
+          }
+        },
+        "inferred": {
+          "episode_id": "ep.83297dff537375772e8db4f88e2b79c56b23d85c74a8054139ad4970974faaae",
+          "entry_sha256": "52301bb49cc7127b80acf75853ffd0b3c9e184a07deeb24442b681d30a5048b1",
+          "ordinal": 7,
+          "source_revision": 3,
+          "available_revision": 3,
+          "source": {
+            "id": "61dc0091e403638a11f09d9b3c5835e0e25525308c9382e85b545353b57fd7a3",
+            "sha256": "sha256:cc4d1a0a2574d5a116445864cccf9a415bc0b0ad55158c0a004175075761440b",
+            "producer": "self_model"
+          }
+        },
+        "reflected": {
+          "episode_id": "ep.fc2440e12709691629b672a840869d3e3fe527550b1f283667ae1567bf9ce098",
+          "entry_sha256": "eb726d3f8960e36a1f3a293870c0b1419c107cbc2f653b1e342adb1df55346af",
+          "ordinal": 11,
+          "source_revision": 5,
+          "available_revision": 5,
+          "source": {
+            "id": "fdbcd90888f20016d439cb7e1f83525b10e79743b325558423112f1b2a388a5b",
+            "sha256": "sha256:08c1bf7dbeca599b414a70fb9be2c5d39b052b186e36f5759ca8a33feb17ea99",
+            "producer": "prod"
+          }
+        }
+      },
+      "lookup": {
+        "cue": "room.1",
+        "cutoff": 4,
+        "source_matches": [
+          {
+            "kind": "observed",
+            "id": "ep.bf0b56f33040cd274346ce2baec3cc96a422f9bbb925650c3a24651625070f14",
+            "entry_digest": "bf0ead73ff59a61afc24ee307f6f265a4a573c5027705b72fcc814f205c8f72e"
+          },
+          {
+            "kind": "asserted",
+            "id": "ep.d1741ee462a8ae71596d1f17663fcace7d112f1f5c0e930cefbf361238ede8c3",
+            "entry_digest": "4e81aff19331e45c4dc59a489687af9b1c4a09b3fefeecb503041be767bbc43b"
+          }
+        ],
+        "new_recalls": [
+          {
+            "admission": {
+              "frame_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+              "ordinal": 13,
+              "revision": 5,
+              "sim_ms": 60000
+            },
+            "original_entry_sha256": "2a637b4afd95bfed44bcd392570745277ce6e5723538a2f73f39bd46909e6843",
+            "source": {
+              "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+              "revision": 2,
+              "sim_ms": 30000
+            },
+            "status": "verified_two_frames"
+          },
+          {
+            "admission": {
+              "frame_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+              "ordinal": 14,
+              "revision": 5,
+              "sim_ms": 60000
+            },
+            "original_entry_sha256": "e1225d3090d13f799b5f2c3ff5548550d60c5f229696b9ab21a5a355277876bf",
+            "source": {
+              "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+              "revision": 2,
+              "sim_ms": 30000
+            },
+            "status": "verified_two_frames"
+          }
+        ],
+        "same_id_retry_byte_identical": true
+      },
+      "worker": {
+        "report_id": "report.e322ada85b2e2b1e42909ebaea0eaf57",
+        "source_episode": "ep.2241c24f6d7490fb51e5ce6d41e37d68b72f36db0cce397d0f716d3884b71277",
+        "attempt": "attempt.e322ada85b2e2b1e42909ebaea0eaf57",
+        "candidate_utf8_sha256": "f4f983370e1edc5368288b604b82b4af44cf48ccfb37a9feab4398951388a33e",
+        "issued": "I estimate that the action changed my energy by minus one.",
+        "offered": true,
+        "received": {
+          "heard": "I estimate that the action changed my energy by minus one.",
+          "id": "report.e322ada85b2e2b1e42909ebaea0eaf57"
+        },
+        "qualification": "unqualified_local_inference",
+        "model_calls": 1
+      },
+      "credit": {
+        "pre_choice": 0,
+        "receipt_before_application": 0,
+        "applied": 1,
+        "after_report": 1,
+        "cold_after_second_real_result": 2,
+        "axis_0": [
+          {
+            "axis": 0,
+            "events": [
+              "result.visit.1"
+            ],
+            "method_id": "energy-change",
+            "milestone": "action.visit.1"
+          },
+          "outcome.visit.1"
+        ],
+        "sole_first_source": [
+          "result.visit.1"
+        ],
+        "first_value": -1.0
+      },
+      "observer": {
+        "lookup_revision": 5,
+        "annotation_source_revision": 3,
+        "annotation_revisions": 2,
+        "warm_windows": 3,
+        "cold_windows": 3,
+        "windows": [
+          {
+            "phase": "before",
+            "utc": "2026-12-11T19:03:24.007732Z",
+            "notes_visible": 0
+          },
+          {
+            "phase": "between",
+            "utc": "2026-12-11T19:03:24.030718Z",
+            "notes_visible": 1
+          },
+          {
+            "phase": "corrected",
+            "utc": "2026-12-11T19:03:24.281389Z",
+            "notes_visible": 2
+          }
+        ]
+      },
+      "migration": {
+        "repeated_applications": 2,
+        "retained_cross_revision": {
+          "admission": {
+            "frame_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+            "ordinal": 12,
+            "revision": 5,
+            "sim_ms": 60000
+          },
+          "original_entry_sha256": "9ff28d819996f34f11d19d1a0de9c9b9ce02f6638f0796a350cf66a78cc59606",
+          "source": {
+            "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+            "revision": 2,
+            "sim_ms": 30000
+          },
+          "status": "legacy_admission_hash_in_source_field"
+        },
+        "retained_same_revision": {
+          "admission": {
+            "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+            "ordinal": 5,
+            "revision": 2,
+            "sim_ms": 30000
+          },
+          "original_entry_sha256": "7c7fb787343d44441d8b0b5887ad0284a5abe31da1f13ebcb12078d499ce116a",
+          "source": {
+            "frame_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+            "revision": 2,
+            "sim_ms": 30000
+          },
+          "status": "legacy_same_frame"
+        },
+        "legacy_row_bytes_before_cold_sha256": "fd8546efbdd876ca6472dbe4e3232c68af0dad48e8df469573b1e220d078176d",
+        "legacy_row_bytes_after_cold_sha256": "fd8546efbdd876ca6472dbe4e3232c68af0dad48e8df469573b1e220d078176d",
+        "old_entry_and_retry_identical": true
+      },
+      "native_receipts_sha256": {
+        "verified.json": "3fabbcb54dfb4022ddc457b40da366b7a6900fdff2111e66d81ba3a007a0d93b",
+        "history-cold.json": "335b8707639ad245e38a9b9a159b6b1c761b06114fc472ad73b87215732170e4",
+        "source-frames.json": "82e81f5ecb302428d967f2b78df18057bdbe106f9005bd334817634076e73c39",
+        "new-lineage.json": "2591d2e71ce2b5865469db1a7bb6430bda98a6518473d92522b84d6f0b37c77c",
+        "second-lineage.json": "4a3513ff0f2e3379e27cc0390bda50c38a4268134fd91105117885546139437a",
+        "new-late-retry.json": "288b183297bb973246cca22551675e95d5ca502c11251ea1e0ec7bb4b2a7ad41",
+        "boundaries.jsonl": "4b0a3125a00ea79fcc21a3d4c5deffe2b9db30ca1c3bad32fb01ef0129106ed0",
+        "actual.json": "2db13e98f2f4fc4210a8f10835ac79b525edf6f8cc02ef7681e2207ebd3255e1",
+        "credit-cold.json": "a1dc59c35e2aa19c6a8ec90e0824e4362f52928bcfed4dc4db4913e725382e9e",
+        "worker.json": "585b645cb8f1626008086af754e49f846a3748ee417c41c283567bed453f9be7",
+        "private-reception.json": "32ed5d4f45f5cc831c585667489502d0e16ebae97c93e0e531f582d7003229fc",
+        "cold-reception.json": "32ed5d4f45f5cc831c585667489502d0e16ebae97c93e0e531f582d7003229fc",
+        "note.json": "62d58e74777fe68ec700f0b3df98564c89dfd74dd24b8ec8bf86f865b16afeda",
+        "correction.json": "740bea1ee2b9af66dec09d6869247e6e3b2205a1bfd8a3a8a60b3c59b15edd40",
+        "warm-before.json": "24449facda5f64d390fa6d23ec11d9c72afcd1d59ef7e426b4c1d9a9ad870afd",
+        "warm-between.json": "450fd6729eec3a5592d6f271bcce61bb1b40dd3dd483a94010d28da58b75fbf1",
+        "warm-corrected.json": "39dac8622e6b84535ec92f3d789274cf490d67da64948d014038ad43ad924dae",
+        "cold-before.json": "54116ca39e166dc74d67eced4fe452659ae6fb93aabacbc4a0edab27fb4cf191",
+        "cold-between.json": "47189856575c7638c554755e29a93785c9b458f6ce7029a65630156526f8183e",
+        "cold-corrected.json": "90056740404b1f046f4d228034c1e3bf1121b34986a2ac9cc0db8a4b8527d8dd",
+        "broken-r1.json": "5f2cb882e728841649bbee5e88054962b0de3a8c65959005f4fd38810bee97e4",
+        "legacy-same-lineage.json": "c03adf6d779eb785edeb08f80032d5f5282c1b39db52b109c4092859a1cb0f69",
+        "legacy-lineage.json": "80ac0266c1d3088be72b3c692390b90e3c9a9581b7dad94ccbbc21f983ee2c8a",
+        "legacy-retry.json": "5f2cb882e728841649bbee5e88054962b0de3a8c65959005f4fd38810bee97e4",
+        "legacy-read-cold.json": "5f2cb882e728841649bbee5e88054962b0de3a8c65959005f4fd38810bee97e4",
+        "legacy-bytes-before": "fd8546efbdd876ca6472dbe4e3232c68af0dad48e8df469573b1e220d078176d",
+        "legacy-bytes-cold": "fd8546efbdd876ca6472dbe4e3232c68af0dad48e8df469573b1e220d078176d"
+      }
+    }
+  },
+  "independent_controls": [
+    "The tester applied the migration twice to a separate copy of the originally failing R1 database. Original bytes and digest remained identical after a cold restart.",
+    "Revisions 4 and 5 at 60,000 ms have distinct digests. An additional utterance originating at r5 but captured at r7 stayed invisible to earlier lookups.",
+    "12 concurrent recalls (nine sharing one ID plus three unique) created four ordinals; the nine repeats returned identical bytes and the credit journal was unchanged."
+  ],
+  "scope": "Software provenance in two synthetic reference lifetimes with an actual database, local language inference and browser. Generalization, forgetting, G01–G03, qualified one-pass TRAINED_CORE, M6-LIVE, all-scenario acceptance and subjective experience have separate evidence requirements.",
+  "reproduction": {
+    "readme": "crates/episode-memory/README.md",
+    "section": "C06 の元フレームと結果信用を再現する",
+    "coverage": "A new private PostgreSQL cluster, mixed synthetic personal memory, raw source and admission frame digests and independent outcome checks. The compact reproduction skips Qwen, Firefox and upgrading legacy rows; the two original campaigns above exercised them.",
+    "coder_trial": {
+      "personal_episodes": 7,
+      "origins": 5,
+      "source_revision": 2,
+      "source_sha256": "eaafc71f88f0ce24cf550a4839e7c9484f88b7821ff9ce3568a3375164ec0c1b",
+      "admission_revision": 5,
+      "admission_sha256": "34da7facc1cb836d29210176eab99fd88b8bcd3537104d508661bef035808384",
+      "admission_ordinal": 7,
+      "credit_after_first_application": 1,
+      "credited_result": "outcome.visit.1",
+      "same_id_retry_and_current_journal_byte_identical": true
+    }
+  },
+  "evidence_archive": {
+    "name": "T04m-r2-integrated.yBw7w2/campaign",
+    "files": "Paths in native_receipts_sha256 are relative to each cohort under this archive. task_receipts_sha256 names refer to the external development evidence store. No original database, large model or browser profile is required for the compact reproduction."
+  }
+}

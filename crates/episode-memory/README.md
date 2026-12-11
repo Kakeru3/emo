@@ -44,3 +44,82 @@ PGを停止して起動後も同じIDと版・取込順で読める。古い版�
 `recall ID CUE SOURCE_REV THROUGH` の `SOURCE_REV` と `THROUGH` は検索対象の上限。出力の `frame_sha256` はその元の版、`available_frame` は実際に想起を記録した版のSHA-256。`source_ms` と `available_ms` はそれぞれのフレームの個体時刻。`available_ordinal` はこの新規行自身の実際の取込順。同じIDと同じ条件の再試行は保存済みの原本を返す。別のIDで同じ手掛かりを後で想起した場合は、新しい取込順を持つ別の経験になる。
 
 既設のR1データベースには所有者が `psql -X -v ON_ERROR_STOP=1 "$EMO_DATABASE_URL" -f crates/episode-memory/sql/recall_v2.sql` を適用する。新規DBでは通常の `install.sql` が実行する。旧行とそのdigestは保存時のまま保持する。本人の `episode-memory lineage ID REV --through ORD` と履歴の `recall_lineage`、観察画面の明細で、原本と照合した2つのフレームを調べられる。`legacy_same_frame` は元の版と取込版が一致した旧形式。`legacy_admission_hash_in_source_field` は旧形式の元フレーム欄に取込版のSHAが入った履歴で、`read` と同一ID再試行は診断を標準エラーに出して原本を返す。旧記録の原資料を確かめる場合は診断の `source` を使う。`inconsistent` は形式で説明できない矛盾で、通常の想起としての再利用を拒否する。
+
+### C06 の元フレームと結果信用を再現する
+
+リポジトリのルートで、一般ユーザーが以下の Bash ブロックを実行する。固定したRust toolchain、Cargo依存パッケージ、Cリンカー、PostgreSQL 17の `initdb`・`pg_ctl`・`psql`、jq 1.6以上を使う。自分だけが入れる一時ディレクトリに新規クラスタを作り、Unixソケットだけで接続する。終了時に停止し、JSONとDBを表示されたディレクトリに残す。既存の生活DBへの接続情報は使わない。
+
+```bash
+set -euo pipefail
+umask 077
+target=${C06_TARGET_DIR:-target}
+cargo build --locked --target-dir "$target" -p episode-memory -p reference-run -p emo-workspace-core --bins
+ep="$target/debug/episode-memory"
+core="$target/debug/reference-run"
+ws="$target/debug/emo-workspace-core"
+out=$(mktemp -d)
+printf 'C06 %s\n' "$out"
+initdb -D "$out/db" -U c06_owner -A trust --no-locale -E UTF8 > "$out/init.log"
+pg_ctl -D "$out/db" -l "$out/postgres.log" -o "-k $out -p 55461 -c listen_addresses=''" -w start
+trap 'pg_ctl -D "$out/db" -m fast -w stop' EXIT
+owner="host=$out port=55461 dbname=postgres user=c06_owner"
+export EMO_DATABASE_URL="$owner"
+sql() { psql -XqAt -v ON_ERROR_STOP=1 -d "$owner" "$@"; }
+actor() { EMO_DATABASE_URL="host=$out port=55461 dbname=postgres user=c06_actor" "$ep" "$@"; }
+capture() { "$ep" capture resident life episode-study "$@"; }
+"$core" init resident life > "$out/genesis.json"
+sql -c 'CREATE ROLE c06_actor LOGIN; CREATE ROLE c06_pub LOGIN; CREATE ROLE c06_talker LOGIN; CREATE ROLE c06_listener LOGIN'
+for script in crates/observer/annotation/install.sql crates/post-reflection/sql/install.sql crates/episode-memory/sql/install.sql; do
+  sql -f "$script"
+done
+sql -v agent=resident -v branch=life -v run=episode-study -v actor=c06_actor \
+    -v publisher=c06_pub -v speaker=c06_talker -v receiver=c06_listener -f crates/episode-memory/sql/enroll.sql
+
+"$ws" derive resident life one-pass 1 > "$out/ws1.json"
+capture 1 --imagine avoid-loss --imagine recover > "$out/imagine.json"
+EMO_DATABASE_URL="host=$out port=55461 dbname=postgres user=c06_talker" \
+  "$ep" speak room.1 'I say that resident lost energy, a change of minus one.'
+capture 1 > "$out/heard.json"
+"$core" step resident life visit.1 --stop-after effect > "$out/effect.json"
+"$ws" derive resident life one-pass 2 > "$out/ws2.json"
+capture 2 > "$out/capture2.json"
+actor history 2 > "$out/early.json"
+cutoff=$(jq -er 'map(.ordinal)|max' "$out/early.json")
+"$ep" credit resident life 2 > "$out/before.json"
+"$core" resume resident life > "$out/applied.json"
+"$ws" derive resident life one-pass 3 > "$out/ws3.json"
+capture 3 > "$out/capture3.json"
+"$ep" credit resident life 3 > "$out/actual.json"
+"$core" step resident life visit.2 > "$out/later.json"
+"$ep" credit resident life 5 > "$out/credit5.before"
+actor recall later.1 room.1 2 "$cutoff" > "$out/recall.json"
+actor recall later.1 room.1 2 "$cutoff" > "$out/retry.json"
+cmp "$out/recall.json" "$out/retry.json"
+actor lineage later.1 5 > "$out/lineage.json"
+"$ep" credit resident life 5 > "$out/credit5.after"
+cmp "$out/credit5.before" "$out/credit5.after"
+sql -c "SELECT jsonb_object_agg(revision,jsonb_build_object('sha',encode(sha256(state_bytes),'hex'),'stored',encode(state_digest,'hex'),'ms',convert_from(state_bytes,'UTF8')::jsonb->'sim_ms')) FROM emo_store.core_frames WHERE (agent_id,branch_id)=('resident','life') AND revision IN (2,5)" > "$out/frames.json"
+actor history 5 > "$out/history.json"
+jq -e --slurpfile f "$out/frames.json" --slurpfile r "$out/recall.json" --slurpfile h "$out/history.json" '
+  .status=="verified_two_frames" and .source.revision==2 and .admission.revision==5
+  and .source.sim_ms==30000 and .admission.sim_ms==60000
+  and .source.sim_ms==$f[0]["2"].ms and .admission.sim_ms==$f[0]["5"].ms
+  and $f[0]["2"].sha==$f[0]["2"].stored and $f[0]["5"].sha==$f[0]["5"].stored
+  and .source.frame_sha256==$f[0]["2"].sha and .admission.frame_sha256==$f[0]["5"].sha
+  and .source.frame_sha256!=.admission.frame_sha256 and .source.frame_sha256==$r[0].frame_sha256
+  and .admission.frame_sha256==$r[0].available_frame and .admission.ordinal==$r[0].available_ordinal
+  and .admission.ordinal>$r[0].cutoff and ([$h[0][]|select(.id=="later.1")|.ordinal]==[.admission.ordinal])
+  and ([$h[0][].episode.kind]|unique)==["asserted","inferred","observed","recalled","simulated"]
+  and ([$r[0].matched[]|{id,digest}] - [$h[0][]|{id,digest:.sha256}])==[]
+  and ([$r[0].matched[].kind]|sort)==["asserted","observed"]
+  and ([$r[0].matched[]|select(.kind=="asserted")|.claim.verification_status]==["unverified"])
+' "$out/lineage.json"
+jq -e --slurpfile b "$out/before.json" '
+  $b[0].credited==0 and .credited==1 and (.measurement_owners|length)==1
+  and .journal[0].record.provenance=="Observed" and .journal[0].record.event_ids==["result.visit.1"]
+  and .journal[0].record.measurements[0].value == -1 and .measurement_owners[0][1]=="outcome.visit.1"
+' "$out/actual.json"
+cat "$out/lineage.json"
+```
+
+二つの `true` は、聞いた事実と話者の未確認の主張をたどる想起が元の第2版と取込時の第5版に結び付いたこと、および最初の行為の実測だけが第3版で信用を得たことを表す。第5版には別の行為結果もあるので、当時の台帳全体を想起の前後で比較する。発話生成、私有受領、反省、注釈をDBと観察サービスの再起動前後に実Firefoxから確認した試行、および旧データ移行の測定値は[正式なC06試行記録](../../docs/ai-dev/implementation/acceptance-runs/C06-reference.json)にある。
