@@ -16,7 +16,41 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 mod wire {
     include!(concat!(env!("OUT_DIR"), "/emotionai.v1.rs"));
 }
+pub use jsonschema_value::cmp::equal as json_schema_equal;
 pub use wire::Envelope;
+
+/// Return an exact, nonnegative v2 transport integer independent of how its
+/// decimal point or exponent was written. The largest safe value is 2^53−1.
+pub fn safe_integer(value: &Value) -> Option<u64> {
+    use jsonschema_value::numeric::bignum::{Decimal, try_parse_bigint};
+    const MAX: u64 = (1 << 53) - 1;
+    let number = value.as_number()?;
+    if let Some(n) = number.as_u64() {
+        return (n <= MAX).then_some(n);
+    }
+    // Most integral decimal/exponent spellings fit the library's bounded
+    // integer parser. Preserve contract semantics even beyond its digit budget.
+    if let Some(integer) = try_parse_bigint(number) {
+        let n = u64::try_from(integer).ok()?;
+        return (n <= MAX).then_some(n);
+    }
+    let exact = Decimal::parse(number.as_str());
+    if !exact.is_integer() {
+        return None;
+    }
+    // Comparisons use the original decimal and never expand a large exponent.
+    let mut low = 0u64;
+    let mut high = MAX;
+    while low <= high {
+        let mid = low + (high - low) / 2;
+        match exact.cmp(&Decimal::parse(&mid.to_string())) {
+            std::cmp::Ordering::Equal => return Some(mid),
+            std::cmp::Ordering::Greater => low = mid + 1,
+            std::cmp::Ordering::Less => high = mid.checked_sub(1)?,
+        }
+    }
+    None
+}
 
 pub const MAX_ENVELOPE_BYTES: usize = 8 * 1024 * 1024;
 pub const CONFIG_SCHEMA: &str = "urn:emotion-ai:config:2026-12-08-v2";
@@ -124,6 +158,9 @@ struct RecordType {
 }
 
 pub struct Contracts {
+    verbal_report_view: Validator,
+    communication_intent: Validator,
+    language_control: Validator,
     config: Validator,
     records: BTreeMap<String, RecordType>,
 }
@@ -188,7 +225,76 @@ impl Contracts {
                 );
             }
         }
-        Ok(Self { config, records })
+        let verbal_report_view =
+            compile("urn:emotion-ai:payloads:2026-12-08-v2#/$defs/VerbalReportView")?;
+        let communication_intent =
+            compile("urn:emotion-ai:payloads:2026-12-08-v2#/$defs/CommunicationIntent")?;
+        // Local control binds an admitted WorkerTask and CommunicationIntent.
+        // Resolve nested shapes against the published v2 documents so limits,
+        // field closure, and exact decimal rules match the transport schemas.
+        let task = "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/WorkerTask/properties";
+        let intent = "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/CommunicationIntent/properties";
+        let mut fields = serde_json::Map::new();
+        for key in [
+            "identity",
+            "state",
+            "read_set",
+            "task_id",
+            "attempt_id",
+            "model_artifact_id",
+            "embodiment_epoch",
+            "goal_epoch",
+            "cancellation_generation",
+        ] {
+            fields.insert(key.into(), json!({"$ref":format!("{task}/{key}")}));
+        }
+        for key in ["task_sha256", "view_sha256", "intent_sha256"] {
+            fields.insert(
+                key.into(),
+                json!({"$ref":format!("{task}/expected_output_schema_digest")}),
+            );
+        }
+        for key in ["communication_intent_id", "recipient_refs"] {
+            fields.insert(key.into(), json!({"$ref":format!("{intent}/{key}")}));
+        }
+        fields.insert(
+            "sim_ms".into(),
+            json!({"$ref":format!("{task}/valid_until_sim_time_ms")}),
+        );
+        fields.insert("cancelled".into(), json!({"type":"boolean"}));
+        let required: Vec<_> = fields.keys().collect();
+        let language_control = options
+            .build(&json!({"type":"object","properties":fields,
+            "required":required,"additionalProperties":false}))
+            .map_err(registry_error)?;
+        Ok(Self {
+            language_control,
+            config,
+            records,
+            verbal_report_view,
+            communication_intent,
+        })
+    }
+
+    /// A bounded nested value supplied as a standalone worker artifact.
+    pub fn validate_verbal_report_view(&self, bytes: &[u8]) -> Result<Value, ContractError> {
+        self.validate_nested(&self.verbal_report_view, bytes)
+    }
+
+    pub fn validate_communication_intent(&self, bytes: &[u8]) -> Result<Value, ContractError> {
+        self.validate_nested(&self.communication_intent, bytes)
+    }
+
+    /// Exact, duplicate-free local admission snapshot for the language worker.
+    pub fn validate_language_control(&self, bytes: &[u8]) -> Result<Value, ContractError> {
+        self.validate_nested(&self.language_control, bytes)
+    }
+
+    fn validate_nested(&self, validator: &Validator, bytes: &[u8]) -> Result<Value, ContractError> {
+        check_size(bytes.len())?;
+        let value = strict_json::parse(bytes)?;
+        validate_schema(validator, &value)?;
+        Ok(value)
     }
 
     /// Expected fragment is supplied by the consuming RPC or artifact profile.

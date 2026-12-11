@@ -1,0 +1,72 @@
+{
+  "schema_version": 2,
+  "kind": "worker_task",
+  "record_id": "verbal.request",
+  "identity": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "run_id": "fixture_run_001"
+  },
+  "source": {
+    "source_id": "fixture_producer",
+    "source_boot_id": "producer_boot_001",
+    "source_seq": 3
+  },
+  "state": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "state_revision": 1200,
+    "writer_epoch": 1,
+    "model_bundle_id": "fixture_model_bundle",
+    "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "clock": {
+    "world_id": "fixture_world",
+    "world_epoch": 1,
+    "world_boot_id": "world_boot_001",
+    "game_tick": 2400,
+    "world_sim_time_ms": 120000,
+    "core_step": 1200,
+    "sim_time_ms": 120000,
+    "received_at": "2026-12-08T12:00:00Z"
+  },
+  "task_id": "verbal.1",
+  "task_type": "verbalize",
+  "attempt_id": "attempt.1",
+  "embodiment_epoch": 1,
+  "goal_epoch": 1,
+  "cancellation_generation": 0,
+  "expected_output_schema_id": "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/UtteranceOutput",
+  "expected_output_schema_digest": "sha256:593e066d467a7e4c53d057bc136d1fb1ed969988211c6992801fe7b075590494",
+  "input_scope": "verbal_report_view",
+  "inputs": [
+    {
+      "artifact_id": "view.blob",
+      "digest": "sha256:c1b02a44758023235dd8fa0ed15467858f987332372322967e675bc8c36cb963",
+      "byte_length": 904,
+      "media_type": "application/json",
+      "schema_id": "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/VerbalReportView",
+      "schema_digest": "sha256:593e066d467a7e4c53d057bc136d1fb1ed969988211c6992801fe7b075590494"
+    },
+    {
+      "artifact_id": "intent.blob",
+      "digest": "sha256:0b8fa3b025b19a53f8feacf92edd95770841d0f11c8afdb58766a2730d75a68f",
+      "byte_length": 1012,
+      "media_type": "application/json",
+      "schema_id": "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/CommunicationIntent",
+      "schema_digest": "sha256:593e066d467a7e4c53d057bc136d1fb1ed969988211c6992801fe7b075590494"
+    }
+  ],
+  "read_set": [
+    {
+      "resource_type": "body",
+      "resource_id": "actor.body",
+      "revision": 8
+    }
+  ],
+  "budget_ms": 8000,
+  "valid_until_sim_time_ms": 128000,
+  "model_artifact_id": "qwen2.5-0.5b-instruct-q4-k-m",
+  "max_candidates": 1,
+  "rng_seed": 42
+}

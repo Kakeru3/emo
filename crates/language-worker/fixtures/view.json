@@ -1,0 +1,30 @@
+{
+  "verbal_report_view_id": "view.body",
+  "source_state": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "state_revision": 1200,
+    "writer_epoch": 1,
+    "model_bundle_id": "fixture_model_bundle",
+    "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "created_sim_time_ms": 120000,
+  "items": [
+    {
+      "feature_id": "energy",
+      "estimate": "low",
+      "confidence": 0.75,
+      "observed_at_sim_time_ms": 119900,
+      "source_kind": "body",
+      "memory_evidence_ids": [],
+      "epistemic_status": "self_estimate"
+    }
+  ],
+  "selected_memory_evidence_ids": [],
+  "full_internal_log_access": false,
+  "observer_annotation_access": false,
+  "source_workspace_id": "workspace.1200",
+  "source_self_model_id": "self.1200",
+  "report_scope": "limited_language_summary",
+  "subjective_truth_access": false
+}

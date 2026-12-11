@@ -1,0 +1,37 @@
+{
+  "identity": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "run_id": "fixture_run_001"
+  },
+  "state": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "state_revision": 1200,
+    "writer_epoch": 1,
+    "model_bundle_id": "fixture_model_bundle",
+    "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "read_set": [
+    {
+      "resource_type": "body",
+      "resource_id": "actor.body",
+      "revision": 8
+    }
+  ],
+  "task_id": "verbal.1",
+  "attempt_id": "attempt.1",
+  "model_artifact_id": "qwen2.5-0.5b-instruct-q4-k-m",
+  "embodiment_epoch": 1,
+  "goal_epoch": 1,
+  "cancellation_generation": 0,
+  "task_sha256": "sha256:69dbb7be597c4aee5cae5b53a8d337ce15ca100e045cdbba9a77dad26a88f3f2",
+  "view_sha256": "sha256:c1b02a44758023235dd8fa0ed15467858f987332372322967e675bc8c36cb963",
+  "intent_sha256": "sha256:0b8fa3b025b19a53f8feacf92edd95770841d0f11c8afdb58766a2730d75a68f",
+  "communication_intent_id": "intent.rest",
+  "recipient_refs": [
+    "resident_a"
+  ],
+  "sim_ms": 120000,
+  "cancelled": false
+}

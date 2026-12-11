@@ -118,3 +118,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)
 
 実験者は特定の確定版について注釈を追加し、訂正を含む来歴をFirefoxで確認できる。記録者、権限の設定、テスト用DBの起動方法は[注釈UIの手順](crates/observer/annotation/README.md)に記載した。
+
+## 選別済みの自己報告から発話候補を生成する
+
+[言語workerの手順](crates/language-worker/README.md)に従って、固定したGGUFとローカルのllama.cppを指定する。CLI は合成の発話意図と限定された自己報告を受け取り、提案文と根拠を返す。期限切れや取消しは別の結果として確認できる。

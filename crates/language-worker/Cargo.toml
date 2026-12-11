@@ -1,0 +1,15 @@
+[package]
+name = "language-worker"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+emo-contracts = { path = "../contracts" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ring = "=0.17.14"
+tempfile = "3"
+rustix = { version = "=1.1.6", features = ["fs"] }

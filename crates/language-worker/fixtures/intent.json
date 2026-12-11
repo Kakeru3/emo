@@ -1,0 +1,35 @@
+{
+  "communication_intent_id": "intent.rest",
+  "source_state": {
+    "agent_id": "fixture_agent_001",
+    "branch_id": "fixture_branch_001",
+    "state_revision": 1200,
+    "writer_epoch": 1,
+    "model_bundle_id": "fixture_model_bundle",
+    "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "recipient_refs": [
+    "resident_a"
+  ],
+  "speech_act": "express_self_estimate",
+  "selected_claims": [
+    {
+      "claim_id": "claim.energy",
+      "claim_kind": "self_estimate",
+      "content": "I think I could use a short rest.",
+      "evidence_event_ids": [],
+      "belief_ids": [],
+      "confidence": 0.75,
+      "epistemic_status": "self_estimate"
+    }
+  ],
+  "disclosure_level": "minimal",
+  "style_constraints": [
+    "English. One short first-person sentence."
+  ],
+  "selected_memory_ids": [],
+  "verbal_report_view_id": "view.body",
+  "expires_sim_time_ms": 128000,
+  "fact_policy": "evidence_bound_no_fabrication",
+  "may_change_core_state": false
+}
