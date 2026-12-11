@@ -355,3 +355,100 @@ fn historical_credit_changes_fixed_ranking_only_after_the_gate_commit() {
     assert_eq!(gate.input_revision + 1, next.input_revision);
     assert_eq!(gate.choice.pressure, next.choice.pressure);
 }
+
+#[test]
+fn constant_predictions_preserve_exact_margin_and_its_neighbors_at_different_baselines() {
+    let m = 0.05_f64;
+    for p in [[0.; 8], [1., 0.3, -0.45, 0.5, 0.1, -0.25, 0.75, 0.8]] {
+        let pressure = Pressure {
+            values: p,
+            missing_terms: Default::default(),
+        };
+        for (old_value, challenger, switches) in [
+            (0., m.next_down(), false),
+            (0., m, true),
+            (0., m.next_up(), true),
+            (m, (2. * m).next_down(), false),
+            (m, 2. * m, true),
+            (m, (2. * m).next_up(), true),
+            (1e-18, m, false),
+            (-1e-18, m, true),
+        ] {
+            let old = candidate("old", [old_value; 8]);
+            let alt = candidate("new", [challenger; 8]);
+            let trace = choose(
+                UNIFORM_WEIGHTS,
+                pressure.clone(),
+                &[old.clone(), alt.clone()],
+                Some("old"),
+            )
+            .unwrap();
+            assert_eq!(trace.ranking[0].score, challenger);
+            assert_eq!(
+                trace.selected.as_deref(),
+                Some(if switches { "new" } else { "old" })
+            );
+            // Equal nonzero penalties cancel even when storing the two
+            // absolute scores rounds away part of their difference.
+            let with_cost = [old, alt].map(|mut c| {
+                c.predicted_uncertainty = 0.77;
+                c.interruption_cost = 0.83;
+                c
+            });
+            let under_cost =
+                choose(UNIFORM_WEIGHTS, pressure.clone(), &with_cost, Some("old")).unwrap();
+            assert_eq!(trace.selected, under_cost.selected);
+        }
+    }
+}
+
+#[test]
+fn signed_mixed_utilities_costs_and_rankings_use_the_same_exact_order() {
+    let flat = Pressure {
+        values: [0.; 8],
+        missing_terms: Default::default(),
+    };
+    let old = candidate("old", [0.; 8]);
+    for positive_axis in 0..8 {
+        let negative_axis = (positive_axis + 5) % 8;
+        for (negative, switches) in [
+            ((-0.6_f64).next_down(), false),
+            (-0.6, true),
+            ((-0.6_f64).next_up(), true),
+        ] {
+            let mut alt = candidate("alt", [0.; 8]);
+            alt.q[positive_axis] = 1.;
+            alt.q[negative_axis] = negative;
+            let trace = choose(
+                UNIFORM_WEIGHTS,
+                flat.clone(),
+                &[old.clone(), alt.clone()],
+                Some("old"),
+            )
+            .unwrap();
+            assert_eq!(
+                trace.selected.as_deref(),
+                Some(if switches { "alt" } else { "old" })
+            );
+            if negative == -0.6 {
+                assert_eq!(trace.ranking[0].score, 0.05);
+                alt.interruption_cost = 1e-20;
+                let with_cost = choose(
+                    UNIFORM_WEIGHTS,
+                    flat.clone(),
+                    &[old.clone(), alt],
+                    Some("old"),
+                )
+                .unwrap();
+                assert_eq!(with_cost.ranking[0].score, 0.05);
+                assert_eq!(with_cost.selected.as_deref(), Some("old"));
+            }
+        }
+    }
+    let mut worse = candidate("first", [0.5; 8]);
+    worse.predicted_uncertainty = 1e-25;
+    let better = candidate("second", [0.5; 8]);
+    let ordered = choose(UNIFORM_WEIGHTS, flat, &[worse, better], None).unwrap();
+    assert_eq!(ordered.ranking[0].score, ordered.ranking[1].score);
+    assert_eq!(ordered.selected.as_deref(), Some("second"));
+}

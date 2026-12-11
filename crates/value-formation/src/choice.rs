@@ -1,6 +1,8 @@
 //! C-053 context pressure and C-050 fixed-candidate reference selection.
 
 use crate::{Axes, validate_weights};
+use num_rational::BigRational;
+use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Default)]
@@ -101,6 +103,12 @@ pub struct Choice {
     pub selected: Option<String>,
 }
 
+// Finite binary64 inputs and represented exponentials define the reference
+// calculation. Only values returned for display round to binary64.
+fn exact(value: f64) -> BigRational {
+    BigRational::from_float(value).expect("validated finite operand")
+}
+
 /// Equal scores preserve the supplied candidate order. An absent or infeasible
 /// incumbent cannot block the highest admissible candidate.
 pub fn choose(
@@ -113,9 +121,13 @@ pub fn choose(
     if !pressure.values.iter().all(|p| (-0.5..=1.0).contains(p)) {
         return Err("context pressure is outside its clipped range");
     }
-    let raw: Axes<f64> = std::array::from_fn(|i| f64::from(previous[i]) * pressure.values[i].exp());
-    let total: f64 = raw.iter().sum();
-    let current_weights = raw.map(|v| v / total);
+    let raw: Axes<BigRational> =
+        std::array::from_fn(|i| exact(f64::from(previous[i])) * exact(pressure.values[i].exp()));
+    let total: BigRational = raw.iter().sum();
+    let weights = raw.map(|w| w / &total);
+    let current_weights = weights
+        .each_ref()
+        .map(|w| w.to_f64().expect("bounded weight"));
     let mut ids = BTreeSet::new();
     let mut ranking = Vec::new();
     for c in candidates {
@@ -128,35 +140,37 @@ pub fn choose(
         {
             return Err("invalid candidate prediction or cost");
         }
-        let utility: f64 = current_weights.iter().zip(c.q).map(|(w, q)| w * q).sum();
-        ranking.push(Score {
+        let utility: BigRational = weights.iter().zip(c.q).map(|(w, q)| w * exact(q)).sum();
+        let score = utility
+            - exact(0.10) * exact(c.predicted_uncertainty)
+            - exact(0.08) * exact(c.interruption_cost);
+        let trace = Score {
             q: c.q,
             predicted_uncertainty: c.predicted_uncertainty,
             interruption_cost: c.interruption_cost,
             id: c.id.clone(),
-            score: utility - 0.10 * c.predicted_uncertainty - 0.08 * c.interruption_cost,
+            score: score.to_f64().expect("bounded candidate score"),
             admissible: c.feasible && c.permitted && c.emergency_allowed,
-        });
+        };
+        ranking.push((score, trace));
     }
-    ranking.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .expect("validated finite scores")
-    });
-    let mut selected = ranking.iter().find(|s| s.admissible);
-    if let Some(best) = selected
+    ranking.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut selected = ranking.iter().find(|(_, s)| s.admissible);
+    if let Some((best_score, _)) = selected
         && let Some(old) = ranking
             .iter()
-            .find(|s| s.admissible && Some(s.id.as_str()) == incumbent)
-        && best.score < old.score + 0.05
+            .find(|(_, s)| s.admissible && Some(s.id.as_str()) == incumbent)
+        && best_score - &old.0 < exact(0.05)
     {
         selected = Some(old);
     }
+    let selected = selected.map(|(_, s)| s.id.clone());
+    let ranking = ranking.into_iter().map(|(_, s)| s).collect();
     Ok(Choice {
         previous_weights: previous,
         current_weights,
         pressure,
-        selected: selected.map(|s| s.id.clone()),
+        selected,
         ranking,
     })
 }
