@@ -1,0 +1,13 @@
+[package]
+name = "body-life"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+[dependencies]
+persistence = {path="../persistence"}
+value-formation = {path="../value-formation",features=["reference-snapshot"]}
+serde = {version="1",features=["derive"]}
+serde_json = {version="1",features=["float_roundtrip"]}
+clap = {version="4",features=["derive"]}
+postgres = "0.19"

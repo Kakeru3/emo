@@ -1,0 +1,21 @@
+{
+  "kind": "spawn",
+  "event_id": "spawn",
+  "scene": {
+    "context": "workshop",
+    "place": "hearth",
+    "nutrition": 0.8,
+    "health": 0.9,
+    "predicted_health_loss": 0.0,
+    "emergency": false,
+    "standing_rest_available": false,
+    "safe_shelter_available": false,
+    "work_feasible": false,
+    "predicted_project_progress": 0.1,
+    "meal": null,
+    "partner": {
+      "id": "person.r",
+      "display_name": "Kai"
+    }
+  }
+}

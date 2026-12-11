@@ -1,0 +1,38 @@
+{
+  "kind": "observed",
+  "receipt": {
+    "event_id": "event.2",
+    "start_ms": 30000,
+    "end_ms": 60000,
+    "action_id": "act.2.continue_work",
+    "confirmed": true,
+    "confidence": 1.0,
+    "activity": {
+      "motion": "stationary",
+      "work": "build",
+      "rest": "off",
+      "threat": false,
+      "comparisons_per_s": 3,
+      "active_goals": 2,
+      "relevant_events_per_s": 1
+    },
+    "consumed_food_id": null,
+    "direct_health_change": false,
+    "measured_project_progress": 0.1,
+    "reply": null,
+    "next": {
+      "context": "workshop",
+      "place": "hearth",
+      "nutrition": 0.6,
+      "health": 0.9,
+      "predicted_health_loss": 0.0,
+      "emergency": false,
+      "standing_rest_available": true,
+      "safe_shelter_available": false,
+      "work_feasible": false,
+      "predicted_project_progress": 0.1,
+      "meal": null,
+      "partner": null
+    }
+  }
+}

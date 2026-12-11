@@ -1,0 +1,45 @@
+{
+  "kind": "observed",
+  "receipt": {
+    "event_id": "event.1",
+    "start_ms": 0,
+    "end_ms": 30000,
+    "action_id": "act.1.ask_help",
+    "confirmed": true,
+    "confidence": 1.0,
+    "activity": {
+      "motion": "stationary",
+      "work": "none",
+      "rest": "off",
+      "threat": false,
+      "comparisons_per_s": 3,
+      "active_goals": 2,
+      "relevant_events_per_s": 1
+    },
+    "consumed_food_id": null,
+    "direct_health_change": false,
+    "measured_project_progress": null,
+    "reply": {
+      "person_id": "person.r",
+      "context": "workshop",
+      "helped": false
+    },
+    "next": {
+      "context": "workshop",
+      "place": "hearth",
+      "nutrition": 0.8,
+      "health": 0.9,
+      "predicted_health_loss": 0.0,
+      "emergency": false,
+      "standing_rest_available": false,
+      "safe_shelter_available": false,
+      "work_feasible": true,
+      "predicted_project_progress": 0.25,
+      "meal": null,
+      "partner": {
+        "id": "person.r",
+        "display_name": "Kai"
+      }
+    }
+  }
+}

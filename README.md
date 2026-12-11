@@ -106,3 +106,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## Minecraftで本人の知覚範囲を確認する
 
 専用世界で遮蔽物の前後と向きを変え、視界、所持品、被弾の本人記録を研究者側の配置と照合できる。[Rust試験runnerと固定したサーバーの起動方法](crates/minecraft-probe/README.md#r-007-の局所観測試験)
+
+## 食事・作業・休息と次の選択を再生する
+
+実験用PostgreSQLに、合成環境での身体・行動予測・受け取った結果を別々に保存する。疲労、食料、相手の過去の応答が変わったときの選択を参照個体で比較できる。[実行と再開の手順](crates/body-life/README.md)
