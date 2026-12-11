@@ -423,6 +423,42 @@ impl Run {
         let recomputed = self.verify_frame(s, &f, &stored)?;
         Ok(json!({"revision":revision,"recomputed_sha256":hex::encode(recomputed),"matches":true}))
     }
+    /// Read the restored credit journal after recomputing its immutable source frame.
+    pub fn outcome_evidence(&mut self, scope: Scope, revision: i64) -> Result<Value> {
+        let f = self
+            .store
+            .frame(scope, Some(revision))?
+            .ok_or("unknown frame")?;
+        let snapshot = read_snapshot(&f, scope)?;
+        self.verify_frame(scope, &f, &snapshot)?;
+        let core = snapshot.restore()?;
+        let ledger = core.ledger();
+        Ok(
+            json!({"frame_sha256":hex::encode(f.digest), "revision":revision,
+            "journal":ledger.record_journal(), "measurement_owners":ledger.measurement_owners(),
+            "credited":ledger.state().total_unique_credited_outcomes}),
+        )
+    }
+
+    /// Apply the actual reference register law to a read-only observation before
+    /// a decision. This path has no issued intent and creates no receipt.
+    pub fn imagine_action(&mut self, scope: Scope, revision: i64, action: &str) -> Result<Value> {
+        let f = self
+            .store
+            .frame(scope, Some(revision))?
+            .ok_or("unknown frame")?;
+        let snapshot = read_snapshot(&f, scope)?;
+        self.verify_frame(scope, &f, &snapshot)?;
+        if snapshot.open.is_some() {
+            return Err("requires a pre-choice frame".into());
+        }
+        let predicted = snapshot.observation.after_action(action)?;
+        Ok(
+            json!({"predecision_frame_sha256":hex::encode(f.digest),"source_revision":revision,
+           "before":snapshot.observation,"assumed_action":action,"predicted_after":predicted}),
+        )
+    }
+
     fn parent(
         &mut self,
         s: Scope,

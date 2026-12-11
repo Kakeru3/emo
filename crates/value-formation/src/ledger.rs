@@ -347,6 +347,11 @@ impl CreditLedger {
     pub fn record_journal(&self) -> &[RecordEntry] {
         &self.records
     }
+    /// Return the keys that actually own measurement credit in this restored ledger.
+    #[cfg(feature = "reference-snapshot")]
+    pub fn measurement_owners(&self) -> impl serde::Serialize + '_ {
+        self.measurement_owner.iter().collect::<Vec<_>>()
+    }
     pub fn weight_journal(&self) -> &[WeightEntry] {
         &self.weights
     }

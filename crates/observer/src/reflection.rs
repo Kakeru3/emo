@@ -257,6 +257,52 @@ async fn load(
         html.push_str("</section>");
         None
     };
+    if f.job.is_none() && f.note.is_none() {
+        let available = tx.query_one("SELECT EXISTS(SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='emo_episode' AND c.relname='observer_history' AND has_schema_privilege(n.oid,'USAGE') AND has_table_privilege(c.oid,'SELECT'))",&[]).await?.get::<_,bool>(0);
+        if available {
+            let episodes=tx.query("SELECT id,kind,cue,entry,sha256,recall_lineage::text FROM emo_episode.observer_history WHERE agent=$1 AND branch=$2 AND run=$3 AND available<=$4 AND recorded_at COLLATE \"C\"<=$5 ORDER BY ord LIMIT 13 OFFSET $6",&[&core.agent,&core.branch,&run,&rev,&at,&(i64::from(p)*PAGE)]).await?;
+            html.push_str("<section id=\"episode-memory\"><h2>本人のエピソード記憶</h2>");
+            for row in episodes.iter().take(PAGE as usize) {
+                let bytes: Vec<u8> = row.get(3);
+                if sha256(&bytes) != format!("sha256:{}", row.get::<_, String>(4)) {
+                    return Err(Error::Busy);
+                }
+                let record = std::str::from_utf8(&bytes).map_err(|_| Error::Busy)?;
+                write!(
+                    html,
+                    r#"<details data-episode-id="{}"><summary>{} · {} · {}</summary><pre>{}</pre>"#,
+                    escape(row.get(0)),
+                    escape(row.get(1)),
+                    escape(row.get(2)),
+                    escape(row.get(0)),
+                    escape(record)
+                )
+                .unwrap();
+                if let Some(info) = row.get::<_, Option<String>>(5) {
+                    let diag: Value = serde_json::from_str(&info).map_err(|_| Error::Busy)?;
+                    let label = match diag["status"].as_str() {
+                        Some("verified_two_frames") => "元の時点と取込時点を照合済み",
+                        Some("legacy_same_frame") => "旧形式（同じ版を参照）",
+                        Some("legacy_admission_hash_in_source_field") => {
+                            "旧記録の元フレーム欄には取込時点のハッシュが入っています。原本を保持し、照合した両方の参照を下に示します。"
+                        }
+                        _ => "保存された想起と元フレームの参照が一致しません",
+                    };
+                    write!(html, "<p>{}</p><pre>{}</pre>", label, escape(&info)).unwrap();
+                }
+                html.push_str("</details>");
+            }
+            display::pager(
+                &mut html,
+                &prefix,
+                p,
+                n,
+                true,
+                episodes.len() > PAGE as usize,
+            );
+            html.push_str("</section>");
+        }
+    }
     let offset = i64::from(n) * PAGE;
     let notes = tx
         .query(

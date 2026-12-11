@@ -1,0 +1,18 @@
+[package]
+name = "episode-memory"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+emo-contracts = { path = "../contracts" }
+emo-workspace-core = { path = "../workspace-core" }
+language-worker = { path = "../language-worker" }
+persistence = { path = "../persistence" }
+postgres = "0.19"
+reference-run = { path = "../reference-run" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tempfile = "3"

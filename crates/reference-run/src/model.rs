@@ -34,30 +34,33 @@ pub struct Receipt {
     pub intent_sha256: String,
     pub after: Observation,
 }
-impl Receipt {
-    pub fn expected(intent: &Intent) -> Result<Self> {
-        let delta = match intent.selected.as_str() {
+impl Observation {
+    pub(crate) fn after_action(&self, action: &str) -> Result<Self> {
+        let delta = match action {
             "recover" => 1,
             "avoid-loss" => -1,
             _ => return Err("unrecognized fixture action".into()),
         };
-        let energy = intent
-            .observation
+        let energy = self
             .energy
             .checked_add(delta)
             .filter(|v| (0..=1000).contains(v))
             .ok_or("infeasible energy transition")?;
         Ok(Self {
+            sequence: self
+                .sequence
+                .checked_add(1)
+                .ok_or("world counter exhausted")?,
+            energy,
+        })
+    }
+}
+impl Receipt {
+    pub fn expected(intent: &Intent) -> Result<Self> {
+        Ok(Self {
             intent: intent.clone(),
             intent_sha256: hash(&serde_json::to_vec(intent)?),
-            after: Observation {
-                sequence: intent
-                    .observation
-                    .sequence
-                    .checked_add(1)
-                    .ok_or("world counter exhausted")?,
-                energy,
-            },
+            after: intent.observation.after_action(&intent.selected)?,
         })
     }
 }
