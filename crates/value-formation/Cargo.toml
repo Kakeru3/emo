@@ -8,3 +8,7 @@ publish = false
 [dependencies]
 num-rational = "=0.4.2"
 num-traits = "=0.2.19"
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+reference-snapshot = ["dep:serde"]

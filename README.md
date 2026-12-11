@@ -1,6 +1,6 @@
 # emo
 
-C-057 の長期比重更新を Rust で再計算する参照実装。対象は八軸の履歴から次の比重を得る計算と、件数・AI 論理時刻の更新条件である。[設計](docs/02_affective_core.md)・[設定](docs/06_reference_config.json)に従う。
+Minecraftの共有世界で生活史を持つ個体を研究するためのRust実装。現段階で動かせるものは、合成世界の参照個体、契約検査、PostgreSQLの保存・再生、Minecraftの実接続試験である。各入口を以下に示す。
 
 ## 実行
 
@@ -19,7 +19,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 `value_formation::update_weights` は前回の保存比重を受け取り、一様 prior、履歴利得 2、八軸の固定順で f64 参照値を計算する。射影は各軸を [0.02, 0.35] に制限し、総和が 1 になる共通の lambda を二分法で求める。L1 変化の上限は 0.02。各軸の参照値を挟む f32 の組を最大 256 通り比較する。制約を満たす候補のうち、同じ開始値・参照値を持つ軸の対称性、総和誤差、丸め二乗誤差の順で選ぶ。同点は固定軸順のビットマスクで決める。保存値を f64 に戻して有限性、上下限、総和誤差（絶対値で最大 2 × f32::EPSILON）、L1 を検査する。上下限と L1 は許容誤差を加えずに比較する。
 
-`Ok(None)` は条件待ち。`Ok(Some(update))` は比重変化がゼロでも成立した更新試行であり、呼び出し元で待ち件数をゼロにし、前回更新時刻を進める。CLI は合成履歴と件数を直接入力する一回分の計算である。軸別の履歴 EMA は `update_axis_salience` が計算する。欠測と確信度 0 は履歴を維持し、観測済みの 0 は既存の履歴を減衰させる。呼び出し元が帰属・新規信用・適格軸を判定する。別ID・訂正・後着を含むインメモリ上の入力検証と計数は[信用台帳](crates/value-formation/README.md)で実行できる。永続化・プロセス再起動後の再生・行動選択は後続の統合対象である。
+`Ok(None)` は条件待ち。`Ok(Some(update))` は比重変化がゼロでも成立した更新試行であり、呼び出し元で待ち件数をゼロにし、前回更新時刻を進める。CLI は合成履歴と件数を直接入力する一回分の計算である。軸別の履歴 EMA は `update_axis_salience` が計算する。欠測と確信度 0 は履歴を維持し、観測済みの 0 は既存の履歴を減衰させる。呼び出し元が帰属・新規信用・適格軸を判定する。別ID・訂正・後着を含むインメモリ上の入力検証と計数は[信用台帳](crates/value-formation/README.md)で実行できる。この計算を状態保存・再開・次の行動選択と組み合わせて試す手順は下記の合成世界の例に示す。
 
 ## v2 契約の検査
 
@@ -61,3 +61,16 @@ cargo run --locked -p persistence --bin emo-store -- --help
 cd crates/minecraft-probe
 cargo run --locked -- run 25579 EmoWalk
 ```
+
+## 合成世界の住人を一歩進める
+
+PostgreSQL の専用DBを `EMO_DATABASE_URL` に設定する。各コマンドは別プロセスから実行できる。
+
+```sh
+cargo run --locked -p reference-run -- init example main
+cargo run --locked -p reference-run -- step example main sample-01
+cargo run --locked -p reference-run -- inspect example main 2
+cargo run --locked -p reference-run -- recompute example main 3
+```
+
+[参照ループの操作手順](crates/reference-run/README.md)に、操作IDの照合、故障注入、未解決操作の復旧条件を示す。この経路では合成世界の実行結果から信用台帳を更新する。

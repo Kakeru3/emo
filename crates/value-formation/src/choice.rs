@@ -5,6 +5,10 @@ use num_rational::BigRational;
 use num_traits::ToPrimitive;
 use std::collections::BTreeSet;
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Default)]
 pub struct ContextSignals {
     pub nutrition_fraction: Option<f64>,
@@ -24,6 +28,7 @@ pub struct ContextSignals {
     pub project_block: Option<f64>,
 }
 
+#[cfg_attr(feature = "reference-snapshot", derive(serde::Serialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pressure {
     pub values: Axes<f64>,
@@ -75,6 +80,10 @@ pub fn pressure(s: &ContextSignals, relationship: Option<f64>) -> Result<Pressur
     })
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone)]
 pub struct Candidate {
     pub id: String,
@@ -85,6 +94,10 @@ pub struct Candidate {
     pub permitted: bool,
     pub emergency_allowed: bool,
 }
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Score {
     pub q: Axes<f64>,
@@ -94,6 +107,7 @@ pub struct Score {
     pub score: f64,
     pub admissible: bool,
 }
+#[cfg_attr(feature = "reference-snapshot", derive(serde::Serialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Choice {
     pub previous_weights: Axes<f32>,

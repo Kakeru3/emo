@@ -9,12 +9,20 @@ use super::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Scope {
     pub instance: String,
     pub branch: String,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Method {
     pub id: String,
@@ -24,12 +32,20 @@ pub struct Method {
 /// Pre-registered measurement methods for each axis in design order.
 pub type MethodRegistry = Axes<BTreeSet<Method>>;
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Confirmed,
     Unknown,
     Censored,
 }
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provenance {
     Observed,
@@ -39,6 +55,10 @@ pub enum Provenance {
     SelfReport,
     Annotation,
 }
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttributionBasis {
     ActionConsequence,
@@ -46,6 +66,10 @@ pub enum AttributionBasis {
     GoalOrMilestoneChange,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Attribution {
     Grounded {
@@ -59,6 +83,10 @@ pub enum Attribution {
     },
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Revision {
     Original,
@@ -74,6 +102,10 @@ pub enum Revision {
     },
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct AxisMeasurement {
     pub method: Method,
@@ -85,6 +117,10 @@ pub struct AxisMeasurement {
     pub confidence: f64,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Outcome {
     pub scope: Scope,
@@ -104,6 +140,10 @@ pub struct Outcome {
     pub revision: Revision,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct MeasurementKey {
     events: BTreeSet<String>,
@@ -112,6 +152,10 @@ struct MeasurementKey {
     method_id: String,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AxisDecision {
     Missing,
@@ -122,6 +166,10 @@ pub enum AxisDecision {
     Retracted,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct RecordEntry {
     pub record: Outcome,
@@ -131,6 +179,10 @@ pub struct RecordEntry {
     pub counted_outcome: bool,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct WeightEntry {
     pub update: WeightUpdate,
@@ -140,12 +192,20 @@ pub struct WeightEntry {
     pub credit_cursor: usize,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EmpiricalStatus {
     Uncalibrated,
     GroundedHistory,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct ValueState {
     pub history_salience: Axes<f64>,
@@ -171,6 +231,10 @@ impl ValueState {
     }
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreditLedger {
     scope: Scope,
@@ -273,6 +337,9 @@ impl CreditLedger {
         let mut child = self.clone();
         child.scope.branch = branch;
         Ok(child)
+    }
+    pub fn scope(&self) -> &Scope {
+        &self.scope
     }
     pub fn state(&self) -> &ValueState {
         &self.state

@@ -64,6 +64,10 @@ impl Display for UpdateError {
 }
 impl std::error::Error for UpdateError {}
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct WeightUpdate {
     pub lambda: f64,

@@ -5,11 +5,19 @@ use crate::ledger::{Attribution, AxisDecision, CreditLedger, LedgerError, Outcom
 use crate::{AXES, Axes};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Context {
     pub id: String,
     pub version: String,
 }
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TargetContext {
     pub target: String,
@@ -17,6 +25,10 @@ pub struct TargetContext {
 }
 /// Verified mappings installed before the reference run. A contract may
 /// authorize several destinations for a measured axis.
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct BindingRule {
     pub attribution_target: String,
@@ -24,6 +36,10 @@ pub struct BindingRule {
     pub axis: usize,
     pub destination: TargetContext,
 }
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone)]
 pub struct Binding {
     pub record_id: String,
@@ -34,6 +50,10 @@ pub struct Binding {
     pub episode_events: BTreeSet<String>,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Grounding {
     pub canonical: String,
@@ -48,6 +68,10 @@ pub struct Grounding {
     pub confidence: f64,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct FutureAffordance {
     pub id: String,
@@ -65,6 +89,10 @@ impl FutureAffordance {
     }
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Significance {
     pub predicted_outcome: Axes<f64>,
@@ -76,6 +104,10 @@ pub struct Significance {
     pub last_update_sim_ms: Option<u64>,
 }
 
+#[cfg_attr(
+    feature = "reference-snapshot",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReferenceCore {
     ledger: CreditLedger,
@@ -115,6 +147,7 @@ pub struct Scene<'a> {
     pub candidates: &'a [Candidate],
     pub incumbent: Option<&'a str>,
 }
+#[cfg_attr(feature = "reference-snapshot", derive(serde::Serialize))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectionTrace {
     pub input_revision: u64,
@@ -148,6 +181,9 @@ impl ReferenceCore {
             records: BTreeMap::new(),
             revision: 0,
         })
+    }
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
     pub fn ledger(&self) -> &CreditLedger {
         &self.ledger
