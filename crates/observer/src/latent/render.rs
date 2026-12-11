@@ -1,4 +1,4 @@
-use super::{Catalog, Entry, Frozen, html::escape};
+use super::{Catalog, Entry, Frozen, Inputs, html::escape};
 use axum::{
     extract::{Query, State},
     http::{StatusCode, header},
@@ -112,14 +112,12 @@ fn pair_status(
     let (x, y) = (&a.manifest, &b.manifest);
     // Matching post-update weights cannot prove that a different forward state
     // was produced under the same pre-update parameters.
-    let same = x.file_sha256[2..] == y.file_sha256[2..]
-        && x.file_sha256[0] == y.file_sha256[0]
-        && x.weights_sha256 == y.weights_sha256
-        && x.architecture == y.architecture
-        && x.input_schema_sha256 == y.input_schema_sha256
-        && x.effective_config_sha256 == y.effective_config_sha256
-        && x.tick == y.tick;
-    if same {
+    if x.architecture != y.architecture || x.input_schema_sha256 != y.input_schema_sha256 {
+        return Some(
+            "Incompatible input profiles. Recurrent coordinate correspondence is unverified.",
+        );
+    }
+    if x == y {
         None
     } else {
         Some("Unverified coordinate correspondence. Pre-update basis alignment is unavailable.")
@@ -205,15 +203,45 @@ fn panel(
         return;
     };
     let m = &f.manifest;
-    write!(out,r#"<span class="where">Tick {}</span></div><p class="status">Saved forward · candidate · uncalibrated</p>"#,m.tick).unwrap();
+    let status = match m.inputs {
+        Inputs::Input24 { .. } => "candidate",
+        Inputs::Resident512 { .. } => "unqualified research candidate",
+    };
+    write!(out,r#"<span class="where">Tick {}</span></div><p class="status">Saved forward · {status} · uncalibrated</p>"#,m.tick).unwrap();
     maps(out, f, scale, links, index);
     // The link embeds precisely the same immutable bytes used to parse h.
     // Firefox never needs a second artifact request to download the selection.
     write!(out,r#"<a class="export" download="forward-{}.json" href="data:application/json;base64,{}">Download all 2,048 coordinates (forward.json)</a><dl class="metadata">"#,entry.pin,f.forward_base64).unwrap();
     row(out, "Manifest SHA-256", &entry.pin);
-    row(out, "Forward SHA-256", &m.file_sha256[2]);
-    row(out, "Stream SHA-256", &m.file_sha256[3]);
-    row(out, "History", f.history.to_string());
+    row(out, "Forward SHA-256", &m.forward_file);
+    match &m.inputs {
+        Inputs::Input24 { .. } => row(out, "Stream SHA-256", &m.cursor_file),
+        Inputs::Resident512 {
+            source_weights,
+            projection,
+        } => {
+            row(out, "Cycle source SHA-256", &m.cursor_file);
+            row(out, "Source encoder reference", source_weights);
+            row(out, "Verified event projection", projection);
+            row(
+                out,
+                "Verified pool positions",
+                format!(
+                    "mid {}/{} · slow {}/{}",
+                    m.tick % RATES[1] as u64,
+                    RATES[1],
+                    m.tick % RATES[2] as u64,
+                    RATES[2]
+                ),
+            );
+            row(
+                out,
+                "Source verification",
+                "Standard synthetic C-040 history replayed through the saved tick. The saved model contains the verified projection.",
+            );
+        }
+    }
+    row(out, "History", m.history.to_string());
     row(out, "Training stage", m.stage.to_string());
     let window = RATES[m.stage] * Profile::Full.windows()[m.stage];
     row(

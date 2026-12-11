@@ -80,3 +80,19 @@ PATH="$target_dir/debug:$PATH" "$target_dir/debug/examples/verify_latent" \
   "$RECONFIRMED/slow" "$ARCHIVE/full-slow" "$CURRICULUM/slow16" \
   "$ORACLE/all-coordinates.json" "$NEW_OUTPUT"
 ```
+
+### C-030 の 512 入力候補
+
+同じ画面で C-030 の resident checkpoint を開ける。T09j の slow と fast の例では、端末で登録した二つの manifest と六つの構成ファイルを起動時に検証する。slow は 216,000 行の実入力カーソルを合成標準履歴から再構成するため、通常の観測には release build を使う。
+
+```sh
+cargo run --release --locked -p observer --bin emo-latent-observer -- \
+  --checkpoint slow 714af9fb2269fc5b00f6c15d9df2f0457f68a0085c262b0388831d563ce8ed74 "$RESIDENT/slow" \
+  --checkpoint fast f8b1b9917215b8aa504965446e43c66c05482987dc78d16a29314738303c1ee3 "$RESIDENT/fast"
+```
+
+Rust は訓練再開と同じ手順で source.json の CycleStream、グループ幅、有限値、集約器の位相、モデルのパラメータ、凍結した事象投影、optimizer を読み戻す。画面で上流 encoder の登録 digest、モデル内で検証した投影、更新後の重み、入力 schema と source.json の digest を別々に確認できる。保存された活性は当該窓の最終 optimizer step より前に得られた。manifest にその時点の再帰重み digest は収録されていない。検証・表示のためにモデルを更新したり現在の個体を実行したりする処理はない。
+
+input24 と resident512 を同時に開くと、各々の値と入力仕様の差を表示する。resident の resume と continuous はモデルファイルの格納 bytes が異なっていても、双方のパラメータを復元・照合し、forward と source の bytes、時刻、設定、モデルと投影の意味的 digest まで一致した場合、同じ保存座標として差を確認できる。
+
+既存の Firefox 実機試験に `--resident "$RESIDENT"` を付けると、同一プロセスで両形式を検証する。`cargo build --release --locked -p observer --bin emo-latent-observer --example verify_latent` でビルドし、上記の実機試験コマンドの `debug` を `release` に置き換える。証跡は `resident/evidence.json` と二つの新規 Firefox プロファイルの実ダウンロードに保存される。

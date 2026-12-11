@@ -11,10 +11,10 @@ use serde_json::{Value, json};
 use std::{fs, path::Path};
 pub const CONFIG: &[u8] = include_bytes!("../profiles/resident512-v1.json");
 const INPUT_SCHEMA: &[u8] = include_bytes!("../profiles/resident-input-v1.json");
-const ARCH: &str = "emo.c030-resident.512.single-pass.v1";
+pub const ARCH: &str = "emo.c030-resident.512.single-pass.v1";
 const ARTIFACT: &str = "bae067a0c0872d84980894bb80fc4bbc11ce70702d2a9944b0fce26c6b0634f4";
 const PROJECTION: &str = "037915773db379d44852dd7050fff3d2e952f4aec28ea8ff30df66f1a30e3e8d";
-const FILES: [&str; 6] = [
+pub const FILES: [&str; 6] = [
     "model.bpk",
     "adam.bpk",
     "forward.json",
@@ -170,6 +170,9 @@ impl ResidentRun {
     }
     pub fn load(p: &Path, d: &Device) -> Result<Self, String> {
         let m = ResidentManifest::verified(p)?;
+        Self::restore(p, d, &m)
+    }
+    fn restore(p: &Path, d: &Device, m: &ResidentManifest) -> Result<Self, String> {
         let model = m.model(p, d)?;
         let source = CycleStream::restore(&fs::read(p.join(FILES[3])).map_err(err)?)?;
         if source.spec() != m.spec || source.consumed() != m.tick {
@@ -192,6 +195,13 @@ impl ResidentRun {
     }
 }
 impl ResidentManifest {
+    /// Verify and restore a complete saved training boundary in private storage.
+    /// Observation consumes no new source row and performs no optimizer step.
+    pub fn for_observation(p: &Path) -> Result<Self, String> {
+        let m = Self::verified(p)?;
+        ResidentRun::restore(p, &Device::flex().autodiff(), &m)?;
+        Ok(m)
+    }
     pub fn verified(p: &Path) -> Result<Self, String> {
         let m: Self = serde_json::from_slice(&fs::read(p.join("manifest.json")).map_err(err)?)
             .map_err(err)?;

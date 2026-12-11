@@ -5,6 +5,8 @@ mod browser;
 #[allow(dead_code)]
 #[path = "verify_annotations/fixture.rs"]
 mod fixture;
+#[path = "latent/resident.rs"]
+mod resident;
 
 use anyhow::{Result, bail, ensure};
 use browser::Browser;
@@ -24,6 +26,9 @@ const OTHER: &str = "aac54bd926dd952512ddca6d517c800a147d1eeb046670125d3cc95a88c
 const ORACLE: &str = "9077837a30720bef9932fe1ccd6ac5aa337740448deb0eb5055a2364e8c99c5b";
 #[derive(Parser)]
 struct Args {
+    /// Add the accepted T09j full resident artifacts to the same operator desk.
+    #[arg(long)]
+    resident: Option<PathBuf>,
     first: PathBuf,
     repeat: PathBuf,
     other: PathBuf,
@@ -185,6 +190,9 @@ fn main() -> Result<()> {
     ] {
         command.args(["--checkpoint", name, pin]).arg(path);
     }
+    if let Some(resident) = &args.resident {
+        resident::register(&mut command, resident, &args.out.join("resident"))?;
+    }
     let _server = fixture::Process::start(
         command
             .stdout(Stdio::from(fs::File::create(args.out.join("server.log"))?))
@@ -313,6 +321,10 @@ fn main() -> Result<()> {
         args.out.join("evidence.json"),
         serde_json::to_vec_pretty(&receipt)?,
     )?;
+    drop(b);
+    if let Some(resident) = &args.resident {
+        resident::verify(base, resident, &args.out.join("resident"))?;
+    }
     println!("{}", args.out.join("evidence.json").display());
     Ok(())
 }
