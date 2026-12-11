@@ -139,3 +139,32 @@ archive="${EMO_ARTIFACT_ROOT:-$HOME/.local/state/emo-development/artifacts/sha25
 printf '%s  %s\n' "$digest" "$archive/manifest.json" | sha256sum -c
 cargo run --release --locked -p emo-training-model --bin resident-forecast-audit -- "$archive" "$(mktemp -d)/result"
 ```
+
+## 身体の値域を学習時から制約する候補
+
+[事前に固定した条件と履歴](profiles/bounded-resident-study.md)で11回のAdamW更新を行った。次のコマンドは保存済みの旧1パス候補から新しい学習を始め、得られた重み・optimizer・再帰状態を再度読み込み、同じ観測を使う比較器と照合する。出力先には新しいディレクトリを使う。
+
+```sh
+cargo build --release --locked -p emo-training-model --bin bounded-resident
+export RAYON_NUM_THREADS=1
+digest=40db46f14fb84fb481ce4007dbd7875011042bdb9682fd42bbe2457916fccc3b
+archive="${EMO_ARTIFACT_ROOT:-$HOME/.local/state/emo-development/artifacts/sha256}/$digest"
+target/release/bounded-resident train "$archive" /tmp/bounded-final 11
+target/release/bounded-resident check /tmp/bounded-final
+target/release/bounded-resident evaluate /tmp/bounded-final /tmp/bounded-scores
+```
+
+履歴18と28の身体予測240,000件はすべて有限で観測尺度内だった。身体軸×時間×履歴の20組で、現在値維持と訓練履歴の線形回帰の両方より誤差が小さいのは2組だった。この2組では想起を消しても両基準を上回った。1・5・30秒先の12組はすべて現在値維持より誤差が大きく、生活への採用は保留した。
+
+同じ凍結候補のvalidation履歴18を全6時間に延長した。以前に先頭12,000時点を採点した履歴で、独立した追試用の個体ではない。216,000時点・slow更新360回、身体2軸×5時間で比較可能な計1,824,667組のうち、両方の対照より平均絶対誤差が小さいのは「3,600秒先の疲労」1条件だった。該当158,126組のMAEは候補0.16582、現在値維持0.23354、訓練範囲だけで当てた回帰0.18210、想起入力を消した候補0.16161。観測範囲を広げても、この優位を想起の寄与には帰属できなかった。事前の比較条件・原集計は外部記録 `bounded-six-hour-latest` から確認できる。
+
+### 評価に使った生活史のグループ
+
+上記の履歴18と28は、異なる乱数種で同じグループの生活史をもう一度生成したもの。既存の生成器ではグループ番号が履歴番号を40で割った余りで決まり、検証用の4グループはすべて過去の試行で使用した。そこで同じ凍結候補と学習側の回帰を保ち、食料の供給、見える応答の遅れ、協力結果の成立条件が異なる二つの世界を[追加試験の事前登録](profiles/bounded-native-families-v1.md)に従って各12,000時点で評価した。どちらの世界でも、栄養・疲労と5予測時間の10組のうち、現在値維持と回帰の両方より平均絶対誤差が小さかったのは2組。そのうち各1組では想起を除く方がさらに誤差が小さい。保存した予測器の重みと回帰係数は両試験で同一。限られた生活史での比較から独立の資格を得るには至っていない。
+
+追加試験は元の学習済みチェックポイントと、初回の訓練系列だけで得た `train-only.json` を指定して再実行できる。出力先は新しいディレクトリ名を使う。
+
+```sh
+RAYON_NUM_THREADS=1 cargo run --locked --release -p emo-training-model --bin bounded-family-assessment -- \
+  score "$FROZEN_BOUNDED_CHECKPOINT" "$TRAIN_ONLY_FIT" "$NEW_OUTPUT"
+```

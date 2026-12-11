@@ -3,6 +3,7 @@ use burn::nn::{Gru, GruConfig, Linear, LinearConfig};
 use burn::tensor::{Device, Tensor, TensorData};
 use emo_training_data::{Action, Observation, Promise, Row, Scene};
 use serde::{Deserialize, Serialize};
+pub mod bounded;
 pub mod checkpoint;
 pub mod resident;
 pub mod training;

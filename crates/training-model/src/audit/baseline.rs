@@ -1,9 +1,9 @@
 use emo_training_data::{Kind, Row, Spec, Split, Stream};
 use emo_training_model::{action_index, training::targets};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 // Welford covariance is accumulated only for matched, observed train pairs.
-#[derive(Default, Debug, Clone, Copy, Serialize)]
+#[derive(Default, Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Fit {
     pub labels: u64,
     mean_y: f64,

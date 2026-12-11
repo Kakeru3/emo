@@ -51,18 +51,41 @@ impl Range {
         json!({"n_all":self.total,"n_missing":self.missing,"missing_rate_all":ratio(self.missing as f64,self.total),"n_nonfinite":self.nonfinite,"nonfinite_rate_all":ratio(self.nonfinite as f64,self.total),"n_below_zero":self.below,"n_above_one":self.above,"outside_rate_of_finite":ratio((self.below+self.above) as f64,self.total-self.nonfinite-self.missing),"finite_min":self.min,"finite_max":self.max})
     }
 }
-#[derive(Default, Copy, Clone)]
-pub struct Continuous {
+pub type Continuous = ContinuousSet<3>;
+#[derive(Copy, Clone)]
+pub struct ContinuousSet<const N: usize> {
     total: u64,
     labels: u64,
     x_missing: u64,
-    range: [Range; 3],
-    observed_range: [Range; 3],
-    all: [Errors; 3],
-    matched: [Errors; 3],
+    range: [Range; N],
+    observed_range: [Range; N],
+    all: [Errors; N],
+    matched: [Errors; N],
 }
-impl Continuous {
-    pub fn add(&mut self, y: Option<f64>, predictions: [Option<f64>; 3]) -> Result<(), String> {
+impl<const N: usize> Default for ContinuousSet<N> {
+    fn default() -> Self {
+        Self {
+            total: 0,
+            labels: 0,
+            x_missing: 0,
+            range: [Range::default(); N],
+            observed_range: [Range::default(); N],
+            all: [Errors::default(); N],
+            matched: [Errors::default(); N],
+        }
+    }
+}
+impl ContinuousSet<3> {
+    pub fn report(self) -> Value {
+        self.named(&[
+            "frozen_resident",
+            "persistence_current",
+            "train_only_action_ols",
+        ])
+    }
+}
+impl<const N: usize> ContinuousSet<N> {
+    pub fn add(&mut self, y: Option<f64>, predictions: [Option<f64>; N]) -> Result<(), String> {
         self.total += 1;
         self.x_missing += u64::from(predictions[1].is_none());
         for (r, p) in self.range.iter_mut().zip(predictions) {
@@ -86,8 +109,8 @@ impl Continuous {
         }
         Ok(())
     }
-    pub fn report(self) -> Value {
-        json!({"forecast_origins":self.total,"target_observed":self.labels,"target_missing":self.total-self.labels,"target_missing_rate":ratio((self.total-self.labels) as f64,self.total),"current_missing":self.x_missing,"current_missing_rate":ratio(self.x_missing as f64,self.total),"predictor_order":["frozen_resident","persistence_current","train_only_action_ols"],"range_all_origins":self.range.map(Range::report),"range_on_observed_target":self.observed_range.map(Range::report),"each_available":self.all.map(Errors::report),"same_pairs":self.matched.map(Errors::report)})
+    pub fn named(self, order: &[&str; N]) -> Value {
+        json!({"forecast_origins":self.total,"target_observed":self.labels,"target_missing":self.total-self.labels,"target_missing_rate":ratio((self.total-self.labels) as f64,self.total),"current_missing":self.x_missing,"current_missing_rate":ratio(self.x_missing as f64,self.total),"predictor_order":order.as_slice(),"range_all_origins":self.range.map(Range::report).as_slice(),"range_on_observed_target":self.observed_range.map(Range::report).as_slice(),"each_available":self.all.map(Errors::report).as_slice(),"same_pairs":self.matched.map(Errors::report).as_slice()})
     }
 }
 #[derive(Default, Copy, Clone, Serialize)]
@@ -115,29 +138,55 @@ impl Cal {
         json!({"scored":self.n,"brier":ratio(self.brier,self.n),"bins":self.bins.map(|b|json!({"n":b.n,"positive":b.positive,"mean_probability":ratio(b.sum_p,b.n),"observed_frequency":ratio(b.positive as f64,b.n)}))})
     }
 }
-#[derive(Default, Copy, Clone)]
-pub struct Binary {
+pub type Binary = BinarySet<2>;
+#[derive(Copy, Clone)]
+pub struct BinarySet<const N: usize> {
     total: u64,
     positive: u64,
     negative: u64,
-    coverage: [Range; 2],
-    all: [Cal; 2],
-    matched: [Cal; 2],
+    coverage: [Range; N],
+    all: [Cal; N],
+    matched: [Cal; N],
 }
-impl Binary {
+impl<const N: usize> Default for BinarySet<N> {
+    fn default() -> Self {
+        Self {
+            total: 0,
+            positive: 0,
+            negative: 0,
+            coverage: [Range::default(); N],
+            all: [Cal::default(); N],
+            matched: [Cal::default(); N],
+        }
+    }
+}
+pub fn probability(logit: f64) -> f64 {
+    if logit.is_finite() {
+        1. / (1. + (-logit).exp())
+    } else {
+        f64::NAN
+    }
+}
+impl BinarySet<2> {
+    pub fn report(self) -> Value {
+        self.named(&["frozen_resident_sigmoid", "train_only_action_prevalence"])
+    }
     pub fn add(
         &mut self,
         target: Option<f64>,
         logit: f64,
         ordinary: Option<f64>,
     ) -> Result<(), String> {
+        self.record(target, [Some(probability(logit)), ordinary])
+    }
+}
+impl<const N: usize> BinarySet<N> {
+    pub fn record(
+        &mut self,
+        target: Option<f64>,
+        predictions: [Option<f64>; N],
+    ) -> Result<(), String> {
         self.total += 1;
-        let p = if logit.is_finite() {
-            1. / (1. + (-logit).exp())
-        } else {
-            f64::NAN
-        };
-        let predictions = [Some(p), ordinary];
         for (r, v) in self.coverage.iter_mut().zip(predictions) {
             r.record(v);
         }
@@ -161,8 +210,8 @@ impl Binary {
         }
         Ok(())
     }
-    pub fn report(self) -> Value {
+    pub fn named(self, order: &[&str; N]) -> Value {
         let observed = self.positive + self.negative;
-        json!({"forecast_origins":self.total,"observed":observed,"positive":self.positive,"negative":self.negative,"missing":self.total-observed,"missing_rate":ratio((self.total-observed) as f64,self.total),"predictor_order":["frozen_resident_sigmoid","train_only_action_prevalence"],"coverage":self.coverage.map(Range::report),"each_available":self.all.map(Cal::report),"same_pairs":self.matched.map(Cal::report),"bin_edges":[0.,0.2,0.4,0.6,0.8,1.]})
+        json!({"forecast_origins":self.total,"observed":observed,"positive":self.positive,"negative":self.negative,"missing":self.total-observed,"missing_rate":ratio((self.total-observed) as f64,self.total),"predictor_order":order.as_slice(),"coverage":self.coverage.map(Range::report).as_slice(),"each_available":self.all.map(Cal::report).as_slice(),"same_pairs":self.matched.map(Cal::report).as_slice(),"bin_edges":[0.,0.2,0.4,0.6,0.8,1.]})
     }
 }

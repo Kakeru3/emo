@@ -1,6 +1,7 @@
 //! C-030-v2 candidate encoder for bounded, causal, source-verified cycles.
 pub mod experiment;
 pub mod model;
+pub mod native_family;
 pub mod source;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -284,8 +285,26 @@ pub struct Slot {
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(tag = "source_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SourceKey {
-    C040 { history: u32, tick: u64 },
-    C040Long { history: u32, tick: u64 },
+    C040NativeValidationV1 {
+        family: native_family::Family,
+        seed: u64,
+        rule_sha256: String,
+        tick: u64,
+    },
+    C040 {
+        history: u32,
+        tick: u64,
+    },
+    C040Long {
+        history: u32,
+        tick: u64,
+    },
+    C040BoundedStudy {
+        kind: emo_training_data::Kind,
+        history: u32,
+        seed: u64,
+        tick: u64,
+    },
     WorkspaceReferenceR4,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
@@ -316,8 +335,29 @@ impl Verified {
 }
 pub fn verify(s: &Snapshot) -> Result<Verified> {
     let v = match s.source {
+        SourceKey::C040NativeValidationV1 {
+            family,
+            seed,
+            ref rule_sha256,
+            tick,
+        } => native_family::verify_origin(family, seed, rule_sha256, tick)?,
         SourceKey::C040 { history, tick } => source::at(history, tick)?,
         SourceKey::C040Long { history, tick } => source::at_long(history, tick)?,
+        SourceKey::C040BoundedStudy {
+            kind,
+            history,
+            seed,
+            tick,
+        } => {
+            let spec = emo_training_data::Spec::standard(kind, history, seed);
+            if tick == 0 || tick > spec.ticks {
+                return Err("study tick outside history".into());
+            }
+            source::CycleStream::bounded_study(spec)?
+                .nth((tick - 1) as usize)
+                .ok_or("early end")??
+                .1
+        }
         SourceKey::WorkspaceReferenceR4 => source::workspace()?,
     };
     v.verify_snapshot(s)

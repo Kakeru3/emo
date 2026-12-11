@@ -23,6 +23,11 @@ pub(crate) struct History {
     action_effects: [(f64, u32); 6],
 }
 impl History {
+    pub(crate) fn native_validation(rules: &str, seed: u64) -> Self {
+        let mut h = Self::new(0);
+        h.previous = digest(&("native_c040_validation.v1", rules, seed));
+        h
+    }
     pub fn new(history: u32) -> Self {
         Self {
             kind: Kind::Short,
@@ -369,6 +374,22 @@ impl CycleStream {
             history,
         })
     }
+    pub fn bounded_study(spec: Spec) -> Result<Self> {
+        let eligible = match spec.kind {
+            Kind::Short => matches!(spec.history, 11 | 12 | 23),
+            Kind::Long => matches!(spec.history, 3 | 16 | 18 | 28),
+        };
+        if !eligible || spec != Spec::standard(spec.kind, spec.history, 420771) {
+            return Err("unsupported bounded study history".into());
+        }
+        let mut history = History::new(spec.history);
+        history.kind = spec.kind;
+        history.previous = digest(&("bounded-resident-source-v1", spec));
+        Ok(Self {
+            stream: Stream::new(spec)?,
+            history,
+        })
+    }
     pub fn spec(&self) -> Spec {
         self.stream.spec()
     }
@@ -376,15 +397,26 @@ impl CycleStream {
         self.stream.consumed()
     }
     pub fn snapshot(&self) -> Result<Vec<u8>> {
-        serde_json::to_vec(&serde_json::json!({"format":"emo.c040-cycle-cursor.v1","stream":self.stream.checkpoint()?,"history":&self.history})).map_err(|e|e.to_string())
+        serde_json::to_vec(&serde_json::json!({"format":if self.spec().dataset_seed==SEED {"emo.c040-cycle-cursor.v1"}else{"emo.bounded-cycle-cursor.v1"},"stream":self.stream.checkpoint()?,"history":&self.history})).map_err(|e|e.to_string())
     }
     pub fn restore(bytes: &[u8]) -> Result<Self> {
+        Self::restore_variant(bytes, false)
+    }
+    pub fn restore_bounded(bytes: &[u8]) -> Result<Self> {
+        Self::restore_variant(bytes, true)
+    }
+    fn restore_variant(bytes: &[u8], bounded: bool) -> Result<Self> {
         let rec: CursorRecord = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         let stream = Stream::restore(&rec.stream)?;
         let h = rec.history;
         let spec = stream.spec();
-        if rec.format != "emo.c040-cycle-cursor.v1"
-            || spec != Spec::standard(spec.kind, spec.history, SEED)
+        if rec.format
+            != (if bounded {
+                "emo.bounded-cycle-cursor.v1"
+            } else {
+                "emo.c040-cycle-cursor.v1"
+            })
+            || spec != Spec::standard(spec.kind, spec.history, if bounded { 420771 } else { SEED })
             || h.kind != spec.kind
             || h.history != spec.history
             || h.tick != stream.consumed()
@@ -403,7 +435,11 @@ impl CycleStream {
         // Every yielded Snapshot is source-verified, including after import of
         // a caller-supplied cursor. Reconstruct the finite standard prefix
         // to authenticate both observed history and the independent teacher RNGs.
-        let mut canonical = Self::new(spec)?;
+        let mut canonical = if bounded {
+            Self::bounded_study(spec)?
+        } else {
+            Self::new(spec)?
+        };
         for _ in 0..stream.consumed() {
             canonical.next().ok_or("missing canonical cycle")??;
         }
@@ -422,7 +458,18 @@ impl Iterator for CycleStream {
         Some(
             self.history
                 .observe(row.tick, row.sim_ms, &row.input)
-                .map(|snapshot| (row, snapshot)),
+                .map(|mut snapshot| {
+                    let spec = self.stream.spec();
+                    if spec.dataset_seed != SEED {
+                        snapshot.0.source = SourceKey::C040BoundedStudy {
+                            kind: spec.kind,
+                            history: spec.history,
+                            seed: spec.dataset_seed,
+                            tick: row.tick,
+                        };
+                    }
+                    (row, snapshot)
+                }),
         )
     }
 }

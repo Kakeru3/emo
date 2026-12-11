@@ -226,7 +226,7 @@ impl ResidentManifest {
         }
         Ok(m)
     }
-    fn model(&self, p: &Path, d: &Device) -> Result<Model, String> {
+    pub(crate) fn model(&self, p: &Path, d: &Device) -> Result<Model, String> {
         let projection = LinearConfig::new(32, 128).init(d);
         let model = Model::with_encoder(Profile::Full, projection, d)
             .try_load_file(p.join(FILES[0]))

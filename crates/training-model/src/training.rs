@@ -60,7 +60,7 @@ impl Masked {
         self.count += n;
     }
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Update {
     pub end_tick: u64,
     pub rows: usize,
@@ -108,6 +108,17 @@ pub(crate) fn train_prepared(
     stage: usize,
     d: &Device,
 ) -> Result<(Model, Update), String> {
+    train_with_readout(m, opt, r, rows, stage, d, |raw, _, _| raw)
+}
+pub(crate) fn train_with_readout(
+    m: Model,
+    opt: &mut ModuleOptimizer,
+    r: &mut Forward,
+    rows: impl Iterator<Item = InputCycle>,
+    stage: usize,
+    d: &Device,
+    readout: fn(Tensor<2>, &Observation, &Device) -> Tensor<2>,
+) -> Result<(Model, Update), String> {
     let mut num_ticks = 0;
     let mut end_tick = 0;
     let mut losses: [Masked; 6] = Default::default();
@@ -148,7 +159,7 @@ pub(crate) fn train_prepared(
         if !active {
             continue;
         }
-        let pred = m.predictions(joint.clone(), next);
+        let pred = readout(m.predictions(joint.clone(), next), &row.input, d);
         let y = targets(&row);
         let actual = tensor(&y.map(|v| v.unwrap_or(0.)), d);
         let hc = huber(pred.clone(), actual.clone());
