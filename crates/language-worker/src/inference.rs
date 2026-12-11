@@ -83,15 +83,31 @@ fn before_deadline(deadline: Instant) -> Result<()> {
 }
 impl Backend {
     pub fn run(&self, c: &Contracts, job: &Job) -> Result<Value> {
+        self.run_with_clock(c, job, None)
+            .map(|(outcome, _)| outcome)
+    }
+
+    /// Retain the caller's validated clock across admission, inference and
+    /// transport publication. The final control can be newer than the candidate.
+    pub fn run_with_clock(
+        &self,
+        c: &Contracts,
+        job: &Job,
+        admitted: Option<&Control>,
+    ) -> Result<(Value, u64)> {
+        if let Some(control) = admitted {
+            job.check(control)?;
+        }
         let mut watch = Watch {
             job,
             path: &self.control,
             start: Instant::now(),
             contracts: c,
-            last_sim: job.admitted_sim_ms(),
+            last_sim: admitted.map_or_else(|| job.admitted_sim_ms(), |control| control.sim_ms),
         };
         let generated = self.generate(job, &mut watch);
-        self.finish(c, job, &mut watch, generated)
+        let outcome = self.finish(c, job, &mut watch, generated)?;
+        Ok((outcome, watch.last_sim))
     }
     fn finish(
         &self,
@@ -284,6 +300,22 @@ mod tests {
             .finish(&c, &job, &mut timely, Ok("local proposal".into()))
             .unwrap();
         assert_eq!(accepted["worker_result"]["status"], "proposed");
+        assert_eq!(
+            accepted["candidate"]["created_sim_time_ms"],
+            job.admitted_sim_ms()
+        );
+        assert_eq!(timely.last_sim, 120100);
+        // A caller can already have observed a later valid control. Its
+        // admission watermark survives a regression before model IO.
+        let mut admitted: Control = serde_json::from_value(live.clone()).unwrap();
+        admitted.sim_ms = 120200;
+        let (stale, watermark) = backend.run_with_clock(&c, &job, Some(&admitted)).unwrap();
+        assert_eq!(watermark, 120200);
+        assert_eq!(
+            stale["worker_result"]["error_code"],
+            "logical_clock_regression"
+        );
+        assert_eq!(stale["worker_result"]["outputs"], serde_json::json!([]));
         assert_eq!(
             accepted["worker_result"]["outputs"]
                 .as_array()

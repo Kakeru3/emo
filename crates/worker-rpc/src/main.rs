@@ -1,0 +1,106 @@
+use clap::{Args, Parser, Subcommand};
+use serde_json::json;
+use std::{net::SocketAddr, path::PathBuf, time::Duration};
+use worker_rpc::{Result, coordinator, emit, service};
+#[derive(Parser)]
+struct Cli {
+    #[command(subcommand)]
+    command: Cmd,
+}
+#[derive(Args)]
+struct ClientArgs {
+    #[arg(long)]
+    address: SocketAddr,
+    #[arg(long)]
+    keys: PathBuf,
+    #[arg(long)]
+    inputs: PathBuf,
+    #[arg(long, default_value_t = 8000)]
+    timeout_ms: u64,
+}
+#[derive(Subcommand)]
+enum Cmd {
+    Serve {
+        #[arg(long)]
+        listen: SocketAddr,
+        #[arg(long)]
+        keys: PathBuf,
+        #[arg(long)]
+        inputs: PathBuf,
+        #[arg(long)]
+        blobs: PathBuf,
+        #[arg(long)]
+        llama_completion: PathBuf,
+        #[arg(long)]
+        model: PathBuf,
+    },
+    Submit {
+        #[command(flatten)]
+        client: ClientArgs,
+        #[arg(long)]
+        blobs: PathBuf,
+        #[arg(long, default_value = "coordinator")]
+        identity: String,
+    },
+    Cancel {
+        #[command(flatten)]
+        client: ClientArgs,
+        #[arg(long)]
+        generation: u64,
+        #[arg(long)]
+        request_id: String,
+    },
+}
+async fn run() -> Result<()> {
+    let out = match Cli::parse().command {
+        Cmd::Serve {
+            listen,
+            keys,
+            inputs,
+            blobs,
+            llama_completion,
+            model,
+        } => {
+            return service::serve(listen, &keys, &inputs, &blobs, &llama_completion, &model).await;
+        }
+        Cmd::Submit {
+            client,
+            blobs,
+            identity,
+        } => {
+            coordinator::submit(
+                client.address,
+                &client.keys,
+                &identity,
+                &client.inputs,
+                &blobs,
+                Duration::from_millis(client.timeout_ms),
+            )
+            .await?
+        }
+        Cmd::Cancel {
+            client,
+            generation,
+            request_id,
+        } => {
+            coordinator::cancel(
+                client.address,
+                &client.keys,
+                &client.inputs,
+                generation,
+                &request_id,
+                Duration::from_millis(client.timeout_ms),
+            )
+            .await?
+        }
+    };
+    println!("{}", serde_json::to_string(&out)?);
+    Ok(())
+}
+#[tokio::main(worker_threads = 2)]
+async fn main() {
+    if let Err(e) = run().await {
+        emit(json!({"event":"rpc_rejected","reason":e.to_string()}));
+        std::process::exit(1);
+    }
+}

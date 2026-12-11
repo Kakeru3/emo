@@ -1,0 +1,26 @@
+[package]
+name = "worker-rpc"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+language-worker = { path = "../language-worker" }
+emo-contracts = { path = "../contracts" }
+clap = { version = "4", features = ["derive"] }
+prost = "0.14"
+tonic = { version = "0.14", features = ["tls-ring"] }
+tonic-prost = "0.14"
+tokio = {version = "1",features=["macros","rt-multi-thread","net","time","sync","signal"]}
+tokio-stream = { version = "0.1", features = ["net"] }
+serde_json = "1"
+tempfile = "3"
+rustls-pki-types = "1"
+
+[build-dependencies]
+tonic-prost-build = "0.14"
+protox = "0.10"
+
+[dev-dependencies]
+rcgen = "0.14"
