@@ -1,0 +1,20 @@
+[package]
+name = "emo-cycle-intake"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+emo-contracts = { path = "../contracts" }
+hex = "0.4"
+persistence = { path = "../persistence" }
+postgres = "0.19"
+prost = "0.14"
+ring = "=0.17.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }

@@ -2827,6 +2827,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-cycle-intake"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "clap",
+ "emo-contracts",
+ "hex",
+ "persistence",
+ "postgres",
+ "prost",
+ "ring",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "emo-interests"
 version = "0.1.0"
 dependencies = [
