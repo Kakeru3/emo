@@ -1389,7 +1389,9 @@ name = "emo-minecraft-probe"
 version = "0.1.0"
 dependencies = [
  "azalea",
+ "chrono",
  "eyre",
+ "flate2",
  "libc",
  "persistence",
  "postgres",

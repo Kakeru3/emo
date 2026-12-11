@@ -411,6 +411,8 @@ fn frame_from_ecs(
         "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
     )
 }
+#[path = "g02_player.rs"]
+mod g02_player;
 #[path = "hud_player.rs"]
 mod hud_player;
 #[path = "movement_player.rs"]
@@ -505,6 +507,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
             }
             if mode.starts_with("_hud-") {
                 return hud_player::run(&bot, account, mode, &source_session).await;
+            }
+            if mode.starts_with("_g02-") {
+                return g02_player::run(&bot, account, mode, &source_session).await;
             }
             if mode.starts_with("_resource-") {
                 return resource_player::run(&bot, account, mode, &source_session).await;

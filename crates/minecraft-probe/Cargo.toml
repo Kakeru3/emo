@@ -16,6 +16,8 @@ sha2 = "=0.11.3"
 libc = "=0.2.191"
 persistence = { path = "../persistence" }
 postgres = "=0.19.15"
+chrono = { version = "=0.4.46", default-features = false }
+flate2 = "=1.1.11"
 value-formation = { path = "../value-formation", features = ["reference-snapshot"] }
 
 tracing = "=0.1.44"

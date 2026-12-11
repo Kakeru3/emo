@@ -140,6 +140,8 @@ impl Trial {
 }
 #[path = "../continuous_trial.rs"]
 mod continuous_trial;
+#[path = "../g02_trial.rs"]
+mod g02_trial;
 #[path = "../hud_trial.rs"]
 mod hud_trial;
 #[path = "../lifecycle_clock.rs"]
@@ -168,6 +170,25 @@ fn main() -> Result<()> {
             Path::new(model),
             Path::new(checkpoint),
         );
+    }
+    if let [m, bin, root, port] = args.as_slice()
+        && m == "g02"
+    {
+        println!(
+            "{}",
+            g02_trial::run(
+                Path::new(bin),
+                Path::new(root),
+                port.to_str().ok_or_else(|| eyre!("port"))?.parse()?
+            )?
+        );
+        return Ok(());
+    }
+    if let [m, root] = args.as_slice()
+        && m == "g02-read"
+    {
+        println!("{}", g02_trial::inspect(Path::new(root))?);
+        return Ok(());
     }
     if let [m, pumpkin, root, port, exe, checkpoint, fit] = args.as_slice()
         && m == "hud-transfer"
