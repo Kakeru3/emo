@@ -1,0 +1,26 @@
+[package]
+name = "emo-contracts"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+value-formation = { path = "../value-formation" }
+jsonschema = { version = "0.65.0", default-features = false, features = ["arbitrary-precision"] }
+jsonschema-value = "0.65.0"
+serde = "1"
+json-event-parser = "0.3"
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+sha2 = "0.10"
+thiserror = "2"
+prost = "0.14"
+time = { version = "0.3", default-features = false, features = ["parsing"] }
+
+[build-dependencies]
+prost-build = "0.14"
+protox = "0.10"
+
+[[bin]]
+name = "emo-contracts"
+path = "src/main.rs"
