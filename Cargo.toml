@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/contracts", "crates/persistence", "crates/value-formation"]
-exclude = ["docs/ai-dev/grilling/probes/burn-training"]
+exclude = ["docs/ai-dev/grilling/probes/burn-training", "crates/minecraft-probe"]
 resolver = "3"
 
 [workspace.package]

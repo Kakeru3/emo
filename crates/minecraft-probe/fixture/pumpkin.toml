@@ -1,0 +1,38 @@
+seed = "1798626643491924375"
+default_level_name = "world"
+
+[networking.java]
+address = "127.0.0.1:25579"
+enabled = true
+encryption = false
+online_mode = false
+view_distance = 3
+simulation_distance = 3
+motd = "Emotion AI protocol fixture"
+
+[networking.java.authentication]
+enabled = false
+
+[networking.bedrock]
+enabled = false
+
+[networking.query]
+enabled = false
+
+[networking.management]
+enabled = false
+
+[networking.lan_broadcast]
+enabled = false
+
+[plugins]
+enabled = false
+
+[telemetry]
+enabled = false
+
+[update_checker]
+enabled = false
+
+[player_data]
+save_player_data = true

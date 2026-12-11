@@ -49,3 +49,12 @@ cargo run --locked -p persistence --bin emo-store -- --help
 ```
 
 [保存CLIの操作例](crates/persistence/README.md)では、入力の受領、状態と操作意図の同時確定、過去revisionの読出し、結果不明の操作の照合までを別々のプロセスで実行する。フレームの内容はこの段階では呼び出し元が指定する。
+
+## Minecraft で移動と再接続を確認する
+
+[実サーバーの起動手順](crates/minecraft-probe/README.md)に従って専用の Pumpkin ワールドを起動し、別の端末で次を実行する。クライアントが自身の座標を読み取り、移動後に再ログインする。
+
+```sh
+cd crates/minecraft-probe
+cargo run --locked -- run 25579 EmoWalk
+```
