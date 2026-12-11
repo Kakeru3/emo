@@ -12,3 +12,9 @@
 2026-12-11、リリースビルドの信用台帳だけで合成の未解決記録を保持し、追加イベントなしのcommitを40回計測した。記録100／1,000／10,000件で中央値は30／298／4,912 μsとなった。一括適用の原子性を状態の複製で実現したメモリ内参照実装は、履歴数とともに処理時間が伸びる。実運用の10 Hz確定経路では、準備した変更分を一度に適用する方式を別途実装・計測する。これは全ログと学習・分散・UIを含むP01/P06の実行結果には含めない。
 
 機器別のログと再実行用の台帳は development.md に示した作業領域にある。履歴数の計測は experiments/ledger-scaling と ledger-scaling.log。各タスクの source_digest、実行コマンド、終了コード、担当報告を照合するには project status を使う。
+
+## 合成学習系列の生成記録
+
+seed 713で短期1,000本×1,200行、長期40本×216,000行を生成した。合計9,840,000行。履歴familyの分割を調べ、同じfamilyが異なるsplitに属する例は0件だった。短期のtrain/validation/testは800/100/100本、長期は32/4/4本。生成した全1,040ファイルを展開し、そのバイト列のSHA-256が各生成報告と一致することを確認した。
+
+この機器の `~/.local/state/emo-development/datasets/c040-synthetic-v1-seed713/` に圧縮済みの系列、manifest.jsonl、verified-content.sha256を保存した。manifestは各報告を種別・整数history順に並べたJSONLで、SHA-256は `a275d201ff9529093ecd6b8db712b90497f8c111b328dbfc3bbe8e24ae762c53`。Rust CLIの `generate short HISTORY 713 --jsonl` はhistory 0〜999、`generate long HISTORY 713 --jsonl` は0〜39で再生成できる。各教師は合成の本人観測に限る。予測精度とモデル資格はこの生成件数からは判断できない。

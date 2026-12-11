@@ -90,3 +90,11 @@ cargo run --locked -p emo-interests -- compare crates/interests/fixtures/evening
 ```
 
 [目標成立前の関心の参照試験](crates/interests/README.md)で、過去の自発的な訪問と現在知覚した手がかりから候補が生じる過程を調べられる。候補と予測を揃えた対照では、寄り道に見込んだ時間と元の約束への影響も比較できる。
+
+## 合成生活史から学習データを生成する
+
+```sh
+cargo run --release --locked -p emo-training-data -- generate long 7 713
+```
+
+[データ生成の手順](crates/training-data/README.md)で100msごとの観測と1秒〜1時間先の教師を取得する。履歴単位の分割、欠測の扱い、連続した6時間の途中保存と再開に対応する。
