@@ -144,3 +144,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 合成世界の同一個体を継続運転するには[ローカル生活runnerの起動・停止・復旧手順](crates/local-runner/README.md)を使う。状態と操作結果をPostgreSQLに確定し、観察用のブラウザ画面を開く。対象は `REFERENCE_ONLY`。
 
 長期比重の影響を参照試験するには [bias-study のpilot・事前登録・確認手順](crates/bias-study/README.md) を使う。合成世界1,497対の持続効果は+13.03ポイント、95%同時区間は+5.03〜+21.02ポイント。登録した10ポイントの許容幅について未決着で、初回LIVEの資格は未検証。
+
+## 稼働中の予測headを更新する
+
+受け取った行為結果を使い、固定した特徴から次の身体変化を予測する局所headを訓練できる。入力の根拠・保留評価・採用したrevisionを記録する。[オンラインheadの学習と再開](crates/online-head/README.md)

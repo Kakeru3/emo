@@ -2837,6 +2837,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-online-head"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+]
+
+[[package]]
 name = "emo-training-data"
 version = "0.1.0"
 dependencies = [
