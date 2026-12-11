@@ -42,6 +42,14 @@ fn smoke(contracts: &Contracts) -> Result<(), Box<dyn Error>> {
 }
 
 fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
+    if let [cmd, directory] = args
+        && cmd == "validate-package"
+    {
+        return emo_contracts::package::validate(
+            std::path::Path::new(directory),
+            &mut std::io::stdout().lock(),
+        );
+    }
     let contracts = Contracts::new()?;
     match args {
         [cmd] if cmd == "smoke" => smoke(&contracts)?,
@@ -58,7 +66,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
             println!("verified {schema}");
         }
         _ => {
-            const USAGE: &str = "usage: emo-contracts smoke | config FILE | record SCHEMA_ID JSON_FILE | verify EXPECTED_SCHEMA_ID ENVELOPE_FILE";
+            const USAGE: &str = "usage: emo-contracts validate-package DOCS_DIR | smoke | config FILE | record SCHEMA_ID JSON_FILE | verify EXPECTED_SCHEMA_ID ENVELOPE_FILE";
             return Err(USAGE.into());
         }
     }

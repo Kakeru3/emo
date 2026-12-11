@@ -2,7 +2,7 @@
 use std::collections::HashSet;
 
 use jsonschema_value::{cmp::equal, numeric::bignum::Decimal};
-use serde_json::Value;
+use serde_json::{Value, json};
 use value_formation::STORAGE_SUM_TOLERANCE;
 
 use crate::ContractError;
@@ -44,7 +44,7 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
 }
 
-pub(crate) fn config(cfg: &Value) -> Result<(), ContractError> {
+pub(crate) fn config_checks(cfg: &Value) -> [(&'static str, bool); 24] {
     let values = &cfg["values"];
     let rule = &values["weight_learning"];
     let latent = &cfg["latent"];
@@ -60,91 +60,144 @@ pub(crate) fn config(cfg: &Value) -> Result<(), ContractError> {
 
     let prior = Decimal::parse("0.125");
 
-    require(
-        array(&values["prior_weights"])
-            .iter()
-            .all(|p| decimal(p) == prior),
-        "initial eight priors must each equal 0.125",
-    )?;
-    require(
-        close(numbers(&values["body_deficit_weights"]).sum(), 1.0),
-        "body deficit weights must sum to one",
-    )?;
-    require(
-        close(numbers(&learning["pretrain_split"]).sum(), 1.0),
-        "pretraining split must sum to one",
-    )?;
-    require(
-        number(&planning["candidate_count_min"]) <= number(&planning["candidate_count_max"]),
-        "candidate count minimum exceeds maximum",
-    )?;
-    require(
-        number(&memory["retrieval_min"]) <= number(&memory["retrieval_max"]),
-        "retrieval minimum exceeds maximum",
-    )?;
-    require(
-        numbers(&memory["full_slot_allocation"]).sum::<f64>() == number(&memory["retrieval_max"]),
-        "allocated slots must equal retrieval maximum",
-    )?;
-    require(
-        close(
-            numbers(&relationship["beta_prior"]).sum::<f64>()
-                + number(&relationship["evidence_cap"]),
-            number(&relationship["posterior_total_cap"]),
-        ),
-        "Beta prior and evidence cap must sum to posterior cap",
-    )?;
-    require(
-        numbers(periods).all(|ms| ms % dt == 0.0),
-        "latent periods must be multiples of the core step",
-    )?;
-    require(
-        numbers(periods).is_sorted() && array(&latent["tau_s"]).iter().map(decimal).is_sorted(),
-        "latent periods and time constants must each be ordered",
-    )?;
-    require(
-        decimal(&targets["core_p99_ms"]) <= decimal(&targets["core_deadline_ms"])
-            && equal(
-                &targets["core_deadline_ms"],
-                &cfg["scheduler"]["core_dt_ms"],
-            ),
-        "p99 must fit the deadline and the deadline must equal the core step",
-    )?;
-    require(
-        number(&cfg["runtime"]["action_lease_ms"]) > dt,
-        "action lease must exceed one core step",
-    )?;
-    // The schema bounds this product by 1_000_000 * 3_600_000 milliseconds.
     let window_ms = number(&learning["tbptt_updates"][2]) as u64 * number(&periods[2]) as u64;
     let window_seconds = Decimal::parse(&format!("{window_ms}e-3"));
-    require(
-        window_seconds <= decimal(&learning["pretrain_long_stream_s"]),
-        "long stream is shorter than the slow gradient window",
-    )?;
     let streams = number(&learning["pretrain_long_stream_count"]);
-    require(
-        numbers(&learning["pretrain_split"]).all(|portion| {
-            let count = portion * streams;
-            close(count, count.round())
-        }),
-        "pretraining split must allocate whole streams",
-    )?;
-    require(
-        cfg["bindings"]["model_bundle_id"].is_null()
-            && targets["hardware_profile"] == "UNQUALIFIED",
-        "reference profile requires unqualified model and hardware bindings",
-    )?;
-    require(
-        Decimal::parse("0.02") <= min_weight
-            && min_weight <= prior
-            && prior <= max_weight
-            && max_weight <= Decimal::parse("0.35"),
-        "weight bounds must admit the uniform prior and fit the v2 weight range",
-    )?;
-    require(
-        number(&rule["min_update_interval_sim_ms"]) % dt == 0.0,
-        "weight update interval must be a multiple of the core step",
-    )
+    let workspace = &cfg["workspace"];
+    let report = &cfg["verbal_report_view"];
+    [
+        (
+            "潜在次元と入力幅",
+            equal(&latent["group_dims"], &json!([512, 1024, 512]))
+                && equal(&latent["input_dim"], &json!(512)),
+        ),
+        (
+            "初期priorは一様で総和1",
+            array(&values["prior_weights"])
+                .iter()
+                .all(|p| decimal(p) == prior),
+        ),
+        (
+            "身体不足の重み総和",
+            close(numbers(&values["body_deficit_weights"]).sum(), 1.0),
+        ),
+        (
+            "学習splitの総和",
+            close(numbers(&learning["pretrain_split"]).sum(), 1.0),
+        ),
+        (
+            "候補数の順序",
+            number(&planning["candidate_count_min"]) <= number(&planning["candidate_count_max"]),
+        ),
+        (
+            "記憶件数の順序",
+            number(&memory["retrieval_min"]) <= number(&memory["retrieval_max"]),
+        ),
+        (
+            "記憶枠の合計",
+            numbers(&memory["full_slot_allocation"]).sum::<f64>()
+                == number(&memory["retrieval_max"]),
+        ),
+        (
+            "Betaのpriorと証拠上限",
+            close(
+                numbers(&relationship["beta_prior"]).sum::<f64>()
+                    + number(&relationship["evidence_cap"]),
+                number(&relationship["posterior_total_cap"]),
+            ),
+        ),
+        ("周期の整数倍", numbers(periods).all(|ms| ms % dt == 0.0)),
+        ("潜在群の更新順序", numbers(periods).is_sorted()),
+        (
+            "潜在群の時定数順序",
+            array(&latent["tau_s"]).iter().map(decimal).is_sorted(),
+        ),
+        (
+            "p99とdeadline",
+            decimal(&targets["core_p99_ms"]) <= decimal(&targets["core_deadline_ms"])
+                && equal(
+                    &targets["core_deadline_ms"],
+                    &cfg["scheduler"]["core_dt_ms"],
+                ),
+        ),
+        (
+            "leaseと更新周期",
+            number(&cfg["runtime"]["action_lease_ms"]) > dt,
+        ),
+        (
+            "長期streamと勾配窓",
+            window_seconds <= decimal(&learning["pretrain_long_stream_s"]),
+        ),
+        (
+            "長期stream splitの整数性",
+            numbers(&learning["pretrain_split"]).all(|portion| {
+                let count = portion * streams;
+                close(count, count.round())
+            }),
+        ),
+        (
+            "未資格の実行物を明示",
+            cfg["status"] == "design_default_unvalidated"
+                && cfg["bindings"]["model_bundle_id"].is_null()
+                && targets["hardware_profile"] == "UNQUALIFIED",
+        ),
+        (
+            "学習比重の有界simplexが実現可能",
+            min_weight > Decimal::parse("0")
+                && min_weight <= prior
+                && prior <= max_weight
+                && max_weight < Decimal::parse("1"),
+        ),
+        (
+            "学習比重の型範囲と一致",
+            Decimal::parse("0.02") <= min_weight && max_weight <= Decimal::parse("0.35"),
+        ),
+        (
+            "長期価値更新の論理時刻gate",
+            number(&rule["min_update_interval_sim_ms"]) % dt == 0.0
+                && rule["trigger_mode"] == "count_and_logical_time",
+        ),
+        (
+            "信用の単位と未観測軸",
+            rule["credit_policy"] == "branch_outcome_axis_once"
+                && rule["outcome_counter_policy"] == "branch_outcome_once"
+                && values["unobserved_axes_update"] == false,
+        ),
+        (
+            "Workspace容量とpass上限",
+            number(&workspace["slot_capacity"]) <= 16.0
+                && number(&workspace["max_recurrent_passes_per_commit"]) <= 2.0,
+        ),
+        (
+            "再帰推論でも時間と信用は一回",
+            [
+                "time_advance_per_commit",
+                "event_impulse_applications_per_commit",
+                "evidence_credit_applications_per_commit",
+            ]
+            .iter()
+            .all(|k| number(&workspace[k]) == 1.0)
+                && workspace["wait_for_external_workers"] == false,
+        ),
+        (
+            "言語用報告の独立した容量",
+            number(&report["items_max"]) <= 8.0
+                && number(&report["memory_evidence_max"]) <= 2.0
+                && report["limits_define_conscious_capacity"] == false,
+        ),
+        (
+            "主観的経験の判定は未確定",
+            cfg["research"]["subjective_experience_verdict"] == "not_determined"
+                && cfg["minimal_self_model"]["subjective_selfhood_verdict"] == "not_determined",
+        ),
+    ]
+}
+
+pub(crate) fn config(cfg: &Value) -> Result<(), ContractError> {
+    for (name, valid) in config_checks(cfg) {
+        require(valid, name)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn core_state(state: &Value) -> Result<(), ContractError> {

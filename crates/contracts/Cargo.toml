@@ -6,6 +6,8 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+csv = "1.4"
+protox = "0.10"
 value-formation = { path = "../value-formation" }
 jsonschema = { version = "0.65.0", default-features = false, features = ["arbitrary-precision"] }
 jsonschema-value = "0.65.0"
@@ -24,3 +26,6 @@ protox = "0.10"
 [[bin]]
 name = "emo-contracts"
 path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3"

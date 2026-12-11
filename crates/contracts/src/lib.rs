@@ -1,4 +1,5 @@
 //! Offline v2 validation at the raw UTF-8 JSON and protobuf Envelope boundaries.
+pub mod package;
 mod semantics;
 mod strict_json;
 
@@ -22,23 +23,44 @@ pub const CONFIG_SCHEMA: &str = "urn:emotion-ai:config:2026-12-08-v2";
 const DRAFT: &str = "https://json-schema.org/draft/2020-12/schema";
 
 struct Document {
+    filename: &'static str,
     id: &'static str,
     digest: &'static str,
     bytes: &'static [u8],
 }
 
+impl Document {
+    fn parse(&self, bytes: &[u8]) -> Result<Value, ContractError> {
+        if sha256(bytes) != self.digest {
+            return Err(registry_error(format!(
+                "{}: schema digest mismatch",
+                self.filename
+            )));
+        }
+        let schema = strict_json::parse(bytes)?;
+        if schema["$schema"] != DRAFT || schema["$id"] != self.id {
+            return Err(registry_error(self.filename));
+        }
+        draft202012::meta::validate(&schema).map_err(registry_error)?;
+        Ok(schema)
+    }
+}
+
 const DOCUMENTS: &[Document] = &[
     Document {
+        filename: "05_contracts.schema.json",
         id: "urn:emotion-ai:contracts:2026-12-08-v2",
         digest: "sha256:caa760b8c111957217d5bdcaf86e3e6c0d76259c0ed020f06f95e490ad553926",
         bytes: include_bytes!("../../../docs/05_contracts.schema.json"),
     },
     Document {
+        filename: "06_reference_config.schema.json",
         id: CONFIG_SCHEMA,
         digest: "sha256:666c9126585d4140636adc974580109eb7b06a67b72accc059a22ccab20bfd79",
         bytes: include_bytes!("../../../docs/06_reference_config.schema.json"),
     },
     Document {
+        filename: "08_core_payloads.schema.json",
         id: "urn:emotion-ai:payloads:2026-12-08-v2",
         digest: "sha256:593e066d467a7e4c53d057bc136d1fb1ed969988211c6992801fe7b075590494",
         bytes: include_bytes!("../../../docs/08_core_payloads.schema.json"),
@@ -113,21 +135,19 @@ fn registry_error(error: impl std::fmt::Display) -> ContractError {
 impl Contracts {
     /// Pin every document, check its meta-schema, and compile only the published top-level types.
     pub fn new() -> Result<Self, ContractError> {
-        let mut schemas = Vec::new();
+        let schemas = DOCUMENTS
+            .iter()
+            .map(|doc| Ok((doc, doc.parse(doc.bytes)?)))
+            .collect::<Result<Vec<_>, ContractError>>()?;
+        Self::compile(schemas)
+    }
+
+    fn compile(schemas: Vec<(&Document, Value)>) -> Result<Self, ContractError> {
         let mut builder = Registry::new();
-        for doc in DOCUMENTS {
-            if sha256(doc.bytes) != doc.digest {
-                return Err(registry_error(doc.id));
-            }
-            let schema = strict_json::parse(doc.bytes)?;
-            if schema["$schema"] != DRAFT || schema["$id"] != doc.id {
-                return Err(registry_error(doc.id));
-            }
-            draft202012::meta::validate(&schema).map_err(registry_error)?;
+        for (doc, schema) in &schemas {
             builder = builder
                 .add(doc.id, schema.clone())
                 .map_err(registry_error)?;
-            schemas.push((doc, schema));
         }
         let registry = builder.prepare().map_err(registry_error)?;
         let options = draft202012::options()
@@ -198,13 +218,17 @@ impl Contracts {
     pub fn validate_example(&self, bytes: &[u8]) -> Result<&str, ContractError> {
         check_size(bytes.len())?;
         let payload = strict_json::parse(bytes)?;
+        self.validate_example_value(&payload)
+    }
+
+    fn validate_example_value(&self, payload: &Value) -> Result<&str, ContractError> {
         let kind = payload["kind"].as_str().ok_or(ContractError::WrongKind)?;
         let (id, record) = self
             .records
             .iter()
             .find(|(_, record)| record.kind == kind)
             .ok_or(ContractError::WrongKind)?;
-        self.validate_value(record, &payload)?;
+        self.validate_value(record, payload)?;
         Ok(id)
     }
 

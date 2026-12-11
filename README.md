@@ -27,7 +27,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ```sh
 cargo run --locked -p emo-contracts -- smoke
+cargo run --locked -p emo-contracts -- validate-package docs
 ```
+
+`validate-package` は指定した設計パッケージを読み取り、旧検査器の120項目と追加5項目を検査する。受け入れ試験42件の実行状態は別に記録する。
 
 単一のrecord、設定ファイル、受信バイト列を検査する手順は[契約検査CLI](crates/contracts/README.md)に記載した。
 
