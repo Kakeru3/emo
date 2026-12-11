@@ -2,20 +2,9 @@ use std::fmt::Write;
 
 use crate::db::{Frame, Kind, Object, PREVIEW, Source};
 
-pub fn escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            c => out.push(c),
-        }
-    }
-    out
-}
+#[path = "escape.rs"]
+mod html;
+pub use html::escape;
 
 pub fn page(source: Option<&Source>, active: &str, title: &str, body: &str) -> String {
     let mut nav = String::new();

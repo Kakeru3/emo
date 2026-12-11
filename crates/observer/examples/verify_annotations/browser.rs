@@ -45,6 +45,9 @@ fn call(http: &Agent, method: &str, url: &str, body: Option<Value>) -> Result<Va
 }
 impl Browser {
     pub fn start(out: &Path) -> Result<Self> {
+        Self::start_with_downloads(out, None)
+    }
+    pub fn start_with_downloads(out: &Path, downloads: Option<&Path>) -> Result<Self> {
         let port = fixture::port()?;
         let profiles = out.join("profiles");
         fs::create_dir(&profiles)?;
@@ -70,12 +73,21 @@ impl Browser {
             }
             thread::sleep(Duration::from_millis(50));
         }
+        let mut prefs = json!({"browser.shell.checkDefaultBrowser":false});
+        if let Some(dir) = downloads {
+            fs::create_dir(dir)?;
+            prefs["browser.download.folderList"] = 2.into();
+            prefs["browser.download.dir"] = dir.display().to_string().into();
+            prefs["browser.download.useDownloadDir"] = true.into();
+            prefs["browser.helperApps.neverAsk.saveToDisk"] = "application/json".into();
+            prefs["browser.download.always_ask_before_handling_new_types"] = false.into();
+        }
         let opened = call(
             &http,
             "POST",
             &format!("{base}/session"),
             Some(
-                json!({"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"binary":fixture::executable("firefox")?,"args":["-headless"],"prefs":{"browser.shell.checkDefaultBrowser":false}}}}}),
+                json!({"capabilities":{"alwaysMatch":{"browserName":"firefox","moz:firefoxOptions":{"binary":fixture::executable("firefox")?,"args":["-headless"],"prefs":prefs}}}}),
             ),
         )?;
         let id = opened["sessionId"]
@@ -91,14 +103,14 @@ impl Browser {
                 .into(),
         })
     }
-    fn cmd(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value> {
+    pub fn cmd(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value> {
         call(&self.http, method, &format!("{}{path}", self.session), body)
     }
     pub fn go(&self, url: &str) -> Result<()> {
         self.cmd("POST", "/url", Some(json!({"url":url})))?;
         Ok(())
     }
-    fn element(&self, css: &str) -> Result<String> {
+    pub fn element(&self, css: &str) -> Result<String> {
         let r = self.cmd(
             "POST",
             "/element",

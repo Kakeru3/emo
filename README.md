@@ -138,3 +138,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 [死亡と通常の再出現を試す](crates/minecraft-probe/RESPAWN.md)。専用世界で本人の死亡観測を保存し、通常クライアントによる再出現要求と、次の身体世代の位置・体力・所持品の再同期を追跡できる。
 
 [通常の採掘・取得・クラフトを試す](crates/minecraft-probe/RESOURCES.md)。専用世界のプレイヤーが視認した原木から板材4個を得る過程と、途中で切断したときの所持品・未解決の操作を再読取りできる。
+
+学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。

@@ -51,6 +51,32 @@ cargo test --locked -p observer --test postgres -- --ignored
 
 実 DB 試験は一意の agent に合成履歴を保存する。その HTTP 画面を通じて別 branch の隔離、照合不能・確認済みの区別、入力の原文、異なる 2 版の比較、複数 chunk の export を検証する。
 
-現在の対象は persistence の full frame・適用入力・配送記録である。スキーマと単位を束縛した全 latent 表示、介入実験の branch 横断比較、C15/C16 全体の受入、主観性の評価は後続の統合範囲にある。
+現在の対象は persistence の full frame・適用入力・配送記録である。個体の状態と同期した latent 表示、介入実験の branch 横断比較、C15/C16 全体の受入、主観性の評価は後続の統合範囲にある。
 
 実験者が保存済みフレームに解釈を追記する場合は、専用ログインで [注釈画面](annotation/README.md) を起動する。
+
+## 保存した 2,048 座標を開く
+
+`emo-latent-observer` は研究者が端末から登録した full / Flex f32 チェックポイントを loopback で開く。各登録に、読みやすい一意なラベル、保存時に記録した manifest.json の SHA-256、ディレクトリを渡す。
+
+```sh
+cargo run --locked -p observer --bin emo-latent-observer -- \
+  --checkpoint history7 dc42cfe221fc8dc80a897958f209a93072ea19035b9198224c4ac24e946571eb "$RECONFIRMED/slow" \
+  --checkpoint history16 aac54bd926dd952512ddca6d517c800a147d1eeb046670125d3cc95a88cdce47 "$CURRICULUM/slow16"
+```
+
+印字された研究者専用 URL を開き、A と B を選ぶ。起動ごとに新しい閲覧用 URL を発行する。ヒートマップは fast 512、mid 1,024、slow 512 座標を順に示す。セルをクリックするか、グループと全体 index を指定すると、両側のローカル index と元の f32 値を読める。選択と index を含む URL を保存して再度開ける。「Download all 2,048 coordinates」で manifest が指した forward.json の原文を保存できる。配列は `h[0]`、`h[1]`、`h[2]`。同じファイルには再開用の集約器状態も入る。
+
+起動時に各登録を一時領域へ複製し、T09n の checkpoint 読込処理で manifest の仕様・モデルの重み・カーソル・全ファイルの digest を検証する。Rust サーバーはラベルと manifest の SHA がともに一致する登録を開き、検証済みの forward 原文から SVG の各座標とダウンロード用の data URL を同じ HTML に生成する。ブラウザの表示・移動・保存には標準のリンクとフォームを使う。エラーを含む登録は理由を表示する。研究者専用の読取プロセスとして使い、個体の入力経路に接続しない。
+
+上記 2 記録の slow 学習窓は tick 1–216000。訓練器は各行で recurrent state を進め、最後に optimizer を適用する。保存した h はその学習窓の末尾、保存した重みは更新後に対応する。画面は同一の forward・stream・モデル・設定を照合できたときだけ、同じ座標の生の差を示す。異なる履歴や学習済み基底を並べた場合は各値と照合不能の理由が読める。色の範囲は固定 ±1 または資料内の最大絶対値。異なる色範囲を選ぶと差は保留される。心理的意味と事前の重み digest は未校正・未取得として扱う。
+
+Firefox 実機試験には `firefox` と `geckodriver` を PATH に置き、以下の 4 つの入力を指定する。生成物ディレクトリは新規に作る。再確認版と同じ状態を保存した別 manifest、異なる履歴の候補、独立な 2,048 個の座標列を含む。試験は一時コピー上で部品混入・欠損・起動後のファイル交換を再現し、新規 Firefox プロファイル 2 個の実ダウンロードと境界座標を検査し、最初の画面の SVG 全 2,048 座標を独立な値と照合する。
+
+```sh
+cargo build -p observer --locked --bin emo-latent-observer --example verify_latent
+target_dir="${CARGO_TARGET_DIR:-target}"
+PATH="$target_dir/debug:$PATH" "$target_dir/debug/examples/verify_latent" \
+  "$RECONFIRMED/slow" "$ARCHIVE/full-slow" "$CURRICULUM/slow16" \
+  "$ORACLE/all-coordinates.json" "$NEW_OUTPUT"
+```

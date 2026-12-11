@@ -11,6 +11,13 @@ name = "emo-observer"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.23"
+emo-training-data = { path = "../training-data" }
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+burn = { version = "=0.22.1", default-features = false, features = ["std", "flex"] }
+emo-training-model = { path = "../training-model" }
+tempfile = "3"
 emo-contracts = { path = "../contracts" }
 axum = "0.8"
 clap = { version = "4", features = ["derive"] }
@@ -21,9 +28,6 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"]
 tokio-postgres = "0.7"
 
 [dev-dependencies]
-anyhow = "1"
 persistence = { path = "../persistence" }
-base64 = "0.23"
 postgres = "0.19"
-tempfile = "3"
 ureq = { version = "3.6", default-features = false }
