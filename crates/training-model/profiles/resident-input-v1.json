@@ -1,0 +1,11 @@
+{
+  "id":"emo.c030-resident.cycle-input.v1",
+  "width":512,
+  "block_schema_sha256":"ee6348d265e8c57a457a68f2521ad0a1fe5db0443b0a4a5d68e38e5b72a05740",
+  "event_projection_sha256":"037915773db379d44852dd7050fff3d2e952f4aec28ea8ff30df66f1a30e3e8d",
+  "source":"emo-c040-synthetic-v1 standard histories, seed 713; monotonic observation chain binds history kind, identity and simulation time",
+  "route":"one resident pass per tick. Consume prediction-authorized slots. Numeric IDs and content hashes never enter the tensor.",
+  "evidence_mask":{"event":"drop task_receipt tokens at current observation time before computing both pools; empty pool is zero","action":"clear value and presence at absolute offsets 508 and 509","scope":"all heads during both training and inference"},
+  "past":"retrieve up to eight previous observations. Current receipt can influence the action-effect estimator only on later ticks.",
+  "pool_input":"same 512 features enter the fast GRU and both rolling summary pools. The feature block masks participate in all pooled statistics."
+}

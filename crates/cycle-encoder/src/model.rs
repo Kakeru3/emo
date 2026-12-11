@@ -29,6 +29,7 @@ pub enum Mode {
     Full,
     WithoutEvents,
     WithoutRecall,
+    MaskCurrentReceipt,
 }
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Read {
@@ -94,14 +95,28 @@ impl Encoder {
         self.visit(&mut weights);
         format!("{:x}", weights.0.finalize())
     }
+    pub fn into_projection(self) -> Linear {
+        self.projection
+    }
     pub fn projection_digest(&self) -> String {
+        Self::linear_digest(&self.projection)
+    }
+    pub fn linear_digest(projection: &Linear) -> String {
         digest(&(
             "linear32x128+tanh",
-            bits_digest(&values(self.projection.weight.val())),
-            bits_digest(&values(self.projection.bias.as_ref().expect("bias").val())),
+            bits_digest(&values(projection.weight.val())),
+            bits_digest(&values(projection.bias.as_ref().expect("bias").val())),
         ))
     }
     pub fn encode(&self, s: &Verified, mode: Mode, d: &Device) -> Result<Encoded> {
+        Self::encode_with(&self.projection, s, mode, d)
+    }
+    pub fn encode_with(
+        projection: &Linear,
+        s: &Verified,
+        mode: Mode,
+        d: &Device,
+    ) -> Result<Encoded> {
         let mut blocks = std::array::from_fn(|i| Tensor::zeros([1, BLOCKS[i].2], d));
         let mut reads = Vec::new();
         for slot in &s.0.slots {
@@ -121,15 +136,28 @@ impl Encoder {
                     }
                     let mut input = Vec::with_capacity(events.len() * 32);
                     for event in events {
+                        if mode == Mode::MaskCurrentReceipt
+                            && event.kind == "task_receipt"
+                            && event.time_ms == s.0.sim_ms
+                        {
+                            continue;
+                        }
+
                         input.extend(event.token(s.0.sim_ms)?);
                     }
-                    let tokens = self
-                        .projection
-                        .forward(tensor(input, events.len(), 32, d))
-                        .tanh();
+                    let count = input.len() / 32;
+                    if count == 0 {
+                        continue;
+                    }
+                    let tokens = projection.forward(tensor(input, count, 32, d)).tanh();
                     Tensor::cat(vec![tokens.clone().mean_dim(0), tokens.max_dim(0)], 1)
                 }
                 Content::Recall(memories) if memories.is_empty() => continue,
+                Content::Action(values) if mode == Mode::MaskCurrentReceipt => {
+                    let mut masked = *values;
+                    masked[14] = None;
+                    tensor(Content::Action(masked).local(s.0.sim_ms)?, 1, 32, d)
+                }
                 other => tensor(other.local(s.0.sim_ms)?, 1, BLOCKS[i].2, d),
             };
             reads.push(read(slot, "prediction"));

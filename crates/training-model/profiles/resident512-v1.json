@@ -1,0 +1,18 @@
+{
+  "architecture":"emo.c030-resident.512.single-pass.v1",
+  "status":"unqualified_research_candidate",
+  "cycle_profile":"emo.cycle512.c030-v2.v1",
+  "cycle_schema_sha256":"ee6348d265e8c57a457a68f2521ad0a1fe5db0443b0a4a5d68e38e5b72a05740",
+  "source_weights_sha256":"bae067a0c0872d84980894bb80fc4bbc11ce70702d2a9944b0fce26c6b0634f4",
+  "source_projection_sha256":"037915773db379d44852dd7050fff3d2e952f4aec28ea8ff30df66f1a30e3e8d",
+  "inputs":512,
+  "one_pass":true,
+  "input_adapter":"standard synthetic short/long C040, seed 713, prior-only recall and action estimates; remove current task_receipt tokens and zero both action acceptance and mask before all heads, training and inference",
+  "groups":[512,1024,512],"period_ticks":[1,10,600],"tau_seconds":[2,60,3600],
+  "step_ms":100,"windows_in_updates":[200,600,360],
+  "pool_summary":["mean","max","last","four ordered quarter means"],
+  "horizons_ticks":[10,50,300,6000,36000],
+  "loss_weights":[1,1,0.5,0.5,0.5,0.25],
+  "optimizer":"AdamW defaults, learning rate .001; stage reset at history start; frozen event embedding and peers; detach TBPTT boundaries; within-window latent-transition teachers only",
+  "protocol":{"cpu":"Burn 0.22.1 Flex f32","seed":713,"train_history":7,"train_kind":"long","heldout_history":8,"heldout_kind":"long","heldout_first_ticks":1200,"body_comparator":"paired current-value persistence","binary_metric":"Brier and five calibration bins over observed future labels","qualification":"no qualification claim"}
+}

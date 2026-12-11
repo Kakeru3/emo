@@ -4,6 +4,7 @@ use burn::tensor::{Device, Tensor, TensorData};
 use emo_training_data::{Action, Observation, Promise, Row, Scene};
 use serde::{Deserialize, Serialize};
 pub mod checkpoint;
+pub mod resident;
 pub mod training;
 pub const INPUT: usize = 24;
 pub const RATES: [usize; 3] = [1, 10, 600];
@@ -48,12 +49,15 @@ pub struct Model {
 }
 impl Model {
     pub fn new(p: Profile, d: &Device) -> Self {
+        Self::with_encoder(p, LinearConfig::new(INPUT, p.width()).init(d), d)
+    }
+    fn with_encoder(p: Profile, encoder: Linear, d: &Device) -> Self {
         let h = p.dims();
         let width = p.width();
         let sum = h.iter().sum::<usize>();
         let linear = |a, b| LinearConfig::new(a, b).init(d);
         let model = Self {
-            encoder: linear(INPUT, width),
+            encoder,
             pools: std::array::from_fn(|_| linear(width * 7, width)),
             cross: std::array::from_fn(|i| linear(sum - h[i], width)),
             cells: std::array::from_fn(|i| GruConfig::new(width, h[i], true).init(d)),
@@ -234,14 +238,32 @@ impl Forward {
             }
         }
         for (i, pool) in s.pools.iter().enumerate() {
+            let period = RATES[i + 1];
+            let count = (tick % period as u64) as usize;
+            // Replay only the positional support of the bounded partial period.
+            // A completed period resets before serialization.
+            let mut expected = [0; 4];
+            for position in 0..count {
+                expected[position * 4 / period] += 1;
+            }
             if pool.width != p.width()
-                || pool.period != RATES[i + 1]
-                || pool.count != tick as usize % pool.period
-                || pool.counts.iter().sum::<usize>() != pool.count
+                || pool.period != period
+                || pool.count != count
+                || pool.counts != expected
                 || [&pool.sum, &pool.max, &pool.last]
                     .into_iter()
                     .chain(pool.quarter.iter())
                     .any(|v| v.len() != pool.width || !v.iter().all(|x| x.is_finite()))
+                || pool
+                    .quarter
+                    .iter()
+                    .zip(expected)
+                    .any(|(bin, n)| n == 0 && bin.iter().any(|&value| value != 0.))
+                || (count == 0
+                    && [&pool.sum, &pool.max, &pool.last]
+                        .into_iter()
+                        .flatten()
+                        .any(|&value| value != 0.))
             {
                 return Err("bad pool state".into());
             }
@@ -259,6 +281,9 @@ impl Forward {
             .encoder
             .forward(tensor(&features(&row.input), encoder_device))
             .tanh();
+        self.step_encoded(pass, encoded);
+    }
+    fn step_encoded(&mut self, pass: &RecurrentPass<'_>, encoded: Tensor<2>) {
         let sample = values(encoded.clone().without_autodiff());
         let previous = self.h.clone();
         for group in 0..3 {
@@ -343,5 +368,49 @@ mod tests {
             assert!(p.push(&[-2.]).is_none());
         }
         assert_eq!(p.push(&[-2.]).unwrap(), [-2.; 7]);
+    }
+    #[test]
+    fn restores_legacy_pool_prefixes_and_rejects_unreachable_quarter_support() {
+        let p = Profile::Smoke;
+        let device = Device::flex();
+        let mut f = Forward::new(p, &device);
+        for t in 0..=600u64 {
+            // Independent bin boundaries, including the unequal quarters of a ten-tick pool.
+            for (pool, ends) in f.pools.iter().zip([[3, 5, 8, 10], [150, 300, 450, 600]]) {
+                let n = t as usize % ends[3];
+                let starts = [0, ends[0], ends[1], ends[2]];
+                let actual = std::array::from_fn(|k| n.min(ends[k]).saturating_sub(starts[k]));
+                assert_eq!(pool.counts, actual);
+            }
+            let saved = f.save();
+            assert!(
+                Forward::restore(saved, p, t, &device).is_ok(),
+                "valid tick {t}"
+            );
+            if t == 200 {
+                let mut saved = f.save();
+                saved.pools[1].counts = [0, 200, 0, 0];
+                assert!(Forward::restore(saved, p, t, &device).is_err());
+                let mut overflow = f.save();
+                overflow.pools[1].counts = [usize::MAX, 201, 0, 0];
+                assert!(Forward::restore(overflow, p, t, &device).is_err());
+                let mut unsupported = f.save();
+                unsupported.pools[1].quarter[3][0] = 1.;
+                assert!(Forward::restore(unsupported, p, t, &device).is_err());
+            }
+            for pool in &mut f.pools {
+                pool.push(&[0.25; 8]);
+            }
+        }
+        let initial = Forward::new(p, &device);
+        for component in 0..3 {
+            let mut saved = initial.save();
+            let pool = &mut saved.pools[1];
+            [&mut pool.sum, &mut pool.max, &mut pool.last][component][0] = 1.;
+            assert!(Forward::restore(saved, p, 0, &device).is_err());
+        }
+        assert!(Forward::restore(initial.save(), p, 216000, &device).is_ok());
+        assert!(Forward::restore(initial.save(), p, 216600, &device).is_ok());
+        assert!(Forward::restore(initial.save(), p, u64::MAX, &device).is_err());
     }
 }

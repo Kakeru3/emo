@@ -34,7 +34,7 @@ pub struct Run {
     pub stage: usize,
     pub seed: u64,
 }
-fn file_hash(p: &Path) -> Result<String, String> {
+pub(crate) fn file_hash(p: &Path) -> Result<String, String> {
     use std::io::Read;
     let mut f = fs::File::open(p).map_err(|e| e.to_string())?;
     let mut buf = [0; 16384];
@@ -131,76 +131,45 @@ impl Run {
         Ok(())
     }
     pub fn save(&self, path: &Path) -> Result<Manifest, String> {
-        let name = path
-            .file_name()
-            .ok_or("checkpoint requires a new directory name")?;
-        let parent = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or_else(|| Path::new("."));
-        let parent_dir = fs::File::open(parent).map_err(|e| e.to_string())?;
-        let staging = tempfile::Builder::new()
-            .prefix(".emo-checkpoint-")
-            .tempdir_in(parent)
+        publish(path, |path| {
+            self.model
+                .clone()
+                .save_file(path.join(FILES[0]))
+                .map_err(|e| format!("{e:?}"))?;
+            self.opt
+                .save(path.join(FILES[1]))
+                .map_err(|e| format!("{e:?}"))?;
+            fs::write(
+                path.join(FILES[2]),
+                serde_json::to_vec(&self.forward.save()).map_err(|e| e.to_string())?,
+            )
             .map_err(|e| e.to_string())?;
-        let path = staging.path();
-        self.model
-            .clone()
-            .save_file(path.join(FILES[0]))
-            .map_err(|e| format!("{e:?}"))?;
-        self.opt
-            .save(path.join(FILES[1]))
-            .map_err(|e| format!("{e:?}"))?;
-        fs::write(
-            path.join(FILES[2]),
-            serde_json::to_vec(&self.forward.save()).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
-        fs::write(path.join(FILES[3]), self.stream.checkpoint()?).map_err(|e| e.to_string())?;
-        let digests = FILES
-            .map(|f| file_hash(&path.join(f)))
-            .into_iter()
-            .collect::<Result<Vec<_>, _>>()?;
-        let m = Manifest {
-            input_schema_sha256: input_sha(),
-            effective_config_sha256: config_sha(self.profile, self.stage, &self.backend),
-            backend: self.backend.clone(),
-            architecture: ARCH.into(),
-            input_profile: INPUT_PROFILE.into(),
-            qualification_status: "candidate".into(),
-            profile: self.profile,
-            stage: self.stage,
-            seed: self.seed,
-            tick: self.stream.consumed(),
-            weights_sha256: weight_hash(&self.model),
-            file_sha256: digests.try_into().unwrap(),
-        };
-        fs::write(
-            path.join("manifest.json"),
-            serde_json::to_vec_pretty(&m).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
-        for entry in FILES.into_iter().chain(["manifest.json"]) {
-            fs::File::open(path.join(entry))
-                .and_then(|f| f.sync_all())
-                .map_err(|e| e.to_string())?;
-        }
-        fs::File::open(path)
-            .and_then(|f| f.sync_all())
+            fs::write(path.join(FILES[3]), self.stream.checkpoint()?).map_err(|e| e.to_string())?;
+            let digests = FILES
+                .map(|f| file_hash(&path.join(f)))
+                .into_iter()
+                .collect::<Result<Vec<_>, _>>()?;
+            let m = Manifest {
+                input_schema_sha256: input_sha(),
+                effective_config_sha256: config_sha(self.profile, self.stage, &self.backend),
+                backend: self.backend.clone(),
+                architecture: ARCH.into(),
+                input_profile: INPUT_PROFILE.into(),
+                qualification_status: "candidate".into(),
+                profile: self.profile,
+                stage: self.stage,
+                seed: self.seed,
+                tick: self.stream.consumed(),
+                weights_sha256: weight_hash(&self.model),
+                file_sha256: digests.try_into().unwrap(),
+            };
+            fs::write(
+                path.join("manifest.json"),
+                serde_json::to_vec_pretty(&m).map_err(|e| e.to_string())?,
+            )
             .map_err(|e| e.to_string())?;
-        // Publish only complete checkpoints. Even competing saves to an empty
-        // existing directory cannot replace the winning writer's location.
-        rustix::fs::renameat_with(
-            &parent_dir,
-            path.file_name().unwrap(),
-            &parent_dir,
-            name,
-            rustix::fs::RenameFlags::NOREPLACE,
-        )
-        .map_err(|e| e.to_string())?;
-        let _published = staging.keep();
-        parent_dir.sync_all().map_err(|e| e.to_string())?;
-        Ok(m)
+            Ok(m)
+        })
     }
     pub fn load(path: &Path, d: &Device) -> Result<Self, String> {
         let m = Manifest::verified(path, d)?;
@@ -283,6 +252,47 @@ impl Manifest {
         let weights = m.load_weights(path, &d)?;
         Ok((m, weights))
     }
+}
+
+pub(crate) fn publish<T>(
+    path: &Path,
+    build: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
+    let name = path
+        .file_name()
+        .ok_or("checkpoint requires a new directory name")?;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let parent_dir = fs::File::open(parent).map_err(|e| e.to_string())?;
+    let staging = tempfile::Builder::new()
+        .prefix(".emo-checkpoint-")
+        .tempdir_in(parent)
+        .map_err(|e| e.to_string())?;
+    let path = staging.path();
+    let result = build(path)?;
+    for entry in fs::read_dir(path).map_err(|e| e.to_string())? {
+        fs::File::open(entry.map_err(|e| e.to_string())?.path())
+            .and_then(|f| f.sync_all())
+            .map_err(|e| e.to_string())?;
+    }
+    fs::File::open(path)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    // Publish only complete checkpoints. Even competing saves to an empty
+    // existing directory cannot replace the winning writer's location.
+    rustix::fs::renameat_with(
+        &parent_dir,
+        path.file_name().unwrap(),
+        &parent_dir,
+        name,
+        rustix::fs::RenameFlags::NOREPLACE,
+    )
+    .map_err(|e| e.to_string())?;
+    let _published = staging.keep();
+    parent_dir.sync_all().map_err(|e| e.to_string())?;
+    Ok(result)
 }
 
 #[cfg(test)]

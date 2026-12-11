@@ -97,15 +97,32 @@ fn train_rows(
     stage: usize,
     d: &Device,
 ) -> Result<(Model, Update), String> {
+    train_prepared(m, opt, r, rows.map(|row| Ok((row, None))), stage, d)
+}
+pub(crate) type InputCycle = Result<(Row, Option<Tensor<2>>), String>;
+pub(crate) fn train_prepared(
+    m: Model,
+    opt: &mut ModuleOptimizer,
+    r: &mut Forward,
+    rows: impl Iterator<Item = InputCycle>,
+    stage: usize,
+    d: &Device,
+) -> Result<(Model, Update), String> {
     let mut num_ticks = 0;
     let mut end_tick = 0;
     let mut losses: [Masked; 6] = Default::default();
     let mut waiting: VecDeque<(u64, Tensor<2>)> = VecDeque::new();
     let pass = RecurrentPass::training(&m, d, stage);
-    for row in rows {
+    for item in rows {
+        let (row, encoded) = item?;
         num_ticks += 1;
         end_tick = row.tick;
-        r.step(&pass, &row);
+        if let Some(input) = encoded {
+            let input = if stage == 0 { input.autodiff() } else { input };
+            r.step_encoded(&pass, input);
+        } else {
+            r.step(&pass, &row);
+        }
         let active = row.tick.is_multiple_of(RATES[stage] as u64);
         let predict = (row.tick + 10).is_multiple_of(RATES[stage] as u64);
         if !active && !predict {
@@ -208,14 +225,27 @@ pub fn evaluate(
     {
         return Err("fresh validation stream and supported positive duration required".into());
     }
+    evaluate_prepared(m, p, s.take(ticks).map(|row| Ok((row, None))), d)
+}
+pub(crate) fn evaluate_prepared(
+    m: &Model,
+    p: Profile,
+    rows: impl Iterator<Item = InputCycle>,
+    d: &Device,
+) -> Result<Eval, String> {
     let device = d.clone().without_autodiff();
     let d = &device;
     let m = m.valid();
     let pass = RecurrentPass::inference(&m, d);
     let mut r = Forward::new(p, d);
     let mut out = Eval::default();
-    for row in s.take(ticks) {
-        r.step(&pass, &row);
+    for item in rows {
+        let (row, encoded) = item?;
+        if let Some(input) = encoded {
+            r.step_encoded(&pass, input);
+        } else {
+            r.step(&pass, &row);
+        }
         let h = r.joint();
         let z = values(
             m.predictions(h.clone(), m.transition(h, row.input.action, d))

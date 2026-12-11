@@ -8,7 +8,10 @@ pub const ARCHIVE: &[u8] = include_bytes!("../fixtures/workspace-r4.json");
 pub const RECEIPT: &[u8] = include_bytes!("../fixtures/receipt-r3.json");
 pub const RECEIPT_SHA: &str = "47c22457e04f7eb03b22b27dc09ffdb85d5bc9cc7bb87c4eb798f2b1f45ccac7";
 pub const ARCHIVE_SHA: &str = "d9d5164f33bbff48320849d430fc0082b4f1392b2ffee6750bb46fa3ac564f93";
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct History {
+    kind: Kind,
     history: u32,
     tick: u64,
     previous: String,
@@ -22,6 +25,7 @@ pub(crate) struct History {
 impl History {
     pub fn new(history: u32) -> Self {
         Self {
+            kind: Kind::Short,
             history,
             tick: 0,
             previous: digest(&(emo_training_data::FORMAT, history, SEED, "short")),
@@ -102,6 +106,11 @@ impl History {
             add(kind, Some(target), None, false);
         }
         let selected = self.queue.advance(events, now)?;
+        // This source alone mints IDs from the strictly advancing observation chain.
+        // Future rows cannot redeliver an admitted ID. Keep generic queue dedup intact.
+        for event in &selected {
+            self.queue.seen.remove(&event.id);
+        }
         let mut body = [None; 16];
         body[0] = nutrition;
         body[7] = fatigue;
@@ -188,9 +197,15 @@ impl History {
         self.tick = tick;
         Ok(Verified(Snapshot {
             profile_sha256: sha(PROFILE),
-            source: SourceKey::C040 {
-                history: self.history,
-                tick,
+            source: match self.kind {
+                Kind::Short => SourceKey::C040 {
+                    history: self.history,
+                    tick,
+                },
+                Kind::Long => SourceKey::C040Long {
+                    history: self.history,
+                    tick,
+                },
             },
             source_digest: source,
             sim_ms: now,
@@ -326,6 +341,102 @@ pub fn workspace() -> Result<Verified> {
     }))
 }
 
+/// Cursor over one standard C-040 source. Its lookahead labels stay in Row,
+/// while the verified adapter sees only the present observation.
+pub struct CycleStream {
+    stream: Stream,
+    history: History,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CursorRecord {
+    format: String,
+    stream: Vec<u8>,
+    history: History,
+}
+impl CycleStream {
+    pub fn new(spec: Spec) -> Result<Self> {
+        if spec != Spec::standard(spec.kind, spec.history, SEED) {
+            return Err("standard seed/duration required".into());
+        }
+        let mut history = History::new(spec.history);
+        history.kind = spec.kind;
+        if spec.kind == Kind::Long {
+            history.previous = digest(&(emo_training_data::FORMAT, spec.history, SEED, "long"));
+        }
+        Ok(Self {
+            stream: Stream::new(spec)?,
+            history,
+        })
+    }
+    pub fn spec(&self) -> Spec {
+        self.stream.spec()
+    }
+    pub fn consumed(&self) -> u64 {
+        self.stream.consumed()
+    }
+    pub fn snapshot(&self) -> Result<Vec<u8>> {
+        serde_json::to_vec(&serde_json::json!({"format":"emo.c040-cycle-cursor.v1","stream":self.stream.checkpoint()?,"history":&self.history})).map_err(|e|e.to_string())
+    }
+    pub fn restore(bytes: &[u8]) -> Result<Self> {
+        let rec: CursorRecord = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let stream = Stream::restore(&rec.stream)?;
+        let h = rec.history;
+        let spec = stream.spec();
+        if rec.format != "emo.c040-cycle-cursor.v1"
+            || spec != Spec::standard(spec.kind, spec.history, SEED)
+            || h.kind != spec.kind
+            || h.history != spec.history
+            || h.tick != stream.consumed()
+            || h.recall.len() > 8
+            || !h.queue.pending().is_empty()
+            || !h.queue.seen.is_empty()
+            || h.queue.last_ms != (h.tick > 0).then_some(h.tick * 100)
+            || h.previous.len() != 64
+            || h.since > h.tick * 100
+            || h.action_effects.iter().any(|(sum, n)| {
+                !sum.is_finite() || sum.abs() > f64::from(*n) || u64::from(*n) > h.tick
+            })
+        {
+            return Err("source cursor/clock mismatch".into());
+        }
+        // Every yielded Snapshot is source-verified, including after import of
+        // a caller-supplied cursor. Reconstruct the finite standard prefix
+        // to authenticate both observed history and the independent teacher RNGs.
+        let mut canonical = Self::new(spec)?;
+        for _ in 0..stream.consumed() {
+            canonical.next().ok_or("missing canonical cycle")??;
+        }
+        if digest(&canonical.history) != digest(&h)
+            || canonical.stream.checkpoint()? != stream.checkpoint()?
+        {
+            return Err("source cursor differs from its causal history".into());
+        }
+        Ok(canonical)
+    }
+}
+impl Iterator for CycleStream {
+    type Item = Result<(emo_training_data::Row, Verified)>;
+    fn next(&mut self) -> Option<Self::Item> {
+        let row = self.stream.next()?;
+        Some(
+            self.history
+                .observe(row.tick, row.sim_ms, &row.input)
+                .map(|snapshot| (row, snapshot)),
+        )
+    }
+}
+pub fn at_long(history: u32, tick: u64) -> Result<Verified> {
+    let spec = Spec::standard(Kind::Long, history, SEED);
+    if tick == 0 || tick > spec.ticks {
+        return Err("outside long source".into());
+    }
+    let mut rows = CycleStream::new(spec)?;
+    rows.nth(tick as usize - 1)
+        .ok_or("missing tick")?
+        .map(|(_, frame)| frame)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -357,5 +468,67 @@ mod tests {
             }
         }
         assert!(rejected && declined);
+    }
+}
+
+#[cfg(test)]
+mod resident_tests {
+    use super::*;
+    use crate::model::{Encoder, Mode};
+    use burn::tensor::Device;
+    #[test]
+    fn current_receipt_cannot_copy_its_own_reconstruction_label() {
+        let spec = Spec::standard(Kind::Short, 71, SEED);
+        let mut rows = Stream::new(spec).unwrap();
+        let mut left = History::new(71);
+        let mut right = History::new(71);
+        let first = rows.next().unwrap();
+        left.observe(first.tick, first.sim_ms, &first.input)
+            .unwrap();
+        right
+            .observe(first.tick, first.sim_ms, &first.input)
+            .unwrap();
+        let row = rows.next().unwrap();
+        let mut present = row.input.clone();
+        present.receipt = Some(false);
+        let mut missing = row.input;
+        missing.receipt = None;
+        let a = left.observe(row.tick, row.sim_ms, &present).unwrap();
+        let b = right.observe(row.tick, row.sim_ms, &missing).unwrap();
+        let d = Device::flex();
+        let m = Encoder::new(&d);
+        let vector = |s: &Verified, mode| {
+            m.encode(s, mode, &d)
+                .unwrap()
+                .vector()
+                .into_data()
+                .try_to_vec::<f32>()
+                .unwrap()
+        };
+        assert_ne!(vector(&a, Mode::Full), vector(&b, Mode::Full));
+        assert_eq!(
+            vector(&a, Mode::MaskCurrentReceipt),
+            vector(&b, Mode::MaskCurrentReceipt)
+        );
+        assert_eq!(&vector(&a, Mode::MaskCurrentReceipt)[508..510], &[0., 0.]);
+    }
+    #[test]
+    fn cursor_restores_the_same_long_sources_across_slow_boundary() {
+        let mut rows = CycleStream::new(Spec::standard(Kind::Long, 7, SEED)).unwrap();
+        for _ in 0..599 {
+            rows.next().unwrap().unwrap();
+        }
+        let bytes = rows.snapshot().unwrap();
+        assert!(bytes.len() < 50_000);
+        let mut forged: Value = serde_json::from_slice(&bytes).unwrap();
+        forged["history"]["recall"][0]["nutrition"] = serde_json::json!(0.123456);
+        assert!(CycleStream::restore(&serde_json::to_vec(&forged).unwrap()).is_err());
+        let mut restored = CycleStream::restore(&bytes).unwrap();
+        for _ in 0..4 {
+            let (ra, a) = rows.next().unwrap().unwrap();
+            let (rb, b) = restored.next().unwrap().unwrap();
+            assert_eq!(ra, rb);
+            assert_eq!(a.snapshot(), b.snapshot());
+        }
     }
 }

@@ -10,6 +10,9 @@ use serde_json::json;
 use std::{env, path::Path, process::ExitCode};
 const HELP: &str = "train full|smoke WINDOWS NEW_DIR | resume DIR WINDOWS NEW_DIR | next-stage DIR WINDOWS NEW_DIR | evaluate DIR VALIDATION_HISTORY TICKS | next-history DIR short|long TRAIN_HISTORY WINDOWS NEW_DIR | probe full|smoke TICKS";
 fn run(args: &[String]) -> Result<(), String> {
+    if args.first().is_some_and(|arg| arg == "resident") {
+        return emo_training_model::resident::cli(&args[1..]);
+    }
     let (d, args) = if args.first().is_some_and(|x| x == "--wgpu") {
         #[cfg(feature = "wgpu")]
         {

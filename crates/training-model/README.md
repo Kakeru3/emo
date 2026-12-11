@@ -86,3 +86,41 @@ Flex CPUで `train full 1` を実行し、100ms刻みの200行によるfastの1�
 このGPUチェックポイントを別プロセスで復元して次の200tickを学習した場合と、新規起動から二窓を連続学習した場合の重みは `ceb381dd70a0e93991e6a026bc8583f5c210c464b4a07807766573f12ccbfc1e` で一致した。一窓後の候補をvalidation履歴8の最初の1,200 tickで測ると、身体10,477組でMAEは0.287230、現在値維持は0.146943、二値168例のBrier scoreは0.145847だった。
 
 同じGPU保存重みを検証してFlex CPUへ読み込み、両装置の実パラメータのdigestが一致してから比較した。validation履歴8の1,200 tick、各tick 30出力、合計36,000組で最大絶対差は9.54×10⁻⁷。これは同じ重み・同じ観測列のforward数値差で、教師に対する精度は直前のMAEで調べた。実行例は `cargo run --locked -p emo-training-model --features wgpu --example compare-devices -- GPU_CHECKPOINT`。比較器はGPU訓練を再開せず、両装置の再帰状態をゼロから独立に進める。
+
+## 512入力の単一pass候補
+
+`resident` はCPU FlexでC-030の512特徴をfast GRUと二つの時間窓へ直接渡す。event表現はcycle-encoderの学習済み32→128射影を使う。語彙、元の512特徴schema、射影の値、元モデルの重みdigestを検査し、射影は全段階で凍結する。入力schemaは、元schemaへの参照、観測時刻、現在のreceiptを隠す規則を固定している。旧input24とresidentのcheckpointはそれぞれ専用のloaderで読む。[入力契約](profiles/resident-input-v1.json)、[モデルと事前固定した評価条件](profiles/resident512-v1.json)
+
+```sh
+cargo run --locked --release -p cycle-encoder -- train /tmp/c030-encoder
+cargo run --locked --release -p emo-training-model -- resident train /tmp/c030-encoder 1 /tmp/resident-fast
+cargo run --locked --release -p emo-training-model -- resident resume /tmp/resident-fast 1 /tmp/resident-fast-window2
+cargo run --locked --release -p emo-training-model -- resident next-stage /tmp/resident-fast 1 /tmp/resident-mid
+cargo run --locked --release -p emo-training-model -- resident next-stage /tmp/resident-mid 1 /tmp/resident-slow
+cargo run --locked --release -p emo-training-model -- resident evaluate /tmp/resident-slow 8 1200
+cargo run --locked --release -p emo-training-model -- resident budget /tmp/resident-slow 8 1200
+```
+
+各tickで採用された観測、身体、目的、過去8件までの記憶、行為を五つのblockへ変換する。現在のreceipt tokenはpool前に除き、行為blockの受理値とpresenceもともに消す。現在のreceiptが次tick以降の自己推定を更新することは許す。既知の観測だけが入力になり、先読み側の教師は損失・評価に渡す。元のsourceが生成できる観測は1tickあたり32件未満となるため、このC-040試行ではoverflowは発生しない。一般のqueueは上限32と未採用イベントを保持する。C-040ではtickと観測chainに結び付いたIDを一度だけ発行し、消費済みIDを無制限に蓄積しない。
+
+各段階は同じ長履歴の先頭から始まり、前段の重みを継承してAdamWと時系列状態を初期化する。全群の状態は100 ms、1 s、60 sの時計に従って進め、勾配は対象群の履歴と使用するheadへ流す。潜在遷移の1秒後教師は同一TBPTT窓内で照合できた場合に使う。窓境界で勾配を切る。保存対象は三群の状態、未完了のpool、全パラメータ、AdamW、観測・教師のgenerator、過去の想起と行為推定を含む入力cursorである。復元時はシミュレーションの先頭から確定済みprefixを再生し、入力cursorがその履歴に一致することを確認する。保存先は新規ディレクトリに限定し、全ファイルの同期後にpublishする。
+
+### 実測
+
+CPU release、seed 713、長履歴7で各段階を一窓ずつ学習した。有効数は順に身体、task outcome、目的進捗、相手応答、receipt再構成、潜在遷移の要素数である。段階ごとの独立した推論プロセスが固定した長履歴8の先頭1,200 tickを評価した。全30出力の評価に使う未来教師は元の長履歴の指定horizonで採取した。
+
+| TBPTT段階 | 観測tick数 | 対象群更新数 | 有効数 | 身体MAE | 二値Brier |
+|---|---:|---:|---|---:|---:|
+| fast | 200 | 200 | 1896 / 35 / 416 / 6 / 99 / 389120 | 0.42191 | 0.14837 |
+| mid | 6000 | 600 | 5626 / 752 / 1186 / 48 / 288 / 1220608 | 0.48109 | 0.19289 |
+| slow | 216000 | 360 | 3250 / 445 / 771 / 0 / 183 / 737280 | 0.91372 | 0.14220 |
+
+身体は同じ10,477組の栄養・疲労と複数horizonで比較し、各段階で現在値維持のMAEは0.14694だった。二値教師168個について5区間の件数・確率和・正例数をJSONで返す。slow窓では相手応答の観測教師が0であった。最終モデルの重みSHA-256は `2853b7b6daa7398303c48e8f18f0f98ae19eab1d644bae0f447c7cd04d9ade8c`、凍結射影は `037915773db379d44852dd7050fff3d2e952f4aec28ea8ff30df66f1a30e3e8d`。別プロセスでfast保存点を復元して二窓目を学習した重みは、連続二窓の `aa98f18143f78abf6abeb835a7974ad73c2b40debd7f1bb4fbfc3ecc62fc47b9` と一致した。旧input24のfull slow保存点も旧entry pointで元の重みdigestを検証して予測できた。
+
+`budget` はsource取得、512特徴、三群再帰、遷移・予測head、同期readbackをtickごとに測る。最終tickの実際のslot参照、5 blockのdigest、群幅、30予測値を出力する。このCPUで1,200 tickのp50は1.878 ms、p95は4.168 ms、p99は5.326 ms、最大は6.176 ms、100 ms超は0回、slow境界2回は4.064 / 4.266 msだった。プロセス全体の最大RSSは109,192 KiB。DBへのcommit、world gateway、通常負荷の1時間試験は測定範囲外である。
+
+身体予測は現在値維持基準に届かなかった。長履歴1本・各段階1回のoptimizer更新という診断条件であり、独立した1pass採用試験、全sceneとhorizonの校正、生活中の運用とLIVE適格性は未達である。
+
+別の事前登録比較では、同じ学習履歴7で、勾配窓をfast/mid/slowの順に1/1/1から32/4/1に増やした。同じfast初回チェックポイントのoptimizer・再帰状態・cursorを復元した。新旧双方を別の保留履歴28の最初の12,000 tickで測定する条件と指標を、先にprotocol SHA-256 `3a549f488253ea27a93a24de467327652c669abc7d332b452af0370caf3469bb` に固定した。身体105,598組のMAEは1/1/1で1.777472、32/4/1で1.680478、現在値維持で0.084316。二値1,773例のBrier scoreはそれぞれ0.196762、0.194767だった。両候補とも体調予測の比較で採用を見送った。32/4/1の重みは `53eb86823772e61c44b511c560ec50867599d60ffca2a36c4179825beef872e7`、この機器の全保存値は `~/.local/state/emo-development/T09j-budget-comparison-latest` が示す。この比較は1訓練履歴・1評価履歴のため、訓練量の一般的な効果の推定には追加の生活史が必要である。
+
+同じ凍結候補（重みSHA-256 `2853b7b6daa7398303c48e8f18f0f98ae19eab1d644bae0f447c7cd04d9ade8c`）を、保留生活8の先頭から6時間すべて再生した。C-030の観測入力を各時点で組み立て、3群の状態を継続して更新した。216,000時点で、現在値維持と共同に採点できた身体観測は1,822,996対。身体の平均絶対誤差は候補1.973308、現在値維持0.102560。観測できた二値結果32,030件のBrier scoreは0.176175。先頭1,200時点は以前にも評価した履歴であり、この結果は同じ履歴での評価範囲を延ばしたもの。生活用モデルの採用は保留する。`resident evaluate /tmp/resident-slow 8 216000` で再生できる。固定条件、保存モデル・実行ファイルのSHA-256、全分母と校正binは開発環境の `~/.local/state/emo-development/full-resident-evaluation-latest` が示す。

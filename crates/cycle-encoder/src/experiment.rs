@@ -250,6 +250,24 @@ pub fn train(out: &Path) -> Result<Value> {
 }
 pub fn replay(dir: &Path, key: &str) -> Result<Value> {
     let expected = registered_origin(key)?;
+    let (manifest, model) = load_frozen(dir)?;
+    let d = Device::flex();
+    let s: Snapshot = read_json(&dir.join(format!("{key}.json")))?;
+    let checked = expected
+        .verify_snapshot(&s)
+        .map_err(|e| format!("registered {key} replay source mismatch: {e}"))?;
+    let value = replay_value(&model, &checked, &d)?;
+    let recorded: Value = read_json(&dir.join(format!("{key}-replay.json")))?;
+    if recorded != value {
+        return Err("frozen replay differs from recorded computation".into());
+    }
+    Ok(
+        json!({"matched":true,"weights_sha256":manifest.weights_sha256,"model_file_sha256":manifest.model_file_sha256,"replay":value}),
+    )
+}
+
+/// Load verified CPU inference parameters from the immutable research bundle.
+pub fn load_frozen(dir: &Path) -> Result<(Manifest, Encoder)> {
     let manifest: Manifest = read_json(&dir.join("manifest.json"))?;
     if manifest.config != config()
         || manifest.files != hashes(dir)?
@@ -267,18 +285,7 @@ pub fn replay(dir: &Path, key: &str) -> Result<Value> {
     {
         return Err("projection digest mismatch".into());
     }
-    let s: Snapshot = read_json(&dir.join(format!("{key}.json")))?;
-    let checked = expected
-        .verify_snapshot(&s)
-        .map_err(|e| format!("registered {key} replay source mismatch: {e}"))?;
-    let value = replay_value(&model, &checked, &d)?;
-    let recorded: Value = read_json(&dir.join(format!("{key}-replay.json")))?;
-    if recorded != value {
-        return Err("frozen replay differs from recorded computation".into());
-    }
-    Ok(
-        json!({"matched":true,"weights_sha256":manifest.weights_sha256,"model_file_sha256":manifest.model_file_sha256,"replay":value}),
-    )
+    Ok((manifest, model))
 }
 
 #[cfg(test)]

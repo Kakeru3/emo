@@ -285,6 +285,7 @@ pub struct Slot {
 #[serde(tag = "source_kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SourceKey {
     C040 { history: u32, tick: u64 },
+    C040Long { history: u32, tick: u64 },
     WorkspaceReferenceR4,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
@@ -316,6 +317,7 @@ impl Verified {
 pub fn verify(s: &Snapshot) -> Result<Verified> {
     let v = match s.source {
         SourceKey::C040 { history, tick } => source::at(history, tick)?,
+        SourceKey::C040Long { history, tick } => source::at_long(history, tick)?,
         SourceKey::WorkspaceReferenceR4 => source::workspace()?,
     };
     v.verify_snapshot(s)
