@@ -1,5 +1,7 @@
 //! C-057 long-term weight arithmetic over caller-supplied, credited history.
 
+pub mod ledger;
+
 use std::fmt::{self, Display};
 
 pub const AXES: [&str; 8] = [
@@ -60,7 +62,7 @@ impl Display for UpdateError {
 }
 impl std::error::Error for UpdateError {}
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct WeightUpdate {
     pub lambda: f64,
     pub target: Axes<f64>,
