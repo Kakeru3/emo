@@ -359,6 +359,63 @@ struct CursorRecord {
     stream: Vec<u8>,
     history: History,
 }
+fn bounded_history(spec: Spec) -> Result<History> {
+    let eligible = match spec.kind {
+        Kind::Short => matches!(spec.history, 11 | 12 | 23),
+        Kind::Long => matches!(spec.history, 3 | 16 | 18 | 28),
+    };
+    if !eligible || spec != Spec::standard(spec.kind, spec.history, 420771) {
+        return Err("unsupported bounded study history".into());
+    }
+    let mut history = History::new(spec.history);
+    history.kind = spec.kind;
+    history.previous = digest(&("bounded-resident-source-v1", spec));
+    Ok(history)
+}
+
+fn encode_present(
+    history: &mut History,
+    spec: Spec,
+    tick: u64,
+    observation: &Observation,
+) -> Result<Verified> {
+    let mut snapshot = history.observe(tick, tick * emo_training_data::STEP_MS, observation)?;
+    if spec.dataset_seed != SEED {
+        snapshot.0.source = SourceKey::C040BoundedStudy {
+            kind: spec.kind,
+            history: spec.history,
+            seed: spec.dataset_seed,
+            tick,
+        };
+    }
+    Ok(snapshot)
+}
+
+/// Genuine bounded-study history. A caller can fork the world at the last
+/// observed tick; no future/outcome channel participates in encoding.
+pub struct BoundedPrefix {
+    history: History,
+    spec: Spec,
+    world: emo_training_data::ObservedWorld,
+}
+impl BoundedPrefix {
+    pub fn new(spec: Spec) -> Result<Self> {
+        Ok(Self {
+            history: bounded_history(spec)?,
+            spec,
+            world: emo_training_data::ObservedWorld::new(spec)?,
+        })
+    }
+    pub fn world(&self) -> &emo_training_data::ObservedWorld {
+        &self.world
+    }
+    pub fn advance(&mut self) -> Result<(Observation, Verified)> {
+        let input = self.world.advance(None).ok_or("bounded source exhausted")?;
+        let source = encode_present(&mut self.history, self.spec, self.world.tick(), &input)?;
+        Ok((input, source))
+    }
+}
+
 impl CycleStream {
     pub fn new(spec: Spec) -> Result<Self> {
         if spec != Spec::standard(spec.kind, spec.history, SEED) {
@@ -375,19 +432,9 @@ impl CycleStream {
         })
     }
     pub fn bounded_study(spec: Spec) -> Result<Self> {
-        let eligible = match spec.kind {
-            Kind::Short => matches!(spec.history, 11 | 12 | 23),
-            Kind::Long => matches!(spec.history, 3 | 16 | 18 | 28),
-        };
-        if !eligible || spec != Spec::standard(spec.kind, spec.history, 420771) {
-            return Err("unsupported bounded study history".into());
-        }
-        let mut history = History::new(spec.history);
-        history.kind = spec.kind;
-        history.previous = digest(&("bounded-resident-source-v1", spec));
         Ok(Self {
             stream: Stream::new(spec)?,
-            history,
+            history: bounded_history(spec)?,
         })
     }
     pub fn spec(&self) -> Spec {
@@ -456,20 +503,8 @@ impl Iterator for CycleStream {
     fn next(&mut self) -> Option<Self::Item> {
         let row = self.stream.next()?;
         Some(
-            self.history
-                .observe(row.tick, row.sim_ms, &row.input)
-                .map(|mut snapshot| {
-                    let spec = self.stream.spec();
-                    if spec.dataset_seed != SEED {
-                        snapshot.0.source = SourceKey::C040BoundedStudy {
-                            kind: spec.kind,
-                            history: spec.history,
-                            seed: spec.dataset_seed,
-                            tick: row.tick,
-                        };
-                    }
-                    (row, snapshot)
-                }),
+            encode_present(&mut self.history, self.stream.spec(), row.tick, &row.input)
+                .map(|source| (row, source)),
         )
     }
 }
@@ -576,6 +611,25 @@ mod resident_tests {
             let (rb, b) = restored.next().unwrap().unwrap();
             assert_eq!(ra, rb);
             assert_eq!(a.snapshot(), b.snapshot());
+        }
+    }
+}
+
+#[cfg(test)]
+mod prospective_tests {
+    use super::*;
+    #[test]
+    fn observed_only_prefix_matches_existing_bounded_source_at_each_clock_boundary() {
+        let spec = Spec::standard(Kind::Long, 18, 420771);
+        let mut old = CycleStream::bounded_study(spec).unwrap();
+        let mut present = BoundedPrefix::new(spec).unwrap();
+        for tick in 1..=600 {
+            let (row, a) = old.next().unwrap().unwrap();
+            let (o, b) = present.advance().unwrap();
+            assert_eq!(row.tick, tick);
+            assert_eq!(row.input, o);
+            assert_eq!(a.snapshot(), b.snapshot());
+            assert_eq!(present.world().tick(), tick);
         }
     }
 }

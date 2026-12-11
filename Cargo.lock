@@ -2887,6 +2887,7 @@ dependencies = [
 name = "emo-training-model"
 version = "0.1.0"
 dependencies = [
+ "body-life",
  "burn",
  "cycle-encoder",
  "emo-training-data",

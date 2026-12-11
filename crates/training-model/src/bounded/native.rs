@@ -24,6 +24,9 @@ impl Frozen {
         let model = manifest.model(path, &device)?.valid();
         Ok(Self { model, device })
     }
+    pub(super) fn parts(&self) -> (&Model, &Device) {
+        (&self.model, &self.device)
+    }
     pub fn assess(
         &self,
         family: Family,

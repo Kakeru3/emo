@@ -168,3 +168,18 @@ target/release/bounded-resident evaluate /tmp/bounded-final /tmp/bounded-scores
 RAYON_NUM_THREADS=1 cargo run --locked --release -p emo-training-model --bin bounded-family-assessment -- \
   score "$FROZEN_BOUNDED_CHECKPOINT" "$TRAIN_ONLY_FIT" "$NEW_OUTPUT"
 ```
+
+### 同一の予測時点で食事と休息を比較する
+
+学習済み bounded 512 候補の保存ディレクトリ（manifest と重みを照合）を `MODEL` に指定する。次の各コマンドは、別プロセスで実行する。保存先は新規ディレクトリを指定する。
+
+```bash
+cargo build --release --locked -p emo-training-model --bin bounded-action-branches
+tool="${CARGO_TARGET_DIR:-target}/release/bounded-action-branches"
+"$tool" register "$RUN"
+issued=$("$tool" issue "$MODEL" "$RUN") || exit 1
+observed=$("$tool" observe "$RUN" "$issued") || exit 1
+"$tool" verify "$MODEL" "$RUN" "$issued" "$observed"
+```
+
+`issued/` は実行前の入力、全再帰状態、世界、候補別の予報を保存する。`observed/observed.json` は実行後に読み取れた身体と操作の受領記録を保存する。`verified/report.json` に各予測時間の予報差と観測差、欠測を含む順位、共通の可観測範囲での基準との誤差を記録する。候補間の差の向きは食事から休息を引いた値。実験範囲・時間整合上の制約は[登録書](profiles/bounded-action-branches-v1.md)を参照する。結果の再確認には新規ディレクトリに同じ4段階を実行できる。

@@ -193,6 +193,9 @@ impl World {
         }
     }
     fn next(&mut self, s: Spec) -> Observation {
+        self.step(s, None)
+    }
+    fn step(&mut self, s: Spec, request: Option<Action>) -> Observation {
         self.tick += 1;
         self.rng = self.rng.wrapping_add(0x9e3779b97f4a7c15);
         let noise = mix(self.rng);
@@ -205,7 +208,7 @@ impl World {
             ),
         };
         let phase = (self.tick - 1) % 1200;
-        let action = match () {
+        let action = request.unwrap_or_else(|| match () {
             _ if self.last_nutrition.is_some_and(|v| v < 390) => Action::Eat,
             _ if self.last_fatigue.is_some_and(|v| v > 720) => Action::Rest,
             _ => match scene {
@@ -221,7 +224,7 @@ impl World {
                     }
                 }
             },
-        };
+        });
         let accepted = !noise.is_multiple_of(19);
         let mut succeeded = None;
         if self.tick.is_multiple_of(10) {
@@ -331,6 +334,29 @@ impl World {
         }
     }
 }
+/// A single, current simulated world with no teacher or future cursors.
+#[derive(Clone, Serialize)]
+pub struct ObservedWorld {
+    spec: Spec,
+    state: World,
+}
+impl ObservedWorld {
+    pub fn new(spec: Spec) -> Result<Self, String> {
+        spec.validate()?;
+        Ok(Self {
+            state: World::new(spec),
+            spec,
+        })
+    }
+    pub fn tick(&self) -> u64 {
+        self.state.tick
+    }
+    /// None follows the original policy. A request changes only the choice
+    /// before the normal acceptance draw, physical effects and observation.
+    pub fn advance(&mut self, request: Option<Action>) -> Option<Observation> {
+        (self.tick() < self.spec.ticks).then(|| self.state.step(self.spec, request))
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Forecast {
     pub offset_ticks: u64,
@@ -430,5 +456,46 @@ impl Iterator for Stream {
             input,
             future,
         })
+    }
+}
+
+#[cfg(test)]
+mod prospective_tests {
+    use super::*;
+    #[test]
+    fn intervention_goes_through_acceptance_effect_clock_and_measurement_masks() {
+        let spec = Spec::standard(Kind::Long, 18, 420771);
+        let mut base = ObservedWorld::new(spec).unwrap();
+        let mut supported = [0; 3]; // observable accepted contrasts, denials, masks
+        for tick in 1..=1000 {
+            let mut eat = base.clone();
+            let mut rest = base.clone();
+            let n = base.state.nutrition.saturating_sub(1);
+            let f = base.state.fatigue;
+            let a = eat.advance(Some(Action::Eat)).unwrap();
+            let b = rest.advance(Some(Action::Rest)).unwrap();
+            assert_eq!((a.action, b.action), (Action::Eat, Action::Rest));
+            assert_eq!(
+                (a.receipt, a.nutrition.is_some(), a.fatigue.is_some()),
+                (b.receipt, b.nutrition.is_some(), b.fatigue.is_some())
+            );
+            if tick % 10 != 0 || a.receipt == Some(false) {
+                assert_eq!((a.nutrition, a.fatigue), (b.nutrition, b.fatigue));
+                supported[1] += usize::from(tick % 10 == 0 && a.receipt == Some(false));
+            } else if a.receipt == Some(true) && a.nutrition.is_some() && a.fatigue.is_some() {
+                assert_eq!(
+                    (a.nutrition, a.fatigue),
+                    (Some((n + 14).min(1000)), Some(f))
+                );
+                assert_eq!(
+                    (b.nutrition, b.fatigue),
+                    (Some(n), Some(f.saturating_sub(13)))
+                );
+                supported[0] += 1;
+            }
+            supported[2] += usize::from(a.nutrition.is_none() || a.fatigue.is_none());
+            base.advance(None).unwrap();
+        }
+        assert!(supported.into_iter().all(|n| n > 0));
     }
 }
