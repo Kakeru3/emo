@@ -130,3 +130,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 別プロセスの言語workerを使う
 
 [Worker RPCの実行手順](crates/worker-rpc/README.md)から、ローカルのCoordinatorとworkerを別プロセスで起動し、相互TLSによる認証、発話候補の取得、期限切れ、取消しを試せる。
+
+## 一周期の入力と学習済み予測の寄与を調べる
+
+イベント・身体・目標・想起・行為の512成分について、観測元と欠測をたどり、イベントや想起を外した場合の予測を比較できる。保留系列の誤差、現在値を維持する対照、保存モデルの再実行方法を[入力encoderの実験手順](crates/cycle-encoder/README.md)に示す。

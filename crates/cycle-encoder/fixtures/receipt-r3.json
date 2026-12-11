@@ -1,0 +1,153 @@
+{
+  "commit_id": "settle.first",
+  "dispatch_at_read_time": null,
+  "frame_sha256": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626",
+  "inputs": [
+    {
+      "id": "result.first",
+      "sha256": "78e0cdfff0517cf5f821ca773761e2fb9b87ba7adc7c98cf3160d25e4a7eccb0",
+      "value": {
+        "after": {
+          "energy": 899,
+          "sequence": 1
+        },
+        "intent": {
+          "agent": "source",
+          "branch": "life",
+          "message_id": "action.first",
+          "observation": {
+            "energy": 900,
+            "sequence": 0
+          },
+          "request": "first",
+          "revision": 2,
+          "selected": "avoid-loss",
+          "sim_ms": 30000
+        },
+        "intent_sha256": "2f74e19475a05fe8e92a0cfc481ee082d06ec1a53d355fb2a24b060b7d95f9c3"
+      }
+    }
+  ],
+  "snapshot": {
+    "agent": "source",
+    "branch": "life",
+    "core_sha256": "9730e1b0400298683f4bbb85f61beb6282c6f4de5cb3f7527ecf9d4b1e68e535",
+    "format": "emo.reference-run.v1",
+    "input_ids": [
+      "result.first"
+    ],
+    "mode": "REFERENCE_ONLY",
+    "observation": {
+      "energy": 899,
+      "sequence": 1
+    },
+    "open": null,
+    "phase": "settled",
+    "previous_frame_sha256": "098d4b4ef95fe6e314890901274694ec64e6bee465d76ed06c685dca27749bb1",
+    "request": "first",
+    "revision": 3,
+    "sim_ms": 30000,
+    "state_summary": {
+      "shelter_recovery_v1": {
+        "confidence_by_axis": [
+          0.05,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evidence_count_by_axis": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "future_predictions": {},
+        "grounding": [
+          {
+            "axis": 0,
+            "canonical": "outcome.first",
+            "confidence": 1.0,
+            "contract_ref": "unit-energy",
+            "episode_refs": [
+              "episode.first"
+            ],
+            "measurement_ref": "world.first",
+            "received_sim_ms": 30000,
+            "record_id": "result.first",
+            "source_events": [
+              "result.first"
+            ],
+            "value": -1.0
+          }
+        ],
+        "last_update_sim_ms": 30000,
+        "observed_axis_mask": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "predicted_outcome": [
+          -0.05,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "value_state": {
+        "axis_evidence_counts": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "confirmed_outcome_count_since_update": 1,
+        "history_salience": [
+          0.05,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "last_commit_sim_ms": 30000,
+        "last_update_sim_ms": 0,
+        "learned_weights": [
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125,
+          0.125
+        ],
+        "total_unique_credited_outcomes": 1,
+        "weight_update_count": 0
+      }
+    },
+    "trace": null
+  }
+}

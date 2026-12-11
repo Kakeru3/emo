@@ -1,0 +1,605 @@
+{
+  "derived_branch": "ws.8d66bc9be64b99f3005aac37224a80dfbcb193267d0f170cb54e020e0b53b7ec",
+  "frame": {
+    "blobs": {
+      "11c7a0a1a160b2801f7a87eeb3e079275819cf1aef9b73d67996e5d854a1f35f": {
+        "candidate": "avoid-loss",
+        "recommendation": "retain",
+        "world_dispatched": false
+      },
+      "172b4d8d9a99778679b901afe5ddba1ff5a121ba7ed304489235af27f4d1f792": {
+        "candidate": "avoid-loss",
+        "recommendation": "reconsider",
+        "world_dispatched": false
+      },
+      "343b713907642e2d39fa2869447691e28c124561f7eb74509dbf98d10a659750": {
+        "consumer": "perception",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 1,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ]
+        ]
+      },
+      "3c1b58f509c493fb447d3aebfaf565c10e3a7863e21b1d79a4e3d82137694f60": {
+        "attention": "energy_gap"
+      },
+      "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324": {
+        "cue": "avoid-loss",
+        "episode": {
+          "accepted_result_event": "result.first",
+          "action": "avoid-loss",
+          "delta": -1,
+          "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626"
+        }
+      },
+      "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c": {
+        "intent": {
+          "agent": "source",
+          "branch": "life",
+          "message_id": "action.second",
+          "observation": {
+            "energy": 899,
+            "sequence": 1
+          },
+          "request": "second",
+          "revision": 4,
+          "selected": "avoid-loss",
+          "sim_ms": 60000
+        },
+        "source": "26eb21829e0b9ea2ee6ba577b9f154a50d2d77420e6e97fa47ef28bdd575d44e"
+      },
+      "890c9b3c5a8767ead4e8d2db44bcb029c7eb05a25c28fa9279e616a18594dfa2": {
+        "consumer": "prediction",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 1,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ]
+        ]
+      },
+      "910d45ec31f4e0372a751bb9017861659da425266106f7aab0ec094de4945e30": {
+        "calibrated": false,
+        "next_energy_if_recalled_effect_repeats": null,
+        "provenance": "inferred"
+      },
+      "9a385b988fa1f7c754c00d8a6d5280b93b2c7635fe048421d7e7453a5aa240d4": {
+        "consumer": "self_model",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [
+          "bd1f3ee47a8cf93ddecc0d51700af2510936fe68cdcf7b44a702df7ccc20d9f1"
+        ],
+        "pass": 1,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ],
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ]
+        ]
+      },
+      "9cb0371a28b7b0fa5c9947b0613aab35f366c6a3335ee16e6b224171a3a18d3f": {
+        "consumer": "memory",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [
+          "b209a9e7d037843c6614d47eda3942fe8896430e5b4c3d64f78677b2010ba028"
+        ],
+        "pass": 1,
+        "slots": [
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ]
+        ]
+      },
+      "a19cf352dba3ae413254f3b6485b8e3d0a6fe32c62eb4075a33513dd6c607df1": [
+        {
+          "horizon_ms": 1000,
+          "model_ref": null,
+          "predicted_energy": null,
+          "status": "unavailable"
+        },
+        {
+          "horizon_ms": 5000,
+          "model_ref": null,
+          "predicted_energy": null,
+          "status": "unavailable"
+        },
+        {
+          "horizon_ms": 30000,
+          "model_ref": null,
+          "predicted_energy": null,
+          "status": "unavailable"
+        }
+      ],
+      "b177db5c41590d1353c60cd398d3ae9b29aa6341cd23ff33b354dd7f8c95a07c": {
+        "consumer": "prediction",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 2,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ],
+          [
+            2,
+            "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324"
+          ]
+        ]
+      },
+      "b209a9e7d037843c6614d47eda3942fe8896430e5b4c3d64f78677b2010ba028": [
+        {
+          "accepted_result_event": "result.first",
+          "action": "avoid-loss",
+          "delta": -1,
+          "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626"
+        }
+      ],
+      "bd1f3ee47a8cf93ddecc0d51700af2510936fe68cdcf7b44a702df7ccc20d9f1": {
+        "fit": {
+          "action": "avoid-loss",
+          "agent": "fit",
+          "branch": "life",
+          "delta": -1,
+          "elapsed_ms": 30000,
+          "first_revision": 2,
+          "observation": "4696119fec1dcb64b8583109cf26cf874377f066874d983dc4dc01a9701b587d",
+          "receipt": "f306b14b90dbbc38f56a95a03c46f2e32e44cacf73f91729c5ce3ba091a8e336",
+          "selection": "bdd50ccd260c0649715069e917487840496e1714d6ba4dc0393a408687a8214c",
+          "start_energy": 900
+        },
+        "heldout": {
+          "action": "avoid-loss",
+          "agent": "hold",
+          "branch": "life",
+          "delta": -1,
+          "elapsed_ms": 30000,
+          "first_revision": 2,
+          "observation": "e904dd0dd7a585781f34a998672b2f447933970c5b95d7a4d32211e2442d4fb6",
+          "receipt": "aab29aef70bf9b8f1e2024efdb3cca0377dbd66eb80ef44280b7630087ef963f",
+          "selection": "b8c59e3a6ad0baf27b74f6b1b34baea5ef89ba93e35a1e94a62e64a24449ac94",
+          "start_energy": 900
+        }
+      },
+      "c61868d30fa6864592298200b0c5e725f1743069a0f3009cdc5e2d9f8df5a3fe": {
+        "consumer": "perception",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 2,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ]
+        ]
+      },
+      "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3": {
+        "body": {
+          "energy": 899,
+          "sequence": 1
+        },
+        "source": "26eb21829e0b9ea2ee6ba577b9f154a50d2d77420e6e97fa47ef28bdd575d44e"
+      },
+      "d6bc469f6e7cb921de3ba78af1541f08100c0af6b07538440cd0c82da26a70a3": {
+        "calibrated": false,
+        "next_energy_if_recalled_effect_repeats": 898,
+        "provenance": "inferred"
+      },
+      "e5a1d09a2628c80cdef371ad24e5e1bc373b893f7ad729af6878a65de4f9df09": {
+        "consumer": "memory",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [
+          "b209a9e7d037843c6614d47eda3942fe8896430e5b4c3d64f78677b2010ba028"
+        ],
+        "pass": 2,
+        "slots": [
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ]
+        ]
+      },
+      "eebe5a92af0241124a2ddb7b653519a17b212886080ed900b75f7b76a822637a": {
+        "consumer": "self_model",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [
+          "bd1f3ee47a8cf93ddecc0d51700af2510936fe68cdcf7b44a702df7ccc20d9f1"
+        ],
+        "pass": 2,
+        "slots": [
+          [
+            0,
+            "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3"
+          ],
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ]
+        ]
+      },
+      "f078e4325547cebe2dc192d3acab16ad8b3039dd03869a87718c1c65882fea52": {
+        "consumer": "action",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 1,
+        "slots": [
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ]
+        ]
+      },
+      "f94d2e20977f7db5aa6270bba44993ba4f86a68d97917080399beafa25b6f9bf": {
+        "consumer": "action",
+        "implementation": "emo.workspace-reference.v1",
+        "local_refs": [],
+        "pass": 2,
+        "slots": [
+          [
+            1,
+            "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c"
+          ],
+          [
+            2,
+            "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324"
+          ]
+        ]
+      }
+    },
+    "calibration": {
+      "fit": {
+        "action": "avoid-loss",
+        "agent": "fit",
+        "branch": "life",
+        "delta": -1,
+        "elapsed_ms": 30000,
+        "first_revision": 2,
+        "observation": "4696119fec1dcb64b8583109cf26cf874377f066874d983dc4dc01a9701b587d",
+        "receipt": "f306b14b90dbbc38f56a95a03c46f2e32e44cacf73f91729c5ce3ba091a8e336",
+        "selection": "bdd50ccd260c0649715069e917487840496e1714d6ba4dc0393a408687a8214c",
+        "start_energy": 900
+      },
+      "heldout": {
+        "action": "avoid-loss",
+        "agent": "hold",
+        "branch": "life",
+        "delta": -1,
+        "elapsed_ms": 30000,
+        "first_revision": 2,
+        "observation": "e904dd0dd7a585781f34a998672b2f447933970c5b95d7a4d32211e2442d4fb6",
+        "receipt": "aab29aef70bf9b8f1e2024efdb3cca0377dbd66eb80ef44280b7630087ef963f",
+        "selection": "b8c59e3a6ad0baf27b74f6b1b34baea5ef89ba93e35a1e94a62e64a24449ac94",
+        "start_energy": 900
+      }
+    },
+    "dt_ms": 30000,
+    "episodes": [
+      {
+        "accepted_result_event": "result.first",
+        "action": "avoid-loss",
+        "delta": -1,
+        "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626"
+      }
+    ],
+    "feedback": [
+      {
+        "action_id": "action.first",
+        "elapsed_ms": 30000,
+        "error": null,
+        "forecast_revision": 2,
+        "forecast_source": "098d4b4ef95fe6e314890901274694ec64e6bee465d76ed06c685dca27749bb1",
+        "horizon_ms": 1000,
+        "observation_energy": null,
+        "observation_frame": null,
+        "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626",
+        "status": "no_observation_at_horizon"
+      },
+      {
+        "action_id": "action.first",
+        "elapsed_ms": 30000,
+        "error": null,
+        "forecast_revision": 2,
+        "forecast_source": "098d4b4ef95fe6e314890901274694ec64e6bee465d76ed06c685dca27749bb1",
+        "horizon_ms": 5000,
+        "observation_energy": null,
+        "observation_frame": null,
+        "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626",
+        "status": "no_observation_at_horizon"
+      },
+      {
+        "action_id": "action.first",
+        "elapsed_ms": 30000,
+        "error": 0,
+        "forecast_revision": 2,
+        "forecast_source": "098d4b4ef95fe6e314890901274694ec64e6bee465d76ed06c685dca27749bb1",
+        "horizon_ms": 30000,
+        "observation_energy": 899,
+        "observation_frame": "26eb21829e0b9ea2ee6ba577b9f154a50d2d77420e6e97fa47ef28bdd575d44e",
+        "receipt_frame": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626",
+        "status": "observed"
+      }
+    ],
+    "format": "emo.workspace-reference.v1",
+    "new_source_credits": 0,
+    "parent": "a4a503328504fdb5ecf403dc95b81b137459b699dd647f04f96f96a5784c7699",
+    "passes": [
+      {
+        "index": 1,
+        "sim_ms": 60000,
+        "slots": [
+          {
+            "available_to": [
+              "perception",
+              "prediction",
+              "self_model"
+            ],
+            "confidence_milli": 1000,
+            "content_ref": "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3",
+            "id": 0,
+            "kind": "body",
+            "provenance": "observed",
+            "salience": 100,
+            "source_revision": 4,
+            "source_time_ms": 60000
+          },
+          {
+            "available_to": [
+              "memory",
+              "action",
+              "self_model"
+            ],
+            "confidence_milli": null,
+            "content_ref": "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c",
+            "id": 1,
+            "kind": "intent",
+            "provenance": "inferred",
+            "salience": 90,
+            "source_revision": 4,
+            "source_time_ms": 60000
+          }
+        ],
+        "uses": [
+          {
+            "consumer": "perception",
+            "input_digest": "343b713907642e2d39fa2869447691e28c124561f7eb74509dbf98d10a659750",
+            "input_slots": [
+              0
+            ],
+            "local_refs": [],
+            "output_ref": "3c1b58f509c493fb447d3aebfaf565c10e3a7863e21b1d79a4e3d82137694f60"
+          },
+          {
+            "consumer": "memory",
+            "input_digest": "9cb0371a28b7b0fa5c9947b0613aab35f366c6a3335ee16e6b224171a3a18d3f",
+            "input_slots": [
+              1
+            ],
+            "local_refs": [
+              "b209a9e7d037843c6614d47eda3942fe8896430e5b4c3d64f78677b2010ba028"
+            ],
+            "output_ref": "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324"
+          },
+          {
+            "consumer": "prediction",
+            "input_digest": "890c9b3c5a8767ead4e8d2db44bcb029c7eb05a25c28fa9279e616a18594dfa2",
+            "input_slots": [
+              0
+            ],
+            "local_refs": [],
+            "output_ref": "910d45ec31f4e0372a751bb9017861659da425266106f7aab0ec094de4945e30"
+          },
+          {
+            "consumer": "action",
+            "input_digest": "f078e4325547cebe2dc192d3acab16ad8b3039dd03869a87718c1c65882fea52",
+            "input_slots": [
+              1
+            ],
+            "local_refs": [],
+            "output_ref": "11c7a0a1a160b2801f7a87eeb3e079275819cf1aef9b73d67996e5d854a1f35f"
+          },
+          {
+            "consumer": "self_model",
+            "input_digest": "9a385b988fa1f7c754c00d8a6d5280b93b2c7635fe048421d7e7453a5aa240d4",
+            "input_slots": [
+              0,
+              1
+            ],
+            "local_refs": [
+              "bd1f3ee47a8cf93ddecc0d51700af2510936fe68cdcf7b44a702df7ccc20d9f1"
+            ],
+            "output_ref": "a19cf352dba3ae413254f3b6485b8e3d0a6fe32c62eb4075a33513dd6c607df1"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "sim_ms": 60000,
+        "slots": [
+          {
+            "available_to": [
+              "perception",
+              "prediction",
+              "self_model"
+            ],
+            "confidence_milli": 1000,
+            "content_ref": "ccd1f4d109d43b6ff8abdc622dfd4d2d791f2b6e027d37b15505438f063bb7d3",
+            "id": 0,
+            "kind": "body",
+            "provenance": "observed",
+            "salience": 100,
+            "source_revision": 4,
+            "source_time_ms": 60000
+          },
+          {
+            "available_to": [
+              "memory",
+              "action",
+              "self_model"
+            ],
+            "confidence_milli": null,
+            "content_ref": "6a46e17cc291e0f80e537a3b0df656bf9758571889fc462c5da9c931cdcb6e2c",
+            "id": 1,
+            "kind": "intent",
+            "provenance": "inferred",
+            "salience": 90,
+            "source_revision": 4,
+            "source_time_ms": 60000
+          },
+          {
+            "available_to": [
+              "prediction",
+              "action"
+            ],
+            "confidence_milli": null,
+            "content_ref": "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324",
+            "id": 2,
+            "kind": "recall",
+            "provenance": "recalled",
+            "salience": 85,
+            "source_revision": 4,
+            "source_time_ms": 60000
+          }
+        ],
+        "uses": [
+          {
+            "consumer": "perception",
+            "input_digest": "c61868d30fa6864592298200b0c5e725f1743069a0f3009cdc5e2d9f8df5a3fe",
+            "input_slots": [
+              0
+            ],
+            "local_refs": [],
+            "output_ref": "3c1b58f509c493fb447d3aebfaf565c10e3a7863e21b1d79a4e3d82137694f60"
+          },
+          {
+            "consumer": "memory",
+            "input_digest": "e5a1d09a2628c80cdef371ad24e5e1bc373b893f7ad729af6878a65de4f9df09",
+            "input_slots": [
+              1
+            ],
+            "local_refs": [
+              "b209a9e7d037843c6614d47eda3942fe8896430e5b4c3d64f78677b2010ba028"
+            ],
+            "output_ref": "3d9c1078a6ae01e43e12a444a7d28f3035087a781b5e8775c15813ff2c57b324"
+          },
+          {
+            "consumer": "prediction",
+            "input_digest": "b177db5c41590d1353c60cd398d3ae9b29aa6341cd23ff33b354dd7f8c95a07c",
+            "input_slots": [
+              0,
+              2
+            ],
+            "local_refs": [],
+            "output_ref": "d6bc469f6e7cb921de3ba78af1541f08100c0af6b07538440cd0c82da26a70a3"
+          },
+          {
+            "consumer": "action",
+            "input_digest": "f94d2e20977f7db5aa6270bba44993ba4f86a68d97917080399beafa25b6f9bf",
+            "input_slots": [
+              1,
+              2
+            ],
+            "local_refs": [],
+            "output_ref": "172b4d8d9a99778679b901afe5ddba1ff5a121ba7ed304489235af27f4d1f792"
+          },
+          {
+            "consumer": "self_model",
+            "input_digest": "eebe5a92af0241124a2ddb7b653519a17b212886080ed900b75f7b76a822637a",
+            "input_slots": [
+              0,
+              1
+            ],
+            "local_refs": [
+              "bd1f3ee47a8cf93ddecc0d51700af2510936fe68cdcf7b44a702df7ccc20d9f1"
+            ],
+            "output_ref": "a19cf352dba3ae413254f3b6485b8e3d0a6fe32c62eb4075a33513dd6c607df1"
+          }
+        ]
+      }
+    ],
+    "pending": {
+      "issued": {
+        "forecasts": [
+          {
+            "horizon_ms": 1000,
+            "model_ref": null,
+            "predicted_energy": null,
+            "status": "unavailable"
+          },
+          {
+            "horizon_ms": 5000,
+            "model_ref": null,
+            "predicted_energy": null,
+            "status": "unavailable"
+          },
+          {
+            "horizon_ms": 30000,
+            "model_ref": null,
+            "predicted_energy": null,
+            "status": "unavailable"
+          }
+        ],
+        "intent": {
+          "agent": "source",
+          "branch": "life",
+          "message_id": "action.second",
+          "observation": {
+            "energy": 899,
+            "sequence": 1
+          },
+          "request": "second",
+          "revision": 4,
+          "selected": "avoid-loss",
+          "sim_ms": 60000
+        },
+        "source_frame": "26eb21829e0b9ea2ee6ba577b9f154a50d2d77420e6e97fa47ef28bdd575d44e"
+      },
+      "receipt": null,
+      "receipt_frame": null
+    },
+    "profile": "TwoPass",
+    "recommendation": "reconsider",
+    "source": {
+      "agent": "source",
+      "body": {
+        "energy": 899,
+        "sequence": 1
+      },
+      "branch": "life",
+      "credits": 1,
+      "frame_sha256": "26eb21829e0b9ea2ee6ba577b9f154a50d2d77420e6e97fa47ef28bdd575d44e",
+      "inputs": [
+        "scene.second"
+      ],
+      "open": {
+        "agent": "source",
+        "branch": "life",
+        "message_id": "action.second",
+        "observation": {
+          "energy": 899,
+          "sequence": 1
+        },
+        "request": "second",
+        "revision": 4,
+        "selected": "avoid-loss",
+        "sim_ms": 60000
+      },
+      "phase": "selected",
+      "previous_frame_sha256": "8d58d2aadfab1dc5612b9376e5b48030261d479d73d072ab8b23d08097b88626",
+      "receipt": null,
+      "revision": 4,
+      "sim_ms": 60000
+    },
+    "source_input_count": 1
+  },
+  "frame_digest": "76d266e5f721f659ae5a4ac971aa27015deba0924df38bfcd742c19d97a3b709"
+}

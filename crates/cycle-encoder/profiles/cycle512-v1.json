@@ -1,0 +1,160 @@
+{
+  "id": "emo.cycle512.c030-v2.v1",
+  "size": 512,
+  "step_ms": 100,
+  "source_clock": "simulation milliseconds; current authorized observed inputs plus strictly earlier recalled evidence",
+  "source_profiles": [
+    "emo-c040-synthetic-v1-short-seed713",
+    "sha256:d9d5164f33bbff48320849d430fc0082b4f1392b2ffee6750bb46fa3ac564f93",
+    "sha256:47c22457e04f7eb03b22b27dc09ffdb85d5bc9cc7bb87c4eb798f2b1f45ccac7"
+  ],
+  "admission": "urgent first then source simulation time ascending then immutable event ID; 32 distinct; carry excess; duplicate id+bytes idempotent",
+  "workspace": "max 16 typed slots; forecast reads prediction-authorized slots; attention reads attention-authorized slots; unavailable block zeroed; record actual reads",
+  "event_vocabulary": [
+    "UNKNOWN",
+    "body_observed",
+    "work_progress",
+    "promise_awaiting",
+    "promise_kept",
+    "promise_missed",
+    "partner_reply",
+    "task_receipt",
+    "heard_notice",
+    "saw_notice",
+    "body_emergency",
+    "action_result"
+  ],
+  "event_token": {
+    "0:12": "vocabulary one-hot, unknown maps to 0",
+    "12:17": [
+      "self_body",
+      "person",
+      "river",
+      "house",
+      "project"
+    ],
+    "17": "target present",
+    "18:20": "signed resource change / 1 then mask",
+    "20:22": "confidence / 1 then mask",
+    "22:24": "event age ms / 3600000 then mask",
+    "24:30": [
+      "observed",
+      "asserted",
+      "predicted",
+      "recalled",
+      "inferred",
+      "simulated"
+    ],
+    "30:32": "goal relevance / 1 then mask"
+  },
+  "normalization": "value/mask pairs: absent [0,0]; present [clip(value/denominator,min,1),1]. Default denominator 1, min 0; signed deltas min -1. Values below source zero-age are invalid. Role and origin flags use one-hot; IDs never enter tensors.",
+  "blocks": [
+    {
+      "start": 0,
+      "width": 256,
+      "profile": "learned Linear(32,128)+tanh; mean[0:128], max[128:256] over only admitted observed tokens; empty zeros"
+    },
+    {
+      "start": 256,
+      "width": 32,
+      "pairs": [
+        "nutrition_fraction_world",
+        "health_fraction_world",
+        "air_fraction_world",
+        "satiety_fraction_world",
+        "observed_energy_fraction",
+        "grounded",
+        "hurt_recently",
+        "artificial_fatigue",
+        "artificial_load_trace",
+        "artificial_arousal",
+        "confirmed_rest_quality",
+        "self_nutrition_estimate",
+        "self_fatigue_estimate",
+        "self_signed_error",
+        "source_confidence",
+        "observation_age_ms"
+      ],
+      "denominator_overrides": {
+        "observation_age_ms": 3600000
+      },
+      "signed": [
+        "self_signed_error"
+      ]
+    },
+    {
+      "start": 288,
+      "width": 64,
+      "axes": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "pairs_per_axis": [
+        "goal_priority",
+        "observed_progress",
+        "deadline_urgency",
+        "signed_target_significance"
+      ]
+    },
+    {
+      "start": 352,
+      "width": 128,
+      "rows": 8,
+      "width_per_row": 16,
+      "pairs": [
+        "original_age_ms/3600000",
+        "nutrition",
+        "fatigue",
+        "project_progress",
+        "signed_outcome_delta"
+      ],
+      "original_provenance_one_hot": [
+        "observed",
+        "asserted",
+        "predicted",
+        "recalled",
+        "inferred",
+        "simulated"
+      ],
+      "selection": "recent authorized recalled records, newest first; absent rows zero; retrieval provenance stored in slot separately"
+    },
+    {
+      "start": 480,
+      "width": 32,
+      "pairs": [
+        "work",
+        "cooperate",
+        "ask",
+        "explore",
+        "eat",
+        "rest",
+        "retain",
+        "avoid_loss",
+        "UNKNOWN",
+        "elapsed_ms",
+        "awaiting_result",
+        "predicted_body_delta",
+        "predicted_safety_delta",
+        "prediction_confidence",
+        "observed_action_acceptance",
+        "remaining_ms"
+      ],
+      "denominator_overrides": {
+        "elapsed_ms": 30000,
+        "remaining_ms": 30000
+      },
+      "signed": [
+        "predicted_body_delta",
+        "predicted_safety_delta"
+      ]
+    }
+  ],
+  "forecaster": "One zero-prior 512-input/512-hidden fast GRU transition; h=alpha*tanh(u), alpha=1-exp(-0.1/2); sigmoid scalar nutrition forecast at +10 ticks.",
+  "adapter": "C040 synthetic source. action.predicted_body_delta is an estimated mean from strictly earlier, accepted, matched action receipts with adjacent observed nutrition. action.elapsed_ms starts at most recent contiguous observation of the action. commitment.goal_priority is the declared synthetic binary weight for a known outstanding promise. Unknown target significance, safety forecast, and self estimates remain masked. Archive r4: observed_energy_fraction=energy/1000, recalled signed change=energy delta/1000; original time from matched accepted reference receipt, slot time is retrieval time. A reported reply or receipt emits an event for either observed outcome. Receipt tokens omit external target identity; action acceptance is paired with its own presence bit in the action block."
+}

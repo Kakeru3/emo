@@ -1,0 +1,15 @@
+[package]
+name = "cycle-encoder"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
+emo-training-data = { path = "../training-data" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "float_roundtrip"] }
+sha2 = "0.10"
+tempfile = "=3.27.0"
+rustix = { version = "=1.1.6", features = ["fs"] }
