@@ -17,3 +17,9 @@ libc = "=0.2.191"
 persistence = { path = "../persistence" }
 postgres = "=0.19.15"
 value-formation = { path = "../value-formation", features = ["reference-snapshot"] }
+
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["registry"] }
+
+[dev-dependencies]
+azalea = { git = "https://github.com/azalea-rs/azalea", rev = "d9735f79bb9837503eb4e72af2090d8c1ed2aee7", default-features = false, features = ["log"] }

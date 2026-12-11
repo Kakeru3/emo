@@ -88,9 +88,17 @@ impl Receiver {
             .push_back(json!({"client_packet_seq":seq,"kind":kind,"amount":amount}));
     }
 }
-struct Capture;
+#[path = "motion_packets.rs"]
+mod motion_packets;
+use motion_packets::MotionPackets;
+struct Capture {
+    record_motion: bool,
+}
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
+        if self.record_motion {
+            app.init_resource::<MotionPackets>();
+        }
         app.init_resource::<Receiver>()
             .init_resource::<hud_player::Output>()
             .add_observer(hud_player::sent)
@@ -104,9 +112,16 @@ impl Plugin for Capture {
 fn slot(index: usize, item: &ItemStack) -> Value {
     json!({"slot_id":format!("slot.{index}"),"item_ref":if item.count()>0{Some(item.kind().to_string())}else{None},"quantity":item.count(),"component_digest":null})
 }
-fn receive(mut packets: MessageReader<ReceiveGamePacketEvent>, mut c: ResMut<Receiver>) {
+fn receive(
+    mut packets: MessageReader<ReceiveGamePacketEvent>,
+    mut c: ResMut<Receiver>,
+    mut motion: Option<ResMut<MotionPackets>>,
+) {
     for (event, id) in packets.read_with_id() {
         if id.id as u64 != c.seq {
+            if let Some(journal) = motion.as_deref_mut() {
+                journal.gap(c.seq, id.id as u64);
+            }
             // A gap invalidates earlier inventory and geometry.
             let mut body = c.body.clone();
             body.gap();
@@ -115,6 +130,9 @@ fn receive(mut packets: MessageReader<ReceiveGamePacketEvent>, mut c: ResMut<Rec
                 seq: id.id as u64,
                 ..Default::default()
             };
+        }
+        if let Some(journal) = motion.as_deref_mut() {
+            journal.observe(event.packet.as_ref(), c.seq + 1, c.actor);
         }
         ingest(&mut c, event.packet.as_ref());
     }
@@ -395,6 +413,8 @@ fn frame_from_ecs(
 }
 #[path = "hud_player.rs"]
 mod hud_player;
+#[path = "movement_player.rs"]
+mod movement_player;
 #[path = "ordinary_actions.rs"]
 mod ordinary_actions;
 #[path = "resource_player.rs"]
@@ -404,10 +424,15 @@ mod respawn_permit;
 #[path = "respawn_player.rs"]
 mod respawn_player;
 pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
+    if mode.starts_with("_g01-") {
+        motion_packets::monitor_connection()?;
+    }
     let (tx, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let client = crate::manual_client()
-        .add_plugins(Capture)
+        .add_plugins(Capture {
+            record_motion: mode.starts_with("_g01-"),
+        })
         .set_handler(handle)
         .set_state(Handle(Some(tx)))
         .reconnect_after(None)
@@ -432,6 +457,10 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 .duration_since(std::time::UNIX_EPOCH)?
                 .as_nanos();
             let source_session = format!("azalea.{}.{}", std::process::id(), started);
+            if mode.starts_with("_g01-") {
+                sleep(Duration::from_secs(2)).await;
+                return movement_player::run(&bot, account, mode, &source_session).await;
+            }
             if mode == "fixture-hold" {
                 sleep(Duration::from_secs(16)).await;
                 return Ok(json!({"fixture_setup_session":true}));

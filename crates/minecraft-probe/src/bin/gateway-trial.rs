@@ -144,6 +144,8 @@ mod continuous_trial;
 mod hud_trial;
 #[path = "../lifecycle_clock.rs"]
 mod lifecycle_clock;
+#[path = "../movement_trial.rs"]
+mod movement_trial;
 #[path = "../resource_trial.rs"]
 mod resource_trial;
 #[path = "../respawn_admission.rs"]
@@ -225,6 +227,33 @@ fn main() -> Result<()> {
         println!(
             "{}",
             resource_trial::inspect(scope.to_str().ok_or_else(|| eyre!("scope"))?)?
+        );
+        return Ok(());
+    }
+    if let [mode, server, root, port] = args.as_slice()
+        && mode == "movement"
+    {
+        return movement_trial::run(
+            Path::new(server),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+        );
+    }
+    if let [mode, root] = args.as_slice()
+        && mode == "movement-timeline"
+    {
+        println!("{}", movement_trial::timeline(Path::new(root))?);
+        return Ok(());
+    }
+    if let [mode, root, receipt] = args.as_slice()
+        && mode == "movement-read"
+    {
+        println!(
+            "{}",
+            movement_trial::read(
+                Path::new(root),
+                receipt.to_str().ok_or_else(|| eyre!("receipt digest"))?
+            )?
         );
         return Ok(());
     }

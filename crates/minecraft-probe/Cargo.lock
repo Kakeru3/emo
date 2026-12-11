@@ -338,6 +338,7 @@ dependencies = [
  "azalea-world",
  "bevy_app",
  "bevy_ecs",
+ "bevy_log",
  "bevy_tasks",
  "bevy_time",
  "bevy_utils",
@@ -1396,6 +1397,8 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tokio",
+ "tracing",
+ "tracing-subscriber",
  "value-formation",
 ]
 

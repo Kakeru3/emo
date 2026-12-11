@@ -129,6 +129,9 @@ async fn main() -> Result<()> {
         }
         [
             "gateway"
+            | "_g01-setup"
+            | "_g01-walk"
+            | "_g01-rejoin"
             | "_sight-switch"
             | "_hud-meal"
             | "_hud-read"

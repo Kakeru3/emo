@@ -31,6 +31,25 @@ cd "$fixture/server"
 
 コンソールに Java Edition が 127.0.0.1:25579 で起動したことを確認する。専用世界は `$fixture/server/world` に保存される。既存の同一世界を再開する際は同じ `$fixture/server` で同じ binary を起動する。
 
+## G01 私有世界の歩行、壁との衝突、視線と再接続
+
+Linux で固定済み Pumpkin、Azalea と offline survival の本人 MoveResident を使う。各回は新規世界・新規出力先・空き loopback port を指定する。形状、観測区間、閾値は `fixture/movement-g01.md` に登録している。研究者が最初のログイン前にサーバーの対象chunkをロードし、足場・発光壁・背後の目印の配置応答を確認する。準備プレイヤーは地形を受け取り、新しい絶対位置通知と接地を確認する。実験者がサーバーでも開始姿勢を照合してから測定用ログインへ進む。測定セッションでは通常プレイヤーのキーと視線だけを動かす。設定用ログイン、歩行、再接続はそれぞれ別プロセスで、同じ専用サーバーが動き続ける。
+
+```sh
+cargo +nightly-2026-12-09 build --locked --bins --manifest-path crates/minecraft-probe/Cargo.toml
+"$CARGO_TARGET_DIR/debug/gateway-trial" movement "$PUMPKIN" "$NEW_DIR" "$PORT"
+"$CARGO_TARGET_DIR/debug/gateway-trial" movement-read "$NEW_DIR" "$RECEIPT_SHA256"
+"$CARGO_TARGET_DIR/debug/gateway-trial" movement-timeline "$NEW_DIR"
+EMO_G01_ARCHIVE="$NEW_DIR" cargo +nightly-2026-12-09 test --locked \
+  --manifest-path crates/minecraft-probe/Cargo.toml independent_recorded_controls -- --ignored
+```
+
+`movement` が出した `receipt_sha256` を出力先とは別に保持して読取コマンドに渡す。検査は本人の実測46行（自分の姿勢、通常の前進キー状態・最後に送った入力、水平衝突、SetHealthと視覚の受信順、照明付き初回表面ray）と研究者専用の42読取を突合する。試験中、プレイヤーに届くIPCは観測点を進める固定の合図だけである。実際の演算に使った2個のbinaryのhash、サーバーartifact、版、準備コマンドとサーバーの生ログを同じreceiptに束縛する。接続の順序と停止前後のPos・Rotation・Health・UUID、サーバー時刻・壁と目印を生ログ中のoffsetから照合する。読取はサーバーを起動しない。途中終了例の実測時刻・座標・入力状態・サーバー原文は movement-timeline でも読める。これは原記録の診断表示で、合格を返さない。ファイル群と外部に保管したdigestの一致はこの私有実験者の保管範囲で確認できる。
+
+開発時の新規世界では前進区間706msに2.944652ブロック進み、壁では同じ前進キーを保持した698msで変位0だった。幅0.600000024の本人が止まったz=10.699999988は壁面z=11から幅の半分だけ手前にある。視線を反転すると見える発光目印も入れ替わった。通常切断後の新しい接続でも同じUUID、座標・視線・壁を読み、各接続の本人HPとサーバーHPが一致した。停止点と再接続点のサーバーtickは635、691だった。これは固定された歩行試験器による標本で、予測モデルや自律操作は使っていない。経路上の任意の瞬間のサーバー位置、栄養の永続性、他の衝突形状、実参加者との生活は測定対象外。
+
+G01の現行試行は開始前に `fixture/movement-g01-corrections.md` と実行ファイルを固定する。protocol 777 の受領順について、歩行・再接続それぞれで、ログインと最初の絶対同期を同一の本人に結び付ける。初期位置・向き・速度に関する9フラグ、ゼロ速度、姿勢を検査し、最後の観測まで各フレームの処理水位を照合する。本人宛ての回転のみの更新も含め、姿勢・速度への追加入力、不明な経路、受領欠落を観測した区間は採用しない。`movement-read` は旧試行の原本に対しても実行できる。原本の測定値を再計算し、旧版で未計測の帰属について `g01_qualified:false` を返す。v1 の記録は `legacy_corrections_unmeasured`、v2 は `legacy_partial_correction_coverage` と表示する。既に記録された訂正と矛盾する場合は失敗する。
+
 ## 実行と保存確認
 
 プロジェクト直下から端末 B で実行する。run_report.json はこの実行専用の場所に保存する。
@@ -161,3 +180,5 @@ scope=$(cat "$NEW_OUTPUT/scope.txt")
 `inspect` は保存済みの途中または終了状態、群ごとの更新時計とベクトルhash、窓の区分別支持数を読む。`verify` は完全な620刻みの記録に対し、別CPUプロセスでゼロからの再計算と、tick 307からの途中復元を比較する。短いprefixでは `recompute CHECKPOINT SCOPE FROM_TICK` で実在する範囲だけを検査できる。いずれも再接続や新しい作用・価値学習は行わない。tick n の本人原本は入力ID `hud.n`、モデル状態はrevision n+1。既存の `emo-store` 読取コマンドで原バイトを取り出せる。再計算には最初と同じ検証済みモデル・CPUの実装/版、永続DBが必要。私有offline世界の個別記録とモデルの復元が範囲で、Minecraft世界全体の復元や学習済み自律生活の認定は別工程。
 
 同じ登録条件下の最初の履歴は535周期で止まった。tick 536の採取は期日より127ms遅く、生じなかった入力は空欄のままである。捕捉スレッドと出力を分けた別スコープの履歴は620周期・62秒に達し、栄養は20から12、実SetHealth 20件、追加SetHealthのない実標本は609件だった。二履歴は別個に保存した。
+
+G01 の時計登録では、同じ Linux 起動・time namespace の CLOCK_MONOTONIC をミリ秒に切り捨てて使う。親が記録した setup・walk・rejoin のプロセス起動前／待機完了時、各接続の login、同期・観測・終了を session-clock.jsonl と元の各行で照合する。親のオラクル読取りも観測から次の解放後サンプルの間に入る。等しいミリ秒には受信順と実際の待機順を使う。サーバー tick、ログ内オフセット、session 識別子の UTC 値は別の尺度で扱う。旧R3に保存済みの時計が矛盾すれば読取は失敗する。整合する旧R3は元の測定値と legacy_handover_unbounded を返す。
