@@ -1,7 +1,10 @@
 //! Single-actor REFERENCE_ONLY coordinator over the PostgreSQL Core store and fixture world.
 mod model;
+mod projection;
+mod source;
+use projection::{Encoding, V1, V2};
 mod world;
-use model::{Observation, Receipt, Snapshot, hash};
+use model::{Receipt, Snapshot, hash};
 use persistence::{Commit, Delivery, Frame, Message, Scope, Source, Store, Writer, digest};
 use postgres::config::Host;
 use serde_json::{Value, json};
@@ -17,6 +20,7 @@ pub enum StopAfter {
 pub struct Run {
     connection: String,
     store: Store,
+    sources: postgres::Client,
     world: World,
 }
 fn local(url: &str) -> Result<()> {
@@ -45,6 +49,8 @@ fn id(value: &str) -> Result<()> {
     Ok(())
 }
 fn read_snapshot(frame: &Frame, scope: Scope) -> Result<Snapshot> {
+    id(scope.agent_id)?;
+    id(scope.branch_id)?;
     let s: Snapshot = serde_json::from_slice(&frame.state)?;
     if s.revision != frame.revision
         || s.agent != scope.agent_id
@@ -66,6 +72,7 @@ impl Run {
         Ok(Self {
             connection: url.to_owned(),
             store: Store::connect(url)?,
+            sources: postgres::Client::connect(url, postgres::NoTls)?,
             world: World::connect(url)?,
         })
     }
@@ -85,9 +92,13 @@ impl Run {
             .frame(s, None)?
             .ok_or("reference scope is not initialized")?;
         let snap = read_snapshot(&f, s)?;
+        self.verify_frame(s, &f, &snap)?;
         Ok((f, snap))
     }
     fn publish(&mut self, w: Writer, s: &Snapshot, commit_id: &str) -> Result<()> {
+        if s.format != V2 {
+            return Err("new frames require the stable encoding".into());
+        }
         let bytes = serde_json::to_vec(s)?;
         let action = s.open.as_ref().map(serde_json::to_vec).transpose()?;
         let messages: Vec<_> = s
@@ -132,17 +143,17 @@ impl Run {
     pub fn init(&mut self, s: Scope) -> Result<Value> {
         let _guard = self.writer_guard(s)?;
         self.store.init()?;
-        if self.store.frame(s, None)?.is_some() {
-            return self.inspect(s, None);
+        if let Some(frame) = self.store.frame(s, None)? {
+            return self.verified_response(s, frame.revision);
         }
         let w = self.store.acquire(s)?;
         self.world.init(s)?;
         self.publish(
             w,
-            &Snapshot::initial(s.agent_id, s.branch_id)?,
+            &Snapshot::initial(s.agent_id, s.branch_id, Encoding::Stable)?,
             "reference.init",
         )?;
-        self.inspect(s, None)
+        self.verified_response(s, 1)
     }
     /// REQUEST is the idempotency key for one logical fixture action.
     pub fn step(&mut self, s: Scope, request: &str, stop: Option<StopAfter>) -> Result<Value> {
@@ -155,7 +166,7 @@ impl Run {
             .store
             .committed_revision(s, &format!("settle.{request}"))?
         {
-            return self.inspect(s, Some(rev));
+            return self.verified_response(s, rev);
         }
         let (f, prev) = self.head(s)?;
         if let Some(open) = &prev.open {
@@ -182,10 +193,16 @@ impl Run {
         }
         let w = self.store.acquire(s)?;
         self.input(w, &scene_id, "scene", observation.sequence, &input_bytes)?;
-        let next = model::select(&prev, &hash(&f.state), request, &observation)?;
+        let next = model::select(
+            &prev,
+            &hash(&f.state),
+            request,
+            &observation,
+            Encoding::Stable,
+        )?;
         self.publish(w, &next, &format!("select.{request}"))?;
         if stop == Some(StopAfter::Selection) {
-            return self.inspect(s, None);
+            return self.verified_response(s, next.revision);
         }
         let action = next.open.as_ref().ok_or("missing published intent")?;
         let claimed = self.store.claim(w, &action.message_id)?;
@@ -193,19 +210,22 @@ impl Run {
             return Err("claimed bytes differ from saved intent".into());
         }
         if stop == Some(StopAfter::Claim) {
-            return self.inspect(s, None);
+            return self.verified_response(s, next.revision);
         }
         self.world.apply_claimed(s, &claimed)?;
         if stop == Some(StopAfter::Effect) {
-            return self.inspect(s, None);
+            return self.verified_response(s, next.revision);
         }
         let (f, state) = self.head(s)?;
+        if f.revision != next.revision {
+            return Err("branch moved before action reconciliation".into());
+        }
         self.reconcile(w, &f, &state)
     }
     fn reconcile(&mut self, w: Writer, frame: &Frame, snap: &Snapshot) -> Result<Value> {
         let s = w.scope;
         let Some(intent) = &snap.open else {
-            return self.inspect(s, None);
+            return self.verified_response(s, frame.revision);
         };
         let dispatch = self
             .store
@@ -216,7 +236,7 @@ impl Run {
             if dispatch.delivery == Delivery::Confirmed {
                 return Err("confirmed receipt absent from fixture world".into());
             }
-            return self.inspect(s, None);
+            return self.verified_response(s, frame.revision);
         };
         if dispatch.delivery == Delivery::Pending {
             return Err("world effect exists without a durable claim".into());
@@ -229,9 +249,9 @@ impl Run {
         self.store.confirm(w, &intent.message_id, &evidence)?;
         let rid = format!("result.{}", intent.request);
         self.input(w, &rid, "result", expected.after.sequence, &evidence)?;
-        let settled = model::settle(snap, &hash(&frame.state), &observed)?;
+        let settled = model::settle(snap, &hash(&frame.state), &observed, Encoding::Stable)?;
         self.publish(w, &settled, &format!("settle.{}", intent.request))?;
-        self.inspect(s, None)
+        self.verified_response(s, settled.revision)
     }
     pub fn resume(&mut self, s: Scope) -> Result<Value> {
         let _guard = self.writer_guard(s)?;
@@ -245,17 +265,39 @@ impl Run {
             return self.step_locked(s, req, None);
         }
         if snap.open.is_none() {
-            return self.inspect(s, None);
+            return self.verified_response(s, frame.revision);
         }
         let w = self.store.acquire(s)?;
         self.reconcile(w, &frame, &snap)
+    }
+    // A writer acknowledgement attests precisely the immutable revision it returns,
+    // including idempotent lookups of completed requests below the current head.
+    fn verified_response(&mut self, scope: Scope, revision: i64) -> Result<Value> {
+        let frame = self
+            .store
+            .frame(scope, Some(revision))?
+            .ok_or("unknown frame")?;
+        let snapshot = read_snapshot(&frame, scope)?;
+        self.verify_frame(scope, &frame, &snapshot)?;
+        self.render(scope, &frame, &snapshot)
     }
     /// Historical frames are not re-evaluated. Dispatch state is explicitly
     /// labeled current, since receipts can arrive after the selected revision.
     pub fn inspect(&mut self, s: Scope, revision: Option<i64>) -> Result<Value> {
         let f = self.store.frame(s, revision)?.ok_or("unknown frame")?;
         let snap = read_snapshot(&f, s)?;
-        let mut data = serde_json::to_value(&snap)?;
+        let parent = self.parent(s, f.revision, &snap)?;
+        source::verified(
+            &mut self.sources,
+            s,
+            &f,
+            &snap,
+            parent.as_ref().map(|(p, _)| p),
+        )?;
+        self.render(s, &f, &snap)
+    }
+    fn render(&mut self, s: Scope, f: &Frame, snap: &Snapshot) -> Result<Value> {
+        let mut data = serde_json::to_value(snap)?;
         data.as_object_mut()
             .expect("snapshot object")
             .remove("core_postcard_hex");
@@ -288,35 +330,448 @@ impl Run {
             .frame(s, Some(revision))?
             .ok_or("unknown frame")?;
         let stored = read_snapshot(&f, s)?;
-        let rebuilt = if revision == 1 {
-            Snapshot::initial(s.agent_id, s.branch_id)?
+        let recomputed = self.verify_frame(s, &f, &stored)?;
+        Ok(json!({"revision":revision,"recomputed_sha256":hex::encode(recomputed),"matches":true}))
+    }
+    fn parent(
+        &mut self,
+        s: Scope,
+        revision: i64,
+        stored: &Snapshot,
+    ) -> Result<Option<(Snapshot, String)>> {
+        if revision == 1 {
+            Ok(None)
         } else {
-            let parent = self
+            let frame = self
                 .store
                 .frame(s, Some(revision - 1))?
                 .ok_or("missing parent")?;
-            let prev = read_snapshot(&parent, s)?;
-            let rid = f.inputs.first().ok_or("missing transition input")?;
-            let input = self.store.input(s, rid)?.ok_or("unknown input")?;
-            match stored.phase.as_str() {
-                "selected" => model::select(
-                    &prev,
-                    &hex::encode(parent.digest),
-                    stored.request.as_deref().ok_or("missing request")?,
-                    &serde_json::from_slice::<Observation>(&input)?,
-                )?,
-                "settled" => model::settle(
-                    &prev,
-                    &hex::encode(parent.digest),
-                    &serde_json::from_slice::<Receipt>(&input)?,
-                )?,
-                _ => return Err("unknown transition kind".into()),
+            let prev = read_snapshot(&frame, s)?;
+            if prev.format == V2 && stored.format == V1 {
+                return Err("legacy frame after stable profile".into());
             }
-        };
-        let recomputed = digest(&serde_json::to_vec(&rebuilt)?);
-        if recomputed != f.digest {
-            return Err("recomputed frame digest mismatch".into());
+            Ok(Some((prev, hex::encode(frame.digest))))
         }
-        Ok(json!({"revision":revision,"recomputed_sha256":hex::encode(recomputed),"matches":true}))
+    }
+    fn verify_frame(&mut self, s: Scope, f: &Frame, stored: &Snapshot) -> Result<[u8; 32]> {
+        let revision = f.revision;
+        let parent = self.parent(s, revision, stored)?;
+        let source = source::verified(
+            &mut self.sources,
+            s,
+            f,
+            stored,
+            parent.as_ref().map(|(p, _)| p),
+        )?;
+        for &encoding in Encoding::allowed(&stored.format)? {
+            let rebuilt = match (&parent, &source) {
+                (None, source::Transition::Genesis) => {
+                    Snapshot::initial(s.agent_id, s.branch_id, encoding)?
+                }
+                (Some((prev, hash)), source::Transition::Selection { request, scene }) => {
+                    model::select(prev, hash, request, scene, encoding)?
+                }
+                (Some((prev, hash)), source::Transition::Settlement(receipt)) => {
+                    model::settle(prev, hash, receipt, encoding)?
+                }
+                _ => return Err("source/parent transition mismatch".into()),
+            };
+            let bytes = serde_json::to_vec(&rebuilt)?;
+            let recomputed = digest(&bytes);
+            if bytes == f.state && recomputed == f.digest {
+                return Ok(recomputed);
+            }
+        }
+        Err("recomputed frame digest mismatch".into())
+    }
+}
+
+#[cfg(test)]
+mod verification_tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    #[ignore = "requires a disposable PostgreSQL 17 Unix socket database"]
+    fn self_consistent_hash_of_a_forged_projection_does_not_authorize_replay_or_progress() {
+        let url = std::env::var("EMO_TEST_DATABASE_URL").unwrap();
+        for (encoding, selected) in [
+            (Encoding::LegacyShort, false),
+            (Encoding::Stable, false),
+            (Encoding::Stable, true),
+        ] {
+            let agent = format!(
+                "forged-projection-{}-{}",
+                std::process::id(),
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            );
+            let s = Scope {
+                agent_id: &agent,
+                branch_id: "test",
+            };
+            let mut run = Run::connect(&url).unwrap();
+            run.store.init().unwrap();
+            let mut snap = Snapshot::initial(&agent, "test", encoding).unwrap();
+            let revision = if selected { 2 } else { 1 };
+            if selected {
+                run.init(s).unwrap();
+            }
+            let w = run.store.acquire(s).unwrap();
+            let commit_id = if selected {
+                let scene = snap.observation.clone();
+                let parent = run.store.frame(s, Some(1)).unwrap().unwrap();
+                snap = model::select(&snap, &hex::encode(parent.digest), "r", &scene, encoding)
+                    .unwrap();
+                snap.trace.as_mut().unwrap()["choice"]["selected"] = json!("recover");
+                run.input(
+                    w,
+                    "scene.r",
+                    "scene",
+                    scene.sequence,
+                    &serde_json::to_vec(&scene).unwrap(),
+                )
+                .unwrap();
+                "select.r"
+            } else {
+                snap.state_summary["value_state"]["weight_update_count"] = json!(1);
+                "reference.init"
+            };
+            let bytes = serde_json::to_vec(&snap).unwrap();
+            let payload = snap.open.as_ref().map(|a| serde_json::to_vec(a).unwrap());
+            let messages: Vec<_> = snap
+                .open
+                .iter()
+                .zip(payload.as_deref())
+                .map(|(a, bytes)| Message {
+                    id: &a.message_id,
+                    payload: bytes,
+                })
+                .collect();
+            let inputs: Vec<_> = snap.input_ids.iter().map(String::as_str).collect();
+            // Use a fresh test scope and the ordinary append-only store API.
+            run.store
+                .commit(
+                    w,
+                    Commit {
+                        id: commit_id,
+                        expected_revision: revision - 1,
+                        state: &bytes,
+                        digest: digest(&bytes),
+                        inputs: &inputs,
+                        messages: &messages,
+                    },
+                )
+                .unwrap();
+            assert!(run.inspect(s, Some(revision)).is_ok());
+            for err in [
+                run.recompute(s, revision),
+                run.init(s),
+                run.resume(s),
+                run.step(s, "fresh", None),
+            ] {
+                assert!(
+                    err.unwrap_err()
+                        .to_string()
+                        .contains("recomputed frame digest mismatch")
+                );
+            }
+            assert_eq!(
+                run.store.frame(s, None).unwrap().unwrap().revision,
+                revision
+            );
+        }
+    }
+    fn seed_frame(run: &mut Run, w: Writer<'_>, s: &Snapshot, tag: &str, outbox_suffix: bool) {
+        let bytes = serde_json::to_vec(s).unwrap();
+        let mut payload = s.open.as_ref().map(|a| serde_json::to_vec(a).unwrap());
+        if outbox_suffix {
+            payload.as_mut().unwrap().push(b'\n');
+        }
+        let messages: Vec<_> = s
+            .open
+            .iter()
+            .zip(payload.as_deref())
+            .map(|(a, b)| Message {
+                id: &a.message_id,
+                payload: b,
+            })
+            .collect();
+        let inputs: Vec<_> = s.input_ids.iter().map(String::as_str).collect();
+        run.store
+            .commit(
+                w,
+                Commit {
+                    id: tag,
+                    expected_revision: s.revision - 1,
+                    state: &bytes,
+                    digest: digest(&bytes),
+                    inputs: &inputs,
+                    messages: &messages,
+                },
+            )
+            .unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires a disposable PostgreSQL 17 Unix socket database"]
+    fn authentic_frames_require_the_actual_producer_wire_and_receipt_evidence() {
+        let url = std::env::var("EMO_TEST_DATABASE_URL").unwrap();
+        for encoding in [Encoding::LegacyShort, Encoding::Stable] {
+            for case in [
+                "scene-newline",
+                "scene-unknown",
+                "scene-order",
+                "scene-provider",
+                "outbox",
+                "result-newline",
+                "dispatch-newline",
+                "valid",
+            ] {
+                let agent = format!(
+                    "source-{}-{}-{}",
+                    case,
+                    std::process::id(),
+                    SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap()
+                        .as_nanos()
+                );
+                let scope = Scope {
+                    agent_id: &agent,
+                    branch_id: "test",
+                };
+                let mut run = Run::connect(&url).unwrap();
+                run.store.init().unwrap();
+                let w = run.store.acquire(scope).unwrap();
+                let first = Snapshot::initial(&agent, "test", encoding).unwrap();
+                seed_frame(&mut run, w, &first, "reference.init", false);
+                let original = serde_json::to_vec(&first.observation).unwrap();
+                let selected = model::select(
+                    &first,
+                    &hash(&serde_json::to_vec(&first).unwrap()),
+                    "x",
+                    &first.observation,
+                    encoding,
+                )
+                .unwrap();
+                let scene = match case {
+                    "scene-newline" => [original.as_slice(), b"\n"].concat(),
+                    "scene-unknown" => br#"{"sequence":0,"energy":900,"other":true}"#.to_vec(),
+                    "scene-order" => br#"{"energy":900,"sequence":0}"#.to_vec(),
+                    _ => original,
+                };
+                run.input(
+                    w,
+                    "scene.x",
+                    if case == "scene-provider" {
+                        "unrelated"
+                    } else {
+                        "scene"
+                    },
+                    0,
+                    &scene,
+                )
+                .unwrap();
+                seed_frame(&mut run, w, &selected, "select.x", case == "outbox");
+                let revision = if matches!(case, "result-newline" | "dispatch-newline" | "valid") {
+                    let intent = selected.open.as_ref().unwrap();
+                    run.store.claim(w, &intent.message_id).unwrap();
+                    let receipt = Receipt::expected(intent).unwrap();
+                    let payload = serde_json::to_vec(&receipt).unwrap();
+                    let mut confirmation = payload.clone();
+                    if case == "dispatch-newline" {
+                        confirmation.push(b'\n');
+                    }
+                    run.store
+                        .confirm(w, &intent.message_id, &confirmation)
+                        .unwrap();
+                    let mut result = payload;
+                    if case == "result-newline" {
+                        result.push(b'\n');
+                    }
+                    run.input(w, "result.x", "result", receipt.after.sequence, &result)
+                        .unwrap();
+                    let settled = model::settle(
+                        &selected,
+                        &hash(&serde_json::to_vec(&selected).unwrap()),
+                        &receipt,
+                        encoding,
+                    )
+                    .unwrap();
+                    seed_frame(&mut run, w, &settled, "settle.x", false);
+                    3
+                } else {
+                    2
+                };
+                let frame = run.store.frame(scope, Some(revision)).unwrap().unwrap();
+                assert_eq!(frame.digest, digest(&frame.state));
+                let valid = case == "valid";
+                assert_eq!(
+                    run.inspect(scope, Some(revision)).is_ok(),
+                    valid,
+                    "inspect {case}"
+                );
+                assert_eq!(
+                    run.recompute(scope, revision).is_ok(),
+                    valid,
+                    "recompute {case}"
+                );
+                assert_eq!(run.resume(scope).is_ok(), valid, "resume {case}");
+                if !valid {
+                    assert!(run.step(scope, "fresh", None).is_err(), "step {case}");
+                }
+                assert_eq!(
+                    run.store.frame(scope, None).unwrap().unwrap().revision,
+                    revision
+                );
+            }
+        }
+    }
+    #[test]
+    #[ignore = "requires a disposable PostgreSQL 17 Unix socket database"]
+    fn writer_acknowledgements_and_producer_ids_match_the_reference_transition() {
+        for encoding in [Encoding::LegacyShort, Encoding::Stable] {
+            let long = "a".repeat(101);
+            for request in [".x", "", long.as_str(), "x"] {
+                let url = std::env::var("EMO_TEST_DATABASE_URL").unwrap();
+                let agent = format!(
+                    "ack-{}-{}",
+                    std::process::id(),
+                    SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap()
+                        .as_nanos()
+                );
+                let scope = Scope {
+                    agent_id: &agent,
+                    branch_id: "test",
+                };
+                let mut run = Run::connect(&url).unwrap();
+                run.store.init().unwrap();
+                let writer = run.store.acquire(scope).unwrap();
+                let genesis = Snapshot::initial(&agent, "test", encoding).unwrap();
+                seed_frame(&mut run, writer, &genesis, "reference.init", false);
+                let hash_of = |s: &Snapshot| hash(&serde_json::to_vec(s).unwrap());
+                let mut selected = model::select(
+                    &genesis,
+                    &hash_of(&genesis),
+                    "x",
+                    &genesis.observation,
+                    encoding,
+                )
+                .unwrap();
+                if request != "x" {
+                    assert!(run.step(scope, request, None).is_err());
+                    assert!(
+                        model::select(
+                            &genesis,
+                            &hash_of(&genesis),
+                            request,
+                            &genesis.observation,
+                            encoding
+                        )
+                        .is_err()
+                    );
+                }
+                // A general DAL producer can store these internally matching IDs even if reference-run could not issue them.
+                let scene = format!("scene.{request}");
+                selected.request = Some(request.into());
+                selected.input_ids = vec![scene.clone()];
+                let intent = selected.open.as_mut().unwrap();
+                intent.request = request.into();
+                intent.message_id = format!("action.{request}");
+                run.input(
+                    writer,
+                    &scene,
+                    "scene",
+                    0,
+                    &serde_json::to_vec(&genesis.observation).unwrap(),
+                )
+                .unwrap();
+                seed_frame(
+                    &mut run,
+                    writer,
+                    &selected,
+                    &format!("select.{request}"),
+                    false,
+                );
+                if request != "x" {
+                    for response in [
+                        run.recompute(scope, 2),
+                        run.init(scope),
+                        run.resume(scope),
+                        run.step(scope, "valid", None),
+                    ] {
+                        assert!(
+                            response
+                                .unwrap_err()
+                                .to_string()
+                                .contains("invalid reference ID")
+                        );
+                    }
+                    continue;
+                }
+                let intent = selected.open.as_ref().unwrap();
+                let receipt = Receipt::expected(intent).unwrap();
+                let bytes = serde_json::to_vec(&receipt).unwrap();
+                run.store.claim(writer, &intent.message_id).unwrap();
+                run.store
+                    .confirm(writer, &intent.message_id, &bytes)
+                    .unwrap();
+                run.input(writer, "result.x", "result", 1, &bytes).unwrap();
+                let mut settled =
+                    model::settle(&selected, &hash_of(&selected), &receipt, encoding).unwrap();
+                settled.state_summary["value_state"]["weight_update_count"] = json!(999);
+                seed_frame(&mut run, writer, &settled, "settle.x", false);
+                assert_eq!(
+                    run.inspect(scope, Some(3)).unwrap()["snapshot"]["state_summary"]["value_state"]
+                        ["weight_update_count"],
+                    999
+                );
+                for response in [
+                    run.recompute(scope, 3),
+                    run.init(scope),
+                    run.resume(scope),
+                    run.step(scope, "fresh", None),
+                    run.step(scope, "x", None),
+                ] {
+                    assert!(
+                        response
+                            .unwrap_err()
+                            .to_string()
+                            .contains("recomputed frame digest mismatch")
+                    );
+                }
+                // The single-transition verifier trusts the predecessor; a valid later edge must not authorize acknowledging the corrupted earlier request.
+                let later = model::select(
+                    &settled,
+                    &hash_of(&settled),
+                    "later",
+                    &settled.observation,
+                    encoding,
+                )
+                .unwrap();
+                run.input(
+                    writer,
+                    "scene.later",
+                    "scene",
+                    1,
+                    &serde_json::to_vec(&settled.observation).unwrap(),
+                )
+                .unwrap();
+                seed_frame(&mut run, writer, &later, "select.later", false);
+                assert!(run.recompute(scope, 4).is_ok());
+                assert!(
+                    run.step(scope, "x", None)
+                        .unwrap_err()
+                        .to_string()
+                        .contains("recomputed frame digest mismatch")
+                );
+                assert_eq!(run.store.frame(scope, None).unwrap().unwrap().revision, 4);
+            }
+        }
     }
 }

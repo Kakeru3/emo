@@ -28,7 +28,7 @@ run=./target/debug/reference-run
 
 ## フレームと復旧
 
-初期 revision は 1。各正常な step で選択 frame と結果 frame が一つずつ増える。T06a の選択 frame と outbox は同一 DB 取引で確定する。結果 frame で結果入力の適用と状態を一括確定する。JSON の `emo.reference-run.v1` envelope は元 frame の SHA-256、入力・要求・出力 ID、論理時刻、未解決 intent、選択トレース、参照状態の要約を含む。`core_postcard_hex` は postcard 1.1.3 の完全な ReferenceCore を hex 化したもの。固定された struct・enum 順序と BTree の順序を使い、別個の SHA-256、版、再符号化、scope、Core revision、論理時刻を復元時に照合する。v1 のフィールド順や enum 順序の変更には新しい形式版と移行が必要。
+初期 revision は 1。各正常な step で選択 frame と結果 frame が一つずつ増える。T06a の選択 frame と outbox は同一 DB 取引で確定する。結果 frame で結果入力の適用と状態を一括確定する。JSON の `emo.reference-run.v2` envelope は元 frame の SHA-256、入力・要求・出力 ID、論理時刻、未解決 intent、選択トレース、参照状態の要約を含む。`core_postcard_hex` は postcard 1.1.3 の完全な ReferenceCore を hex 化したもの。固定された struct・enum 順序と BTree の順序を使い、別個の SHA-256、版、再符号化、scope、Core revision、論理時刻を復元時に照合する。既存 v1 の入力、フィールド順、Core の enum 順序は既存の履歴再計算で保持する。
 
 credit alias、軸別消費キー、親 journal、計数、測定規則、対象・文脈別の符号付き予測と根拠を復元する。配送 claim と世界 receipt は frame 以後に到着でき、各専用テーブルに残る。Observer は T06a の frame、入力、outbox 原本を参照できる。大きい frame の要約には `reference-run inspect` も使える。参照器は全履歴を各 frame に保持するため、長期稼働の容量や処理時間はこの fixture の検証範囲を超える。
 
@@ -47,7 +47,19 @@ credit alias、軸別消費キー、親 journal、計数、測定規則、対象
 ```sh
 export EMO_TEST_DATABASE_URL='host=/run/postgresql dbname=emo_reference'
 cargo test --locked -p reference-run
-cargo test --locked -p reference-run --test postgres -- --ignored
+cargo test --locked -p reference-run -- --ignored
 ```
 
 設計は [C-050・C-053・C-057](../../docs/02_affective_core.md)、[INT-009 と実行不確実性](../../docs/09_interfaces_and_invariants.md)、[T06a の保存契約](../persistence/README.md)、[T02b の参照採点](../value-formation/README.md)を参照。
+
+## 保存済み v1 と継続時の符号化
+
+新規の初期化・選択・結果は `emo.reference-run.v2` を発行する。値形成 Core の `ValueState.learned_weights` と `SelectionTrace.choice.previous_weights` を binary32 から binary64 に正確に拡幅し、JSON のオブジェクトキーを各投影の内側で辞書順に固定する。Core の postcard、入力、操作、receipt の表現は共通。
+
+旧 v1 は Cargo の機能統合によって、上記の2配列に binary32 の最短小数を使う履歴と、拡幅した binary64 の最短小数を使う履歴がある。`recompute` は直前の Core、元フレーム digest、耐久化した入力から選択または結果を実行し、同じ型付きの計算結果を2通りに符号化する。元のバイト列および SHA-256 と両方一致したときだけ成功する。v2 が受け付ける表現は1通り。過去の `inspect` は保存時の情報を表示し、新規の step と resume は現在の親フレームを再計算してから進める。どちらの v1 履歴からでも、次の v2 が実際に読んだ v1 の digest を保持する。
+
+単独ビルドは `cargo test --locked -p reference-run`、Observer との統合時は `cargo test --locked -p reference-run -p observer` で検査する。別の旧 writer で保存した2履歴の revision 41〜43 の digest を回帰試験に固定している。使い捨ての PostgreSQL Unix socket を `EMO_TEST_DATABASE_URL` に指定し、`cargo test --locked -p reference-run -- --ignored --test-threads=1` で再起動・偽投影・後続書き込みの検査を実行できる。
+
+T06c の入力照合は fixture 専用の producer 契約に従う。選択では親 frame に保存した身体観測から `Observation`、結果では親の確定 intent から `Receipt::expected` を生成し、旧・新 writer が使う型付き JSON writer で符号化する。入力行の payload と SHA-256、scope と record ID、world/stream の ID・起動世代・sequence を全て照合する。outbox の intent payload・digest・元 revision を照合し、settled の実測には同一操作を claim した後の正確な dispatch receipt を求める。選択の PENDING/UNKNOWN は後続 receipt がなくても検証できる。保存値の `inspect` も、この資料照合を通したうえで当時の投影を表示する。frame 内の固定済み v1/v2 表現は維持し、入力 digest は確定済みの親状態と typed wire 契約から検証のたびに独立計算する。
+
+書込みコマンドが成功として返す frame は、対象の確定 revision を指定して、親・入力・生成トレース・保存バイト列まで再計算する。完了済み request の再送は、その request 自身の結果 revision を照合する。既存 scope の init、進行のない resume、中断位置で返す選択・結果にも同じ規則を用いる。inspect は保存当時の投影を表示する。参照用の scope と request は1〜100文字の ASCII 識別子で、先頭に英数字、後続には英数字と `_.:-` を使用できる。通常発行、フレーム再計算、outbox 内の request は同じ検査を通す。recompute が検証する範囲は指定 revision に入る1遷移であり、履歴全体を照合する場合は各 revision を順に指定する。

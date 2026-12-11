@@ -98,3 +98,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ```
 
 [データ生成の手順](crates/training-data/README.md)で100msごとの観測と1秒〜1時間先の教師を取得する。履歴単位の分割、欠測の扱い、連続した6時間の途中保存と再開に対応する。
+
+## 以前の参照個体の保存データを再計算する
+
+参照ループの保存対象には数値のJSON表現も含まれる。旧版の履歴と新しい確定形式の扱い、再計算と記録閲覧の違いは [reference-run の手順](crates/reference-run/README.md) を参照する。
