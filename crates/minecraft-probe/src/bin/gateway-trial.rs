@@ -138,8 +138,22 @@ impl Trial {
         )
     }
 }
+#[path = "../world_actions_trial.rs"]
+mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [mode, pumpkin, store, root, port] = args.as_slice()
+        && mode == "actions"
+    {
+        return world_actions_trial::run(
+            Path::new(pumpkin),
+            Path::new(store),
+            Path::new(root),
+            port.to_str()
+                .ok_or_else(|| eyre!("invalid port"))?
+                .parse()?,
+        );
+    }
     let [pumpkin, root, port] = args.as_slice() else {
         bail!("usage: gateway-trial /absolute/path/to/pumpkin NEW_DIRECTORY PORT")
     };

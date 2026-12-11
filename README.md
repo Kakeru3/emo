@@ -114,3 +114,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 三つの時間尺度のモデルを訓練する
 
 [学習・再開・評価の手順](crates/training-model/README.md)から、合成生活史を使ったBurnのCPU学習を実行できる。標準形状は512/1024/512次元。小規模profileでは三つの段階と復元後の更新を短時間で試せる。保留した生活史での予測と対照の評価結果、重み・optimizerの保存先を記録する。
+
+固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)

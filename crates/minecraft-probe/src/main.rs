@@ -115,12 +115,17 @@ async fn main() -> Result<()> {
             let result = session::run(port, account, args[0] == "_walk").await?;
             println!("{}", serde_json::to_string(&result)?);
         }
-        ["gateway" | "_sight-switch" | "fixture-hold", port, account] => {
+        [
+            "gateway" | "_sight-switch" | "fixture-hold" | "_place" | "_drop" | "_drop-lost"
+            | "_receiver" | "_inventory",
+            port,
+            account,
+        ] => {
             let port = parse_port(port)?;
             let account = validate_account(account)?;
             status::read(port).await?;
             let result = gateway::run(port.get(), account, args[0]).await?;
-            println!("{}", serde_json::to_string_pretty(&result)?);
+            println!("{}", serde_json::to_string(&result)?);
         }
         ["run", port, account] => {
             let port = parse_port(port)?;

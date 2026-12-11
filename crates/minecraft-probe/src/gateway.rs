@@ -211,12 +211,19 @@ async fn handle(bot: Client, ev: Event, state: Handle) {
 }
 fn frame(bot: &Client, account: &str) -> Result<Value> {
     let world = bot.world_name()?.to_string();
+    frame_from_ecs(&bot.ecs.read(), bot.entity, account, &world)
+}
+fn frame_from_ecs(
+    ecs: &azalea::ecs::world::World,
+    entity: azalea::ecs::entity::Entity,
+    account: &str,
+    world: &str,
+) -> Result<Value> {
     ensure!(
         world == "minecraft:overworld",
         "support limited to overworld dimension"
     );
-    let ecs = bot.ecs.read();
-    let actor = ecs.entity(bot.entity);
+    let actor = ecs.entity(entity);
     let pos = actor
         .get::<Position>()
         .ok_or_else(|| eyre!("no own position"))?;
@@ -271,6 +278,8 @@ fn frame(bot: &Client, account: &str) -> Result<Value> {
         "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
     )
 }
+#[path = "ordinary_actions.rs"]
+mod ordinary_actions;
 pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     let (tx, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
@@ -335,6 +344,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 return Ok(
                     json!({"source_session":source_session,"before":before,"restricted":first,"during":during,"restored":restored}),
                 );
+            }
+            if mode != "gateway" {
+                return ordinary_actions::perform(&bot, account, mode, &source_session).await;
             }
             let initial = frame(&bot, account)?;
             bot.walk(WalkDirection::Forward);
