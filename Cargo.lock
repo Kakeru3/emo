@@ -470,6 +470,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-interests"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "value-formation",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

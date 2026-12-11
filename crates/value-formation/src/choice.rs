@@ -131,6 +131,37 @@ pub fn choose(
     candidates: &[Candidate],
     incumbent: Option<&str>,
 ) -> Result<Choice, &'static str> {
+    Ok(assess(previous, pressure, candidates, incumbent, None)?.0)
+}
+
+/// Includes admissible IDs whose exact utility loss relative to the selected
+/// baseline fits the supplied budget, before rounding the report for display.
+pub fn choose_with_loss_allowance(
+    previous: Axes<f32>,
+    pressure: Pressure,
+    candidates: &[Candidate],
+    incumbent: Option<&str>,
+    allowance: f64,
+) -> Result<(Choice, BTreeSet<String>), &'static str> {
+    if !allowance.is_finite() || allowance < 0.0 {
+        return Err("invalid loss allowance");
+    }
+    assess(
+        previous,
+        pressure,
+        candidates,
+        incumbent,
+        Some(exact(allowance)),
+    )
+}
+
+fn assess(
+    previous: Axes<f32>,
+    pressure: Pressure,
+    candidates: &[Candidate],
+    incumbent: Option<&str>,
+    allowance: Option<BigRational>,
+) -> Result<(Choice, BTreeSet<String>), &'static str> {
     validate_weights(previous).map_err(|_| "invalid previous long-term weights")?;
     if !pressure.values.iter().all(|p| (-0.5..=1.0).contains(p)) {
         return Err("context pressure is outside its clipped range");
@@ -178,13 +209,24 @@ pub fn choose(
     {
         selected = Some(old);
     }
+    let mut within_allowance = BTreeSet::new();
+    if let (Some((baseline, _)), Some(limit)) = (selected, allowance) {
+        for (score, s) in &ranking {
+            if s.admissible && baseline - score <= limit {
+                within_allowance.insert(s.id.clone());
+            }
+        }
+    }
     let selected = selected.map(|(_, s)| s.id.clone());
     let ranking = ranking.into_iter().map(|(_, s)| s).collect();
-    Ok(Choice {
-        previous_weights: previous,
-        current_weights,
-        pressure,
-        selected,
-        ranking,
-    })
+    Ok((
+        Choice {
+            previous_weights: previous,
+            current_weights,
+            pressure,
+            selected,
+            ranking,
+        },
+        within_allowance,
+    ))
 }

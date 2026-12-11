@@ -1,0 +1,181 @@
+{
+  "format": "urn:emotion-ai:research:interest:1",
+  "profile": "episode-cue-trial-v1",
+  "agent": "resident",
+  "branch": "experiment",
+  "config": {
+    "lifetime_ms": 200000,
+    "max_trials_per_interest": 1
+  },
+  "events": [
+    {
+      "id": "memory.visit",
+      "revision": 1,
+      "sim_ms": 10000,
+      "input": {
+        "episode": {
+          "topic": "river",
+          "cue": "evening",
+          "skill": "observe-sunset",
+          "origin": "observed",
+          "self_chosen": true,
+          "duration_ms": 20000
+        }
+      }
+    },
+    {
+      "id": "memory.return",
+      "revision": 2,
+      "sim_ms": 12000,
+      "input": {
+        "episode": {
+          "topic": "river",
+          "cue": "bright-sky",
+          "skill": "observe-sunset",
+          "origin": "observed",
+          "self_chosen": false,
+          "duration_ms": 28000
+        }
+      }
+    },
+    {
+      "id": "plan.allowance",
+      "revision": 3,
+      "sim_ms": 13000,
+      "input": {
+        "plan_budget": {
+          "ongoing": {
+            "topic": "plot",
+            "skill": "plant"
+          },
+          "free_ms": 30000,
+          "max_score_loss": 0.04
+        }
+      }
+    },
+    {
+      "id": "decision",
+      "revision": 4,
+      "sim_ms": 15000,
+      "input": {
+        "review": {
+          "cue": "bright-sky",
+          "ongoing": {
+            "topic": "plot",
+            "skill": "plant"
+          },
+          "ordinary": [
+            {
+              "topic": "plot",
+              "skill": "plant"
+            }
+          ],
+          "fixed_candidates": [
+            {
+              "topic": "plot",
+              "skill": "plant"
+            },
+            {
+              "topic": "river",
+              "skill": "observe-sunset"
+            }
+          ],
+          "forecasts": [
+            {
+              "activity": {
+                "topic": "plot",
+                "skill": "plant"
+              },
+              "q": [
+                0.3,
+                0.3,
+                0.3,
+                0.3,
+                0.3,
+                0.3,
+                0.3,
+                0.3
+              ],
+              "uncertainty": 0,
+              "interruption_cost": 0,
+              "feasible": true,
+              "permitted": true,
+              "emergency_allowed": true,
+              "success_predicate": "plot-observed-change",
+              "measurement_method": "local-observation-v2"
+            },
+            {
+              "activity": {
+                "topic": "river",
+                "skill": "observe-sunset"
+              },
+              "q": [
+                0.28,
+                0.28,
+                0.28,
+                0.28,
+                0.28,
+                0.28,
+                0.28,
+                0.28
+              ],
+              "uncertainty": 0,
+              "interruption_cost": 0,
+              "feasible": true,
+              "permitted": true,
+              "emergency_allowed": true,
+              "success_predicate": "river-observed-change",
+              "measurement_method": "local-observation-v2"
+            }
+          ],
+          "previous_weights": [
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125,
+            0.125
+          ],
+          "context_pressure": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "self_allocated_time_ms": 30000,
+          "max_reference_score_loss": 0.04,
+          "decision_budget_evidence": "plan.allowance",
+          "promise": {
+            "commitment_id": "delivery",
+            "terms_revision": 1,
+            "known_at_revision": 3,
+            "terms_evidence": "agreement.r1",
+            "due_world_ms": 500000,
+            "predicted_delivery_without_trial_world_ms": 490000
+          }
+        }
+      }
+    },
+    {
+      "id": "observed.delay",
+      "revision": 5,
+      "sim_ms": 42000,
+      "input": {
+        "result": {
+          "review": "decision",
+          "candidate": {
+            "topic": "river",
+            "skill": "observe-sunset"
+          },
+          "observed_delay_ms": 27000
+        }
+      }
+    }
+  ]
+}

@@ -82,3 +82,11 @@ cargo run --locked -p observer --bin emo-observer -- --agent example --branch ma
 ```
 
 保存先の `EMO_DATABASE_URL` を設定し、ブラウザで `http://127.0.0.1:8741` を開く。[観察画面の操作手順](crates/observer/README.md)から、現在と過去の状態、二つの版の比較、入力の原文、未確認・確認済みの操作と根拠を調べられる。
+
+## 関心が選択に与える作用を比較する
+
+```sh
+cargo run --locked -p emo-interests -- compare crates/interests/fixtures/evening.json
+```
+
+[目標成立前の関心の参照試験](crates/interests/README.md)で、過去の自発的な訪問と現在知覚した手がかりから候補が生じる過程を調べられる。候補と予測を揃えた対照では、寄り道に見込んだ時間と元の約束への影響も比較できる。

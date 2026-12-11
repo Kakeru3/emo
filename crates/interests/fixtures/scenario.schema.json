@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emotion-ai:research:interest:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "urn:emotion-ai:research:interest:1"
+    },
+    "profile": {
+      "const": "episode-cue-trial-v1"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lifetime_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_trials_per_interest": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "required": [
+        "lifetime_ms",
+        "max_trials_per_interest"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "profile",
+    "agent",
+    "branch",
+    "config",
+    "events"
+  ],
+  "$defs": {
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "skill": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "topic",
+        "skill"
+      ]
+    },
+    "episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "cue": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "skill": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "origin": {
+          "enum": [
+            "observed",
+            "asserted",
+            "simulated"
+          ]
+        },
+        "self_chosen": {
+          "type": "boolean"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "topic",
+        "cue",
+        "skill",
+        "origin",
+        "self_chosen",
+        "duration_ms"
+      ]
+    },
+    "plan_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ongoing": {
+          "$ref": "#/$defs/activity"
+        },
+        "free_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_score_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2.18
+        }
+      },
+      "required": [
+        "ongoing",
+        "free_ms",
+        "max_score_loss"
+      ]
+    },
+    "forecast": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "$ref": "#/$defs/activity"
+        },
+        "q": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "uncertainty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interruption_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "feasible": {
+          "type": "boolean"
+        },
+        "permitted": {
+          "type": "boolean"
+        },
+        "emergency_allowed": {
+          "type": "boolean"
+        },
+        "success_predicate": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "measurement_method": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "activity",
+        "q",
+        "uncertainty",
+        "interruption_cost",
+        "feasible",
+        "permitted",
+        "emergency_allowed",
+        "success_predicate",
+        "measurement_method"
+      ]
+    },
+    "promise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commitment_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "terms_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "known_at_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terms_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "due_world_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "predicted_delivery_without_trial_world_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "commitment_id",
+        "terms_revision",
+        "known_at_revision",
+        "terms_evidence",
+        "due_world_ms",
+        "predicted_delivery_without_trial_world_ms"
+      ]
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cue": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ongoing": {
+          "$ref": "#/$defs/activity"
+        },
+        "ordinary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          },
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "fixed_candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activity"
+          },
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "forecasts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/forecast"
+          }
+        },
+        "previous_weights": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "context_pressure": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -0.5,
+            "maximum": 1
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "self_allocated_time_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_reference_score_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2.18
+        },
+        "decision_budget_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "promise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/promise"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cue",
+        "ongoing",
+        "ordinary",
+        "fixed_candidates",
+        "forecasts",
+        "previous_weights",
+        "context_pressure",
+        "self_allocated_time_ms",
+        "max_reference_score_loss",
+        "decision_budget_evidence"
+      ]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sim_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input": {
+          "oneOf": [
+            {
+              "const": "tick"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "episode": {
+                  "$ref": "#/$defs/episode"
+                }
+              },
+              "required": [
+                "episode"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "plan_budget": {
+                  "$ref": "#/$defs/plan_budget"
+                }
+              },
+              "required": [
+                "plan_budget"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "withdraw": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "topic": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "evidence": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "topic",
+                    "evidence"
+                  ]
+                }
+              },
+              "required": [
+                "withdraw"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "review": {
+                  "$ref": "#/$defs/review"
+                }
+              },
+              "required": [
+                "review"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "review": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "candidate": {
+                      "$ref": "#/$defs/activity"
+                    },
+                    "observed_delay_ms": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "review",
+                    "candidate"
+                  ]
+                }
+              },
+              "required": [
+                "result"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "sim_ms",
+        "input"
+      ]
+    }
+  }
+}
