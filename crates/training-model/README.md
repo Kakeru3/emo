@@ -187,3 +187,17 @@ observed=$("$tool" observe "$RUN" "$issued") || exit 1
 ### 通常プレイヤー向けの研究用予測プロセス
 
 `observed-hud-forecast CHECKPOINT TRAIN_ONLY_JSON` は T09r の登録済み11更新候補を読み、ready を1行出力する。その後、独立試行の研究者から1行だけ入力を受けて終了する。計画は `profiles/own-hud-transfer-v1.md` に固定。本人HUDのfood points×50をC040 permilleへ写し、C030の現在nutritionと条件付きEat以外の内容は欠測とする。現在値あり・欠測の各条件ごとにゼロのrecurrent/poolから1回進め、512個の入力bitsと30個ずつの生head・bounded readout bitsを保存する。想起証拠が0件のため、想起を除いた条件の入力・出力は現在値あり条件と一致する。現在値維持と凍結train-Eat回帰も同一原点で出す。通常プレイヤー試行・定刻の照合とcold検査の手順は `crates/minecraft-probe/README.md` に記載した。
+
+### T07w 実観測を使う連続再帰
+
+`profiles/continuous-hud-v1.md` の登録で、私有Minecraftの本人UUID・世代・生存を確認した100msの実標本をC030の入力へ変換する。各新SetHealthを1件の `body_observed` として元の凍結済みevent projection・上位32件・mean/max poolへ通す。現在nutritionとcarrierの年齢だけをbody offset 256/257、286/287に入れ、それぞれのpresence maskを立てる。他の身体特徴・目的・想起・行為は欠測。HP/接続・役割は生存と入力許可の検査用で、分母の未取得なHPを身体特徴に変換しない。既知値の再採取は過去イベントの再発行を伴わない。
+
+専用の `ordinary.hud.cycle.v1` 入力に登録した物理clockを使い、既存の `step_encoded` を1回だけ実行する。各100msの実標本から原モデルのfast/mid/slow（512/1024/512、1/10/600周期）を進める。初期状態はゼロ、30秒で自律運用の資格を付与しない。各revisionに全2048個の実f32、両方の途中pool、入力512座標のbits、現在の生観測とsource chain・event backlogと既処理ID、モデル版と登録条件を保持する。実checkpointのmanifestと全ファイルを照合し、同一CPUバックエンドでのみbit単位の比較を報告する。
+
+`continuous-hud inspect SCOPE` は保存時の値を読み、`continuous-hud recompute CHECKPOINT SCOPE 307` は独立プロセスでtick 307の途中pool・時計・body sourceから全ての後続数値を再計算する。`continuous-hud verify CHECKPOINT SCOPE` はこの復元に加えてゼロ起点の全prefix比較とslow最初の更新を検査する。再計算にかかった壁時間・保存した実観測の時間は別の欄に残す。この保存形式は観測状態・再帰・空の学習/操作台帳という限定したclosureである。
+
+R-017の再実験には起動ごとに一意の `reexperiment_id` が付く。`EMO_RECOMPUTE_DIR` で実験記録の親ディレクトリを指定できる。既定は `$XDG_STATE_HOME/emo/continuous-hud/reexperiments`（未設定時は `~/.local/state` 配下）。`request.json` に物理scope・元の確定revisionとdigest・モデルと実行ファイルの識別子・比較範囲を先に保存する。終了時に一致した数値の範囲を `result.json` に、実行エラーを `failed.json` に残す。requestのみの実験は未完了として扱う。元のDBは読取専用でよい。表示される `new_durable_revisions` は元の生活に追加したrevision数。
+
+モデルが途中終了した場合も、`inspect` と `recompute` は読取開始時の最後の確定revisionまでを対象とする。入力journalにだけ届いた標本は除外する。例えば、tick 318が最後なら `recompute CHECKPOINT SCOPE 307` は11周期を照合し、元の未完了状態を記録する。620周期の完走を評価する `verify` では、このprefixを失敗として返す。再接続後の新しい実観測には別scopeを使う。
+
+最後の確定tickそのものを復元すると `checkpoint_roundtrip_equal` は復元した保存値のビット一致を示す。後続周期は0件なので `verified_steps` は0、`all_f32_and_clocks_equal` はfalseを返す。

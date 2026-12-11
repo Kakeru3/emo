@@ -108,6 +108,35 @@ impl Encoder {
             bits_digest(&values(projection.bias.as_ref().expect("bias").val())),
         ))
     }
+    /// The frozen projection serves both verified synthetic snapshots and the
+    /// separately validated own-player receipt adapter.
+    pub fn project_events(
+        projection: &Linear,
+        events: &[Event],
+        now: u64,
+        mode: Mode,
+        d: &Device,
+    ) -> Result<Option<Tensor<2>>> {
+        let mut input = Vec::with_capacity(events.len() * 32);
+        for event in events {
+            if mode == Mode::MaskCurrentReceipt
+                && event.kind == "task_receipt"
+                && event.time_ms == now
+            {
+                continue;
+            }
+            input.extend(event.token(now)?);
+        }
+        let count = input.len() / 32;
+        if count == 0 {
+            return Ok(None);
+        }
+        let tokens = projection.forward(tensor(input, count, 32, d)).tanh();
+        Ok(Some(Tensor::cat(
+            vec![tokens.clone().mean_dim(0), tokens.max_dim(0)],
+            1,
+        )))
+    }
     pub fn encode(&self, s: &Verified, mode: Mode, d: &Device) -> Result<Encoded> {
         Self::encode_with(&self.projection, s, mode, d)
     }
@@ -131,26 +160,12 @@ impl Encoder {
             }
             blocks[i] = match &slot.content {
                 Content::Events(events) => {
-                    if events.is_empty() {
+                    let Some(block) =
+                        Self::project_events(projection, events, s.0.sim_ms, mode, d)?
+                    else {
                         continue;
-                    }
-                    let mut input = Vec::with_capacity(events.len() * 32);
-                    for event in events {
-                        if mode == Mode::MaskCurrentReceipt
-                            && event.kind == "task_receipt"
-                            && event.time_ms == s.0.sim_ms
-                        {
-                            continue;
-                        }
-
-                        input.extend(event.token(s.0.sim_ms)?);
-                    }
-                    let count = input.len() / 32;
-                    if count == 0 {
-                        continue;
-                    }
-                    let tokens = projection.forward(tensor(input, count, 32, d)).tanh();
-                    Tensor::cat(vec![tokens.clone().mean_dim(0), tokens.max_dim(0)], 1)
+                    };
+                    block
                 }
                 Content::Recall(memories) if memories.is_empty() => continue,
                 Content::Action(values) if mode == Mode::MaskCurrentReceipt => {

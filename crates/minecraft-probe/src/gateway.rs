@@ -26,6 +26,8 @@ use tokio::{
 };
 #[derive(Default, Resource)]
 struct Receiver {
+    continuous_receipts: VecDeque<(u64, u64, f32, u32, f32)>,
+    lost_through: u64,
     hud_login: Option<u64>,
     hud_login_ms: Option<u64>,
     hud_carrier_ms: Option<u64>,
@@ -203,6 +205,13 @@ fn ingest(c: &mut Receiver, packet: &P) {
         }
         P::SetHealth(p) => {
             c.hud_carrier_ms = crate::lifecycle_clock::millis().ok();
+            if let Some(ms) = c.hud_carrier_ms {
+                if c.continuous_receipts.len() == 256 {
+                    c.lost_through = c.continuous_receipts.pop_front().unwrap().0;
+                }
+                c.continuous_receipts
+                    .push_back((seq, ms, p.health, p.food, p.saturation));
+            }
             if p.health.is_finite() && p.health >= 0. {
                 c.absolute_health = Some((seq, p.health, "set_health"));
             }
@@ -427,6 +436,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 sleep(Duration::from_secs(16)).await;
                 return Ok(json!({"fixture_setup_session":true}));
             }
+            if mode == "_hud-continuous" {
+                return hud_player::continuous(&bot, account, &source_session).await;
+            }
             if mode == "_hud-deadline" {
                 return hud_player::run(&bot, account, mode, &source_session).await;
             }
@@ -509,7 +521,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
         bot.exit();
         measurement
     };
-    tokio::select! {r=timeout(Duration::from_secs(if mode=="_respawn-live"{120}else{55}),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
+    tokio::select! {r=timeout(Duration::from_secs(if mode=="_respawn-live"{120}else if mode=="_hud-continuous"{85}else{55}),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
 }
 
 #[cfg(test)]

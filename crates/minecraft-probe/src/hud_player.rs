@@ -198,3 +198,159 @@ pub(super) async fn run(bot: &Client, account: &str, mode: &str, session: &str) 
     let after = observe()?;
     Ok(json!({"post":after}))
 }
+
+/// A read-only sampling session. Socket output is consumed by a separate Core process.
+pub(super) async fn continuous(bot: &Client, actor: &str, session: &str) -> Result<Value> {
+    ensure!(actor == ACTOR, "wrong ordinary actor");
+    let end = crate::lifecycle_clock::millis()? + 8000;
+    let initial = loop {
+        let h = sample(&bot.ecs.read(), bot.entity, session)?;
+        if h.food().is_some()
+            && h.survival
+            && h.transfer.as_ref().is_some_and(|v| {
+                v["login_profile_name"] == actor
+                    && v["login_profile_uuid"].is_string()
+                    && v["login_profile_uuid"] == v["entity_uuid"]
+            })
+        {
+            break h;
+        }
+        ensure!(
+            crate::lifecycle_clock::millis()? < end,
+            "resident not ready"
+        );
+        sleep(Duration::from_millis(15)).await;
+    };
+    let bot = bot.clone();
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    struct Cancel(Arc<AtomicBool>);
+    impl Drop for Cancel {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+    let cancel = Cancel(Arc::new(AtomicBool::new(false)));
+    let stopped = cancel.0.clone();
+    let output = tokio::task::spawn_blocking(move || -> Result<Value> {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Value>(8);
+        let writer = std::thread::Builder::new()
+            .name("hud-source-output".into())
+            .spawn(move || -> std::io::Result<()> {
+                let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+                for row in rx {
+                    serde_json::to_writer(&mut out, &row)?;
+                    writeln!(out)?;
+                    out.flush()?;
+                }
+                Ok(())
+            })?;
+        let result = timed_capture(&bot, &initial, &stopped, &tx);
+        drop(tx);
+        writer
+            .join()
+            .map_err(|_| eyre!("source publisher panicked"))??;
+        result
+    })
+    .await??;
+    drop(cancel);
+    Ok(output)
+}
+fn timed_capture(
+    bot: &Client,
+    initial: &Hud,
+    stopped: &std::sync::atomic::AtomicBool,
+    tx: &std::sync::mpsc::SyncSender<Value>,
+) -> Result<Value> {
+    let meta = initial
+        .transfer
+        .as_ref()
+        .ok_or_else(|| eyre!("no scoped identity"))?;
+    let origin = initial.stamp_ms;
+    let mut previous = None;
+    for tick in 1u64..=620 {
+        let due = origin + 100 * tick;
+        std::thread::sleep(Duration::from_millis(
+            due.saturating_sub(crate::lifecycle_clock::millis()?),
+        ));
+        let wake = crate::lifecycle_clock::millis()?;
+        ensure!(
+            !stopped.load(std::sync::atomic::Ordering::Acquire),
+            "closed capture"
+        );
+        let (lock, stamp, watermark, hp, latest, new, valid) = {
+            let w = bot.ecs.read();
+            let lock = crate::lifecycle_clock::millis()?;
+            let a = w.entity(bot.entity);
+            let r = w.resource::<Receiver>();
+            let latest = r
+                .continuous_receipts
+                .back()
+                .copied()
+                .ok_or_else(|| eyre!("missing carrier"))?;
+            let new = if let Some(old) = previous {
+                ensure!(r.lost_through <= old, "capture lost carrier packets");
+                r.continuous_receipts
+                    .iter()
+                    .filter(|c| c.0 > old)
+                    .copied()
+                    .collect::<Vec<_>>()
+            } else {
+                vec![latest]
+            };
+            let profile = a.get::<azalea::player::GameProfileComponent>();
+            let valid = r.actor == initial.entity
+                && r.hud_login == initial.login
+                && r.body.normal(initial.generation)
+                && !r.body.currently_dead()
+                && a.get::<GameMode>() == Some(&GameMode::Survival)
+                && a.get::<WorldName>()
+                    .is_some_and(|n| n.to_string() == "minecraft:overworld")
+                && profile.is_some_and(|p| {
+                    p.name == ACTOR
+                        && meta["entity_uuid"] == p.uuid.to_string()
+                        && a.get::<azalea::entity::EntityUuid>()
+                            .is_some_and(|u| **u == p.uuid)
+                })
+                && r.absolute_health
+                    .is_some_and(|(_, h, _)| h.is_finite() && h > 0.)
+                && r.health.is_some_and(|(seq, h, n, _)| {
+                    seq == latest.0 && h.is_finite() && h > 0. && n <= 20
+                });
+            (
+                lock,
+                crate::lifecycle_clock::millis()?,
+                r.seq,
+                r.absolute_health.map(|(seq, h, _)| (seq, h)),
+                latest,
+                new,
+                valid,
+            )
+        };
+        let timing = json!({"wake_ms":wake,"ecs_acquired_ms":lock,"capture_ms":stamp});
+        if stamp < due || stamp >= due + 100 || !valid {
+            let why = if !valid {
+                "living_identity_or_body_changed"
+            } else {
+                "physical_cell_missed"
+            };
+            return Ok(
+                json!({"capture_stopped":why,"expected_tick":tick,"due_ms":due,"origin_ms":origin,"timing":timing,"session":initial.session,"watermark":watermark,
+                "thread_schedstat":std::fs::read_to_string("/proc/thread-self/schedstat").ok()}),
+            );
+        }
+        let row = json!({"format":"ordinary.hud.cycle.v1","tick":tick,"sample_id":format!("hud.{tick}"),"scope":meta["scope"],"epoch":meta["writer_epoch"],
+            "world_incarnation":meta["world_incarnation"],"host_boot":meta["host_boot"],"actor":ACTOR,"uuid":meta["entity_uuid"],"session":initial.session,"entity":initial.entity,
+            "login_packet":initial.login,"generation":initial.generation,"living":true,"survival":true,"own_hp":hp,
+            "origin_ms":origin,"capture_ms":stamp,"watermark":watermark,"carrier":latest,"new_carriers":new,"timing":timing});
+        if tx.try_send(row).is_err() {
+            return Ok(
+                json!({"capture_stopped":"source_output_backlog","expected_tick":tick,"due_ms":due,"origin_ms":origin,"timing":timing,"session":initial.session,"watermark":watermark}),
+            );
+        }
+        previous = Some(watermark);
+    }
+    Ok(json!({"capture_finished":620,"origin_ms":origin,"session":initial.session}))
+}

@@ -138,6 +138,8 @@ impl Trial {
         )
     }
 }
+#[path = "../continuous_trial.rs"]
+mod continuous_trial;
 #[path = "../hud_trial.rs"]
 mod hud_trial;
 #[path = "../lifecycle_clock.rs"]
@@ -152,6 +154,19 @@ mod respawn_trial;
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [mode, pumpkin, root, port, model, checkpoint] = args.as_slice()
+        && mode == "continuous-hud"
+    {
+        return continuous_trial::run(
+            Path::new(pumpkin),
+            Path::new(root),
+            port.to_str()
+                .ok_or_else(|| eyre!("invalid port"))?
+                .parse()?,
+            Path::new(model),
+            Path::new(checkpoint),
+        );
+    }
     if let [m, pumpkin, root, port, exe, checkpoint, fit] = args.as_slice()
         && m == "hud-transfer"
     {

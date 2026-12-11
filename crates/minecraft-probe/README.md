@@ -139,3 +139,25 @@ export EMO_DATABASE_URL='host=/private/socket port=55433 dbname=private_hud_tran
 `hud-transfer-read` は保存した本人入力・送出・原outboxを読んで、記録時と同一digestの別プロセスworkerで全bitsを検算する。CPU Build・実行ファイル・checkpoint・fitは初回分を保持する。C055、C057、歴史的な `same_pairs` の今回追加分はすべて0。空腹時の元操作はUNKNOWN、完了receiptはnullに保つ。この限定試行は身体の予測可能性の比較に使い、モデル採用・LIVE判定まで拡張しない。
 
 集計の `methods` は保存したreadoutのbinary32 bitsを復元しf64へ拡張して誤差を求める。現場commitが表示用小数で記録した誤差も `original_display_methods` で保持する。両方の対象となる対は同じ。
+
+## 同じ生存中の本人を62秒間測る（T07w, REFERENCE_ONLY）
+
+専用の Linux loopback 世界と PostgreSQL database、T09r の固定 checkpoint を使う。Rust の `gateway-trial` がサーバー準備と通常プレイヤーを管理し、別プロセスの `continuous-hud` が実際の入力を1回ずつ処理し保存する。
+
+```sh
+cargo build --release --locked -p emo-training-model --bin continuous-hud
+CARGO_TARGET_DIR="$PROBE_BUILD" cargo +nightly-2026-12-09 build --locked \
+  --manifest-path crates/minecraft-probe/Cargo.toml --bins
+export EMO_DATABASE_URL='host=/private/socket port=55433 dbname=private_continuous'
+"$PROBE_BUILD/debug/gateway-trial" continuous-hud "$PUMPKIN" "$NEW_OUTPUT" "$PORT" \
+  "$CONTINUOUS_HUD_BIN" "$FROZEN_CHECKPOINT"
+scope=$(cat "$NEW_OUTPUT/scope.txt")
+"$CONTINUOUS_HUD_BIN" inspect "$scope"
+"$CONTINUOUS_HUD_BIN" verify "$FROZEN_CHECKPOINT" "$scope"
+```
+
+通常権限の本人が生存し、同一UUID/接続/身体世代で絶対HUDを得てから単調時計を開始する。`tick n` の採取区間は `[origin+100*n, origin+100*(n+1))` ms。専用スレッドが起床とECS取得・採取の各時刻を記録し、上限8行のキューを経て別のスレッドが出力する。本人固有の SetHealth の受信時刻、food、HP、saturation、下りwatermarkと今回採取した時刻を区別する。同じwatermarkでも、実際に新しい周期で読んだ現在値とその古さを記録できる。秒数の経過だけで新しいpacketや信用は発生しない。時刻の飛び、身体世代・接続中断、500msを超える入力遅延、未送信キューの詰まりがあれば確定済みprefixを残す。準備時だけ足場・easy難易度・通常の空腹効果を設定し、測定中に管理命令もモデル発の操作も送らない。
+
+`inspect` は保存済みの途中または終了状態、群ごとの更新時計とベクトルhash、窓の区分別支持数を読む。`verify` は完全な620刻みの記録に対し、別CPUプロセスでゼロからの再計算と、tick 307からの途中復元を比較する。短いprefixでは `recompute CHECKPOINT SCOPE FROM_TICK` で実在する範囲だけを検査できる。いずれも再接続や新しい作用・価値学習は行わない。tick n の本人原本は入力ID `hud.n`、モデル状態はrevision n+1。既存の `emo-store` 読取コマンドで原バイトを取り出せる。再計算には最初と同じ検証済みモデル・CPUの実装/版、永続DBが必要。私有offline世界の個別記録とモデルの復元が範囲で、Minecraft世界全体の復元や学習済み自律生活の認定は別工程。
+
+同じ登録条件下の最初の履歴は535周期で止まった。tick 536の採取は期日より127ms遅く、生じなかった入力は空欄のままである。捕捉スレッドと出力を分けた別スコープの履歴は620周期・62秒に達し、栄養は20から12、実SetHealth 20件、追加SetHealthのない実標本は609件だった。二履歴は別個に保存した。

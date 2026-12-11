@@ -12,6 +12,7 @@ use emo_training_data::{Kind, Spec, Split};
 use resident::ResidentManifest;
 use serde_json::json;
 use std::{fs, path::Path};
+pub mod continuous;
 pub mod evaluation;
 pub mod observed_hud;
 const STUDY: &[u8] = include_bytes!("../profiles/bounded-resident-study.md");
