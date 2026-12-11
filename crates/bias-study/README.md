@@ -4,9 +4,12 @@
 
 ## 再現
 
-空のディレクトリでpilotを実行する。各ファイルは新規名に限り、完成した内容を一度だけ公開する。registerは全pilotを再演し、その内容・規則とRustソースのdigestを登録する。ターミナルが返した `registration_sha256` を確認試行に渡す。この版を再現した場合は次の値になる。
+空のディレクトリでpilotを実行する。各ファイルは新規名に限り、完成した内容を一度だけ公開する。registerは全pilotを再演し、その内容・規則とRustソースのdigestを登録する。ターミナルが返した `registration_sha256` を確認試行に渡す。以下は最初の確認実験を再現するコマンド。信用台帳のソースを改訂したため、登録時の版を別ディレクトリに取り出して実行する。
 
 ```sh
+original_source=$(mktemp -d)
+git archive 83ae0276f96883149eb795ad7ab956d2a8652ce2 | tar -x -C "$original_source"
+cd "$original_source"
 study_dir=$(mktemp -d)
 cargo run --release --locked -p bias-study -- pilot "$study_dir"
 cargo run --release --locked -p bias-study -- register "$study_dir"
@@ -37,3 +40,5 @@ cargo run --release --locked -p bias-study -- confirm "$study_dir" 7d1b3715b97c8
 **判定は未決着。** 持続効果の推定は+13.03ポイント、区間は+5.03〜+21.02ポイントで10ポイントをまたぐ。局所予測の変動履歴での平均絶対誤差は検索あり0、無効時0.19866。これは周期的な合成系列の予測結果である。過去の場所を覚える効果と、離れた場所での比重の直接効果を区別できる。学習済み1パスCoreの行動、Minecraftでの生活史、世界の因果帰属、初回LIVE開始の資格は未検証。
 
 最終試行はv2の名前空間。pilot SHA-256は `08bb6673584f68061c93d04a7d6775333faedddb1a1beaa9c349c76bb0b89f63`、確認結果は `377f39554eabc481ae6b38e1d4c9556048b3486803e3dff5f59c36e864ba355b`。先行版v1の登録 `f485fc9692abd3831f9eec2298bade6f62239cfa54d3e908272f3c4ccdb6aba0` でも区間は+6.56〜+22.56ポイントで未決着だった。受領ペアの余りを明示検査する修正後、閾値・標本数・時点を保ち、別のpilotと確認の世界／個体群で取り直した。
+
+現行の信用台帳で同じ世界を再演すると、世界・生活史と推定値を照合できる。ソースが変わればpilotと登録のdigestは変わる。同じ世界の再演は再現性の確認として記録する。追加の確認実験には別の世界・生活史の割り当てと、新たな事前登録が必要になる。

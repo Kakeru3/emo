@@ -201,6 +201,29 @@ impl ReferenceCore {
         bindings: &[Binding],
         scene: Scene<'_>,
     ) -> Result<SelectionTrace, Error> {
+        self.commit_with_weight_policy(now, outcomes, bindings, scene, false)
+    }
+
+    /// Preserve all ordinary evidence and significance processing while preventing
+    /// the long-term update gate from opening. Apply from the initial checkpoint.
+    pub fn commit_at_uniform_prior(
+        &mut self,
+        now: u64,
+        outcomes: &[Outcome],
+        bindings: &[Binding],
+        scene: Scene<'_>,
+    ) -> Result<SelectionTrace, Error> {
+        self.commit_with_weight_policy(now, outcomes, bindings, scene, true)
+    }
+
+    fn commit_with_weight_policy(
+        &mut self,
+        now: u64,
+        outcomes: &[Outcome],
+        bindings: &[Binding],
+        scene: Scene<'_>,
+        fixed_prior: bool,
+    ) -> Result<SelectionTrace, Error> {
         if scene.context.id.trim().is_empty()
             || scene.context.version.trim().is_empty()
             || scene.relevant_targets.iter().any(|s| s.trim().is_empty())
@@ -230,7 +253,9 @@ impl ReferenceCore {
             )?,
         };
         let mut staged = self.clone();
-        staged.ledger.commit(now, outcomes)?;
+        staged
+            .ledger
+            .commit_with_weight_policy(now, outcomes, fixed_prior)?;
         // Use ledger order for noncommuting signed EMA updates in this batch.
         let journal = staged.ledger.record_journal();
         let positions: BTreeMap<_, _> = journal

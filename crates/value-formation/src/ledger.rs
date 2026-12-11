@@ -352,6 +352,20 @@ impl CreditLedger {
     }
 
     pub fn commit(&mut self, now_sim_ms: u64, outcomes: &[Outcome]) -> Result<(), LedgerError> {
+        self.commit_with_weight_policy(now_sim_ms, outcomes, false)
+    }
+
+    pub(crate) fn commit_with_weight_policy(
+        &mut self,
+        now_sim_ms: u64,
+        outcomes: &[Outcome],
+        fixed_prior: bool,
+    ) -> Result<(), LedgerError> {
+        if fixed_prior && self.state.weight_update_count != 0 {
+            return Err(LedgerError::Invalid(
+                "uniform prior intervention requires an unadapted ledger",
+            ));
+        }
         if now_sim_ms < self.state.last_commit_sim_ms {
             return Err(LedgerError::ClockRegression);
         }
@@ -360,13 +374,15 @@ impl CreditLedger {
             staged.accept(now_sim_ms, outcome)?;
         }
         let state = &mut staged.state;
-        if let Some(update) = update_weights(
-            state.learned_weights,
-            state.history_salience,
-            state.confirmed_outcome_count_since_update,
-            state.last_update_sim_ms,
-            now_sim_ms,
-        )? {
+        if !fixed_prior
+            && let Some(update) = update_weights(
+                state.learned_weights,
+                state.history_salience,
+                state.confirmed_outcome_count_since_update,
+                state.last_update_sim_ms,
+                now_sim_ms,
+            )?
+        {
             state.learned_weights = update.after;
             staged.weights.push(WeightEntry {
                 update,
