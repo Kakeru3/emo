@@ -1,0 +1,180 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "C07",
+  "specification": [
+    "VAL-007",
+    "C-070"
+  ],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "environment": "PostgreSQL 17.12 / synthetic reference-run / one-pass derived workspace",
+  "source": {
+    "implementation_commit": "b27922c2d3995ec7d79375a1f21421981d64262b",
+    "tree": "49b1a7a42b9181debf4fc3137230203804af0314",
+    "workflow_source_sha256": "9735977b75f56912e288a9102b40a7d6d5595fadd09fcbcbda4e1ed1e2dd0428",
+    "workflow_task_sha256": "871c74392da9a53ab723756f3e87bbcf69876b18c1df64cda17547e76686872d",
+    "task": "T11r",
+    "attempt": 1,
+    "started_utc": "2026-12-11T15:59:12.753176+00:00",
+    "finished_utc": "2026-12-11T16:00:24.168700+00:00"
+  },
+  "protocol": {
+    "resident": "resident",
+    "branch": "life",
+    "run": "c07",
+    "first_source_revision": 3,
+    "last_source_revision": 201,
+    "review": {
+      "prepared_sources": 100,
+      "review_revision": 203,
+      "review_sim_ms": 3030000
+    },
+    "eligible_distinct_actions": 100,
+    "excluded": 0,
+    "generator": "reference.post-reflection-template.v1",
+    "generator_sha256": "sha256:e51463cbbdf123e1e28c637e63a8e7a6b191b7dfa41fac9890afe2d433133468",
+    "fixture_format": "emo.reference-run.v2",
+    "genesis_frame_sha256": "50cf467d60f827ad7d3b03f9cbc5c74a9f1a079edd869756c24231cff2b652dc",
+    "world": "reference-run synthetic register; actions and observations are stored with their source revision",
+    "source_sim_ms": [
+      30000,
+      3000000
+    ],
+    "review_sim_ms": 3030000,
+    "workspace_passes": 1,
+    "random_seed": null,
+    "seed_handling": "no sampling seed for deterministic reference choices or reflection template; record IDs and database timestamps are preserved in the archived run",
+    "trained_model_calls": 0
+  },
+  "observations": {
+    "distinct_outputs": 100,
+    "distinct_actions": 100,
+    "distinct_bounded_views": 100,
+    "verified_against_original_bytes": true,
+    "actions": {
+      "avoid-loss": 20,
+      "recover": 80
+    },
+    "energy_delta_counts": {
+      "-1": 20,
+      "1": 80
+    },
+    "first_generated": 100,
+    "retry_generated": 0,
+    "researcher_note": "b2dd12f4-4d2b-4c4a-b90d-13aa3d5d1b0a",
+    "superseding_note": "7798f5a2-2ad6-4f2c-89d8-8205dfa9be7d",
+    "new_result_credit": 0,
+    "outcome_credits_before_after": [
+      101,
+      101
+    ],
+    "identical_actor_world_bytes": 18308864,
+    "unchanged_tables": {
+      "emo_reference_world.receipts": {
+        "bytes": 41163,
+        "digest": "44bf329f28c3004af9b4b0ca157fd20a0efa4b692ae20cee390c64c76376bea2",
+        "rows": 101
+      },
+      "emo_reference_world.registers": {
+        "bytes": 63,
+        "digest": "2d9546e48b8f2a809b48ce7dc684f79e673468cbc7116485d3b58f1b5ac36986",
+        "rows": 1
+      },
+      "emo_store.agent_heads": {
+        "bytes": 200,
+        "digest": "6ac4ba8a59012ad072c83b80494b0ff6d7f51c82a51100a2406f3e7ec3433826",
+        "rows": 2
+      },
+      "emo_store.applied_inputs": {
+        "bytes": 12228,
+        "digest": "2f581194cd9a2674fdb651265ee0619827143024c10e1b4e2d734f27a480f971",
+        "rows": 202
+      },
+      "emo_store.core_frames": {
+        "bytes": 18110027,
+        "digest": "a1a7ea57e38cde8b22811aed8c69795a6fdcebdca5956f52ef21c91d05cbea61",
+        "rows": 406
+      },
+      "emo_store.dispatch_admissions": {
+        "bytes": 21,
+        "digest": "62a74fd0e2d1e3a59b88b5b71c06ca8d43662c6787430c516b8e0bc28bbbda02",
+        "rows": 0
+      },
+      "emo_store.dispatch_claims": {
+        "bytes": 6579,
+        "digest": "a61260a6036eb2d6724e171c83fbf54c1ee6c5dfedab839f8f6a49fc5b2e8496",
+        "rows": 101
+      },
+      "emo_store.dispatch_receipts": {
+        "bytes": 38739,
+        "digest": "00e798fa82e42523f2758dd38187646eca06343278308a01d59c0460be70531f",
+        "rows": 101
+      },
+      "emo_store.input_journal": {
+        "bytes": 71750,
+        "digest": "0885eaf3f9e972894dad58f9ed94a0061e2a86e5d6528b1f0500533014028335",
+        "rows": 202
+      },
+      "emo_store.legacy_dispatch_claims": {
+        "bytes": 21,
+        "digest": "62a74fd0e2d1e3a59b88b5b71c06ca8d43662c6787430c516b8e0bc28bbbda02",
+        "rows": 0
+      },
+      "emo_store.outbound_messages": {
+        "bytes": 27939,
+        "digest": "9d6fdf82ecab71829fb30bfeeb3549ecc12e144f51b88243e188d75b533dcb9e",
+        "rows": 101
+      },
+      "emo_store.quarantined_inputs": {
+        "bytes": 21,
+        "digest": "62a74fd0e2d1e3a59b88b5b71c06ca8d43662c6787430c516b8e0bc28bbbda02",
+        "rows": 0
+      },
+      "emo_store.schema_versions": {
+        "bytes": 113,
+        "digest": "5803fb0e995ba777675e800f5872bf1a9cbecccbcde0d3d7f721abbaf4fff2e0",
+        "rows": 2
+      }
+    },
+    "warm_cold_identical_rows": 102,
+    "warm_cold_history_sha256": "c2bbea77af7d3195b9e0c954d0eb2907e808519f55b4af064bb831270417fbe1"
+  },
+  "evidence": {
+    "state_root": "~/.local/state/emo-development",
+    "registered_run": "T11r-integrated.dxpXLn/run",
+    "independent_oracle": "records-t11r.25p0Pu/measured.json",
+    "tester": "T11r-tester.json",
+    "tester_sha256": "506bb15c5b4306daf2f0b0593b60ba9fd3d7ac9cad0d163da23d510e7bd455f2",
+    "reviewer": "T11r-reviewer.json",
+    "reviewer_sha256": "3765c355b416ad609dea239d9680098aa8de297a01ccdf979621e9d61f9c1f83",
+    "driver": "post-reflection-draft/check-post-reflection",
+    "driver_sha256": "3e525164809e7fb70ec0c723d10530a4cc42132e8f7729e1c243edb4065d1db6"
+  },
+  "replication": "crates/post-reflection/README.md",
+  "limits": [
+    "synthetic observed actions",
+    "deterministic reflection generator",
+    "one registered resident and later review revision"
+  ],
+  "subjective_experience_verdict": "not_determined",
+  "machine": {
+    "layout": "one local CPU host, one PostgreSQL instance, separate client processes; no accelerator inference",
+    "platform_from_trial_log": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by clang version 21.1.8, 64-bit",
+    "local_host_inventory_after_trial": {
+      "cpu": "Intel Core i9-9900K",
+      "logical_cpu_affinity": "0-15",
+      "mem_total_kib": 32798216,
+      "kernel": "Linux 6.18.66 x86_64"
+    },
+    "telemetry": "inventory collected after the run on the same boot; per-process CPU/RSS not sampled in the trial"
+  },
+  "budget": {
+    "registered_check": "c07-readback-and-immutability",
+    "started_utc": "2026-12-11T15:59:40.857289+00:00",
+    "finished_utc": "2026-12-11T16:00:24.110018+00:00",
+    "actual_wall_seconds": 43.253,
+    "deadline_seconds": 1200
+  }
+}
