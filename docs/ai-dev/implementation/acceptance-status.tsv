@@ -13,7 +13,7 @@ C11	VAL-007/R-010	GR-D02	minecraft-probe/persistence	資源の実体を持つMin
 C12	VAL-007/C-020	GR-D02	reference-run/persistence/minecraft-probe	進行中の専用世界・PostgreSQL	参照runnerの停止再開とゲーム再接続を個別に確認	世界だけを進めた間のgap・論理年齢・比重更新時計を同時に追う	NOT_RUN
 C13	VAL-007/R-017	GR-D05	persistence/local-runner/training-model/worker-rpc	PostgreSQL・worker・モデル	参照個体を同じIDで再開し学習checkpointも個別に復元	worker・Core・接続を別々に止めて個体と未決状態を突合	NOT_RUN
 C14	VAL-007/R-017	GR-D06	persistence/workspace-core/minecraft-probe	親と研究branch・専用世界	分岐の識別子と参照履歴を保存	介入・学習・実世界操作後の親の状態と世界を比較	NOT_RUN
-C15	VAL-007/VAL-005	GR-D02	observer/persistence/training-model	PostgreSQL・実checkpoint・ブラウザ	実Firefoxで状態の元バイトと潜在2048座標を閲覧・export	全明示状態・対象関係・Workspace・根拠の一覧を版ごとに突合	NOT_RUN
+C15	VAL-007/VAL-005	GR-D02	observer/persistence/training-model/post-reflection	PostgreSQL・実checkpoint・ブラウザ	実Firefoxで潜在2048座標の閲覧・export、指定版とUTCで元の行為と後日の解釈・注釈を追跡	全明示状態・対象関係・Workspace・根拠の一覧を版ごとに突合	NOT_RUN
 C16	VAL-007/VAL-006	GR-D02	observer/training-model	複数版のモデル・ブラウザ	復元したlatent間の未確認の座標対応を画面で識別	schema・正規化・モデル移行の全時系列表示とexportを検査	NOT_RUN
 C17	VAL-007/C-035	GR-D06	workspace-core/worker-rpc	1pass・2pass・遅延worker・PostgreSQL	参照Workspaceのpass別履歴と復旧・共有先を記録	遅延と再起動を組み合わせて各commitの時間・身体・impulse・信用を照合	NOT_RUN
 C18	VAL-007/C-057	GR-D07/08	value-formation/reference-run/online-head	合成列・PostgreSQL	比重の件数かつ時間条件とheadの独立した開始条件を検証	全入力種・有効cycle・根拠を同じ統合個体で境界比較	NOT_RUN
@@ -23,7 +23,7 @@ G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・�
 G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN
 G05	VAL-008/R-007	GR-D05	minecraft-probe/persistence	Minecraft・既存の個体と記憶	専用世界で二回の再出現時に身体世代と受領の有無を観測	既存記憶への到達と同一agent_id・身体の再同期を一緒に確認	NOT_RUN
 G06	VAL-008/R-007	GR-D01	minecraft-probe/value-formation	Minecraft・行動する他個体	向き・遮蔽・盲目で見える内容が変わる	可視・不可視の同一操作を結果信用と意味の台帳まで追う	NOT_RUN
-R01	VAL-009/H-01	GR-D01	body-life/training-model	身体不足fixture・比較個体	身体差と後続の行為に参照実装が反応	F-HELP-01の60秒着手率と回復後の可能性を事前登録比較	NOT_RUN
+R01	VAL-009/H-01	GR-D01	body-life/reference-run/learned-life/training-model	身体不足fixture・比較個体	合成身体の学習済みエネルギー予測24件を再計算し、6回の選択のうち3回でスコアが変化、順位変化0件	F-HELP-01の60秒着手率と回復後の可能性を事前登録比較	NOT_RUN
 R02	VAL-009/H-04	GR-D04	interests/body-life/workspace-core	約束履歴を対にした世界	相手別期待と関心の履歴を保存	履歴経路を中立化し確認行為と作業配分を比較	NOT_RUN
 R03	VAL-009/H-04	GR-D04	training-model/value-formation	履行・不履行を含む保留場面	相手の将来結果を予測する候補を評価済み	新しい履行列で凍結系と学習系の保留誤差を比較	NOT_RUN
 R04	VAL-009/H-01〜04	GR-D01/06	workspace-core/language-worker	同じ構造化依頼・発話停止系	限定言語viewと非言語の計算を別々に実行可能	理解条件を揃えて発話停止時の行動・注意・想起を比較	NOT_RUN
@@ -31,7 +31,7 @@ R05	VAL-009/H-01/H-04	GR-D01	body-life/interests/value-formation	条件を揃え
 R06	VAL-009/H-01/H-04	GR-D03/04	body-life/interests/value-formation	身体×相手×目的の要因計画	身体と候補採点を変えた参照経路あり	事前登録した文脈の交互作用を独立した生活単位で測る	NOT_RUN
 R07	VAL-009/C-030	GR-D06	training-model/cycle-encoder	複数モデル・訓練と保留データ	2048次元の3群モデルで学習・復元・予測を計測	容量や機構の異なるモデルで未学習場面の成績と費用を比較	NOT_RUN
 R08	VAL-009/H-03	GR-D06	workspace-core/language-worker/observer	限定言語view・実介入	実言語モデルと限定viewを接続可能	実際の自己推定・確信度と後続の介入効果を照合	NOT_RUN
-R09	VAL-009/C-090	GR-D01/03/07	interests/value-formation/bias-study	生活史ペア・T/B2・旧B3-v1	合成候補の長期比重診断を実行し精度は未決着	主指標の履歴×意味形成比較と別の比重固定・旧版比較を追跡	NOT_RUN
+R09	VAL-009/C-090	GR-D01/03/07	home-study/interests/value-formation/bias-study	生活史ペア・T/B2・旧B3-v1	生活史24組の予備試験を再現し、確認試験の取込口で80本の履歴と960件の判断を照合。長期比重診断は未決着	主指標の履歴×意味形成比較と別の比重固定・旧版比較を追跡	NOT_RUN
 R10	VAL-009/H-02	GR-D06	workspace-core/training-model	計算予算と情報を合わせた研究branch	参照実装で共有先の利用を追跡	1巡・2巡・特定経路遮断の予測と選択を保留課題で比較	NOT_RUN
 R11	VAL-009/H-03	GR-D06	workspace-core/training-model/minecraft-probe	身体‐操作対応を変えた保留世界	参照自己モデルと予測値を保存	専用自己モデルと一般予測器の再学習・行為修正を比較	NOT_RUN
 R12	VAL-009/H-01/H-04	GR-D01/07	body-life/value-formation/language-worker	回復・便益・学習・言語の独立介入	候補効用と結果信用を個別に記録	4種の介入で候補状態・選択・信用・自己報告の時系列を比較	NOT_RUN
