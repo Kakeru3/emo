@@ -67,7 +67,7 @@ fn canonical<T: serde::de::DeserializeOwned + Serialize>(bytes: &[u8]) -> Result
     )?;
     Ok(t)
 }
-fn load(dir: &Path, provider: Option<&Path>) -> Result<(State, String, String)> {
+fn load(dir: &Path, provider: Option<&Path>, end: Option<u64>) -> Result<(State, String, String)> {
     let raw = fs::read(dir.join("genesis.json"))?;
     let g: Genesis = canonical(&raw)?;
     require(
@@ -88,6 +88,9 @@ fn load(dir: &Path, provider: Option<&Path>) -> Result<(State, String, String)> 
     files.retain(|f| f.to_string_lossy().starts_with("commit-"));
     files.sort();
     for f in files {
+        if end == Some(state.revision) {
+            break;
+        }
         let bytes = fs::read(dir.join(&f))?;
         let c: Commit = canonical(&bytes)?;
         require(
@@ -121,11 +124,15 @@ fn load(dir: &Path, provider: Option<&Path>) -> Result<(State, String, String)> 
         parent = hash(&c)?;
         state = next;
     }
+    require(
+        end.is_none_or(|revision| revision == state.revision),
+        "pinned journal prefix missing",
+    )?;
     Ok((state, parent, g.provider_binary))
 }
 pub fn read(dir: &Path, provider: Option<&Path>) -> Result<State> {
     let _lock = lock(dir)?;
-    Ok(load(dir, provider)?.0)
+    Ok(load(dir, provider, None)?.0)
 }
 fn transact(
     dir: &Path,
@@ -134,7 +141,7 @@ fn transact(
     event: impl FnOnce(&State, &str) -> Result<Event>,
 ) -> Result<(State, bool)> {
     let _lock = lock(dir)?;
-    let (state, parent, pin) = load(dir, None)?;
+    let (state, parent, pin) = load(dir, None, None)?;
     let e = event(&state, &pin)?;
     if let Some(expected) = expected {
         require(expected == state.revision, "stale expected commit revision")?;
@@ -190,4 +197,18 @@ pub fn control(
         )?;
     }
     transact(dir, time, expected, |_, _| Ok(event))
+}
+
+/// Recompute one immutable training prefix and independently re-fetch every source
+/// selection and result using the operator-supplied pinned provider executable.
+pub fn verified_prefix(
+    dir: &Path,
+    provider: &Path,
+    end: Option<u64>,
+) -> Result<(State, String, String)> {
+    // An intact archived journal may be mounted read-only. The genesis writer
+    // already created this lock file, and no new events are published here.
+    let reader = File::open(dir.join(".writer"))?;
+    reader.lock_shared()?;
+    load(dir, Some(provider), end)
 }

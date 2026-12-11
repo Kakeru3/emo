@@ -6188,7 +6188,9 @@ dependencies = [
 name = "reference-run"
 version = "0.1.0"
 dependencies = [
+ "body-life",
  "clap",
+ "emo-online-head",
  "hex",
  "persistence",
  "postcard",

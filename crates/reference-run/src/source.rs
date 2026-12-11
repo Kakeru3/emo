@@ -8,6 +8,7 @@ use postgres::Client;
 
 pub(crate) enum Transition {
     Genesis,
+    ResearchGenesis,
     Selection { request: String, scene: Observation },
     Settlement(Receipt),
 }
@@ -60,6 +61,14 @@ pub(crate) fn verified(
     prev: Option<&Snapshot>,
 ) -> Result<Transition> {
     let Some(prev) = prev else {
+        if frame.revision == 1
+            && frame.commit_id == "research.init"
+            && frame.inputs == [crate::research::INPUT]
+            && stored.open.is_none()
+            && stored.format == crate::research::FORMAT
+        {
+            return Ok(Transition::ResearchGenesis);
+        }
         if frame.revision == 1
             && frame.commit_id == "reference.init"
             && frame.inputs.is_empty()
@@ -119,4 +128,18 @@ pub(crate) fn verified(
         AND source_id=$4 AND source_seq=$5", &[&scope.agent_id,&scope.branch_id,&id,&stream,&sequence])?.ok_or("reference input missing or provider identity mismatch")?;
     check_payload(&row, &expected)?;
     Ok(transition)
+}
+
+pub(crate) fn research_pin(
+    db: &mut Client,
+    s: Scope,
+    applied_at: Option<i64>,
+) -> Result<crate::research::Pin> {
+    let row=db.query_opt("SELECT i.payload,i.digest FROM emo_store.input_journal i LEFT JOIN emo_store.applied_inputs a USING(agent_id,branch_id,record_id)
+        WHERE i.agent_id=$1 AND i.branch_id=$2 AND i.record_id=$3 AND a.revision IS NOT DISTINCT FROM $4
+        AND i.world_id='research-life' AND i.world_epoch=1 AND i.world_boot_id='enrollment-v1'
+        AND i.source_id='verified-c055-enrollment' AND i.source_boot_id='operator-v1' AND i.source_seq=0", &[&s.agent_id,&s.branch_id,&crate::research::INPUT,&applied_at])?.ok_or("original research enrollment source or revision does not match")?;
+    let pin = serde_json::from_slice(row.get::<_, &[u8]>("payload"))?;
+    check_payload(&row, &serde_json::to_vec(&pin)?)?;
+    Ok(pin)
 }

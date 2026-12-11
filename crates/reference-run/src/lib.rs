@@ -1,6 +1,9 @@
 //! Single-actor REFERENCE_ONLY coordinator over the PostgreSQL Core store and fixture world.
 mod model;
 mod projection;
+mod research;
+pub use research::InitialScene;
+use std::sync::Arc;
 mod source;
 use projection::{Encoding, V1, V2};
 mod world;
@@ -22,6 +25,7 @@ pub struct Run {
     store: Store,
     sources: postgres::Client,
     world: World,
+    study_cache: Option<Arc<research::Study>>,
 }
 fn local(url: &str) -> Result<()> {
     let cfg: postgres::Config = url.parse()?;
@@ -74,6 +78,7 @@ impl Run {
             store: Store::connect(url)?,
             sources: postgres::Client::connect(url, postgres::NoTls)?,
             world: World::connect(url)?,
+            study_cache: None,
         })
     }
     // One local coordinator per life branch. The session lock disappears on
@@ -96,7 +101,7 @@ impl Run {
         Ok((f, snap))
     }
     fn publish(&mut self, w: Writer, s: &Snapshot, commit_id: &str) -> Result<()> {
-        if s.format != V2 {
+        if s.format != V2 && s.format != research::FORMAT {
             return Err("new frames require the stable encoding".into());
         }
         let bytes = serde_json::to_vec(s)?;
@@ -146,14 +151,89 @@ impl Run {
         if let Some(frame) = self.store.frame(s, None)? {
             return self.verified_response(s, frame.revision);
         }
+        if !self.store.pending_inputs(s)?.is_empty() {
+            return Err("pending initialization requires the original profile".into());
+        }
+        let register = self.world.begin_genesis(s, 900, true)?;
         let w = self.store.acquire(s)?;
-        self.world.init(s)?;
+        register.commit()?;
         self.publish(
             w,
             &Snapshot::initial(s.agent_id, s.branch_id, Encoding::Stable)?,
             "reference.init",
         )?;
         self.verified_response(s, 1)
+    }
+    /// Start a separate prospective branch from an actually adopted journal head.
+    /// The operator authorizes external inputs via EMO_RESEARCH_{JOURNAL,PROVIDER}.
+    pub fn research_init(&mut self, s: Scope, scene: InitialScene) -> Result<Value> {
+        let _guard = self.writer_guard(s)?;
+        self.store.init()?;
+        if let Some(existing) = self.store.frame(s, None)? {
+            let study = self
+                .study(s)?
+                .ok_or("existing branch uses another profile")?;
+            if study.pin.scene != scene {
+                return Err("research initial condition differs from existing branch".into());
+            }
+            return self.verified_response(s, existing.revision);
+        }
+        // A restart between ingest and genesis must reuse the original enrolled
+        // prefix even when the independent training journal has since advanced.
+        let pending = self.store.pending_inputs(s)?;
+        if pending.iter().any(|(_, id)| id != research::INPUT) {
+            return Err("unrelated pending initialization".into());
+        }
+        let saved = (!pending.is_empty())
+            .then(|| source::research_pin(&mut self.sources, s, None))
+            .transpose()?;
+        self.research_genesis_locked(s, scene, saved)
+    }
+    fn research_genesis_locked(
+        &mut self,
+        s: Scope,
+        scene: InitialScene,
+        saved: Option<research::Pin>,
+    ) -> Result<Value> {
+        let study = research::Study::load(s, scene, saved.as_ref())?;
+        let genesis = Snapshot::research_initial(&study.pin)?;
+        let register = self
+            .world
+            .begin_genesis(s, scene.energy(), saved.is_some())?;
+        let w = self.store.acquire(s)?;
+        if saved.is_none() {
+            self.store.ingest(
+                w,
+                research::INPUT,
+                Source {
+                    world_id: "research-life",
+                    world_epoch: 1,
+                    world_boot_id: "enrollment-v1",
+                    source_id: "verified-c055-enrollment",
+                    source_boot_id: "operator-v1",
+                    source_seq: 0,
+                },
+                &serde_json::to_vec(&study.pin)?,
+            )?;
+        }
+        register.commit()?;
+        self.publish(w, &genesis, "research.init")?;
+        self.study_cache = Some(Arc::new(study));
+        self.verified_response(s, 1)
+    }
+    fn study(&mut self, s: Scope) -> Result<Option<Arc<research::Study>>> {
+        let root = self
+            .store
+            .frame(s, Some(1))?
+            .ok_or("missing branch origin")?;
+        if root.commit_id != "research.init" {
+            return Ok(None);
+        }
+        let pin = source::research_pin(&mut self.sources, s, Some(1))?;
+        if self.study_cache.as_ref().is_none_or(|v| v.pin != pin) {
+            self.study_cache = Some(Arc::new(research::Study::load(s, pin.scene, Some(&pin))?));
+        }
+        Ok(self.study_cache.clone())
     }
     /// REQUEST is the idempotency key for one logical fixture action.
     pub fn step(&mut self, s: Scope, request: &str, stop: Option<StopAfter>) -> Result<Value> {
@@ -193,12 +273,14 @@ impl Run {
         }
         let w = self.store.acquire(s)?;
         self.input(w, &scene_id, "scene", observation.sequence, &input_bytes)?;
-        let next = model::select(
+        let study = self.study(s)?;
+        let next = model::select_with_study(
             &prev,
             &hash(&f.state),
             request,
             &observation,
             Encoding::Stable,
+            study.as_deref(),
         )?;
         self.publish(w, &next, &format!("select.{request}"))?;
         if stop == Some(StopAfter::Selection) {
@@ -255,9 +337,17 @@ impl Run {
     }
     pub fn resume(&mut self, s: Scope) -> Result<Value> {
         let _guard = self.writer_guard(s)?;
+        let pending = self.store.pending_inputs(s)?;
+        if let [(_, rid)] = pending.as_slice()
+            && rid == research::INPUT
+            && self.store.frame(s, None)?.is_none()
+        {
+            let pin = source::research_pin(&mut self.sources, s, None)?;
+            return self.research_genesis_locked(s, pin.scene, Some(pin));
+        }
         let (frame, snap) = self.head(s)?;
         if snap.open.is_none()
-            && let Some((_, rid)) = self.store.pending_inputs(s)?.first()
+            && let Some((_, rid)) = pending.first()
         {
             let req = rid
                 .strip_prefix("scene.")
@@ -354,6 +444,28 @@ impl Run {
         }
     }
     fn verify_frame(&mut self, s: Scope, f: &Frame, stored: &Snapshot) -> Result<[u8; 32]> {
+        let study = self.study(s)?;
+        // The settlement cites its as-issued forecast. Rebuild every precursor
+        // before affirming a research frame or performing the next effect.
+        if study.is_some() {
+            for revision in 1..f.revision {
+                let prior = self
+                    .store
+                    .frame(s, Some(revision))?
+                    .ok_or("missing study prefix")?;
+                let snapshot = read_snapshot(&prior, s)?;
+                self.verify_one(s, &prior, &snapshot, study.as_deref())?;
+            }
+        }
+        self.verify_one(s, f, stored, study.as_deref())
+    }
+    fn verify_one(
+        &mut self,
+        s: Scope,
+        f: &Frame,
+        stored: &Snapshot,
+        study: Option<&research::Study>,
+    ) -> Result<[u8; 32]> {
         let revision = f.revision;
         let parent = self.parent(s, revision, stored)?;
         let source = source::verified(
@@ -363,13 +475,20 @@ impl Run {
             stored,
             parent.as_ref().map(|(p, _)| p),
         )?;
+
+        if stored.research.is_some() != study.is_some() {
+            return Err("frame profile differs from original enrollment".into());
+        }
         for &encoding in Encoding::allowed(&stored.format)? {
             let rebuilt = match (&parent, &source) {
                 (None, source::Transition::Genesis) => {
                     Snapshot::initial(s.agent_id, s.branch_id, encoding)?
                 }
+                (None, source::Transition::ResearchGenesis) => {
+                    Snapshot::research_initial(&study.as_ref().ok_or("missing enrollment")?.pin)?
+                }
                 (Some((prev, hash)), source::Transition::Selection { request, scene }) => {
-                    model::select(prev, hash, request, scene, encoding)?
+                    model::select_with_study(prev, hash, request, scene, encoding, study)?
                 }
                 (Some((prev, hash)), source::Transition::Settlement(receipt)) => {
                     model::settle(prev, hash, receipt, encoding)?

@@ -13,6 +13,13 @@ enum Command {
         agent: String,
         branch: String,
     },
+    /// Opt in to a new research-only life branch with a verified adopted C-055 head.
+    ResearchInit {
+        agent: String,
+        branch: String,
+        #[arg(value_enum)]
+        scene: reference_run::InitialScene,
+    },
     Step {
         agent: String,
         branch: String,
@@ -45,6 +52,17 @@ fn run() -> Result<()> {
             agent_id: &agent,
             branch_id: &branch,
         })?,
+        Command::ResearchInit {
+            agent,
+            branch,
+            scene,
+        } => run.research_init(
+            Scope {
+                agent_id: &agent,
+                branch_id: &branch,
+            },
+            scene,
+        )?,
         Command::Step {
             agent,
             branch,

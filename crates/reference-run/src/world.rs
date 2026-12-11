@@ -14,7 +14,14 @@ impl World {
         c.batch_execute("SET synchronous_commit TO on")?;
         Ok(Self(c))
     }
-    pub fn init(&mut self, scope: Scope) -> Result<()> {
+    // The coordinator holds the branch writer guard. Keep initialization and
+    // the immutable enrollment compatible across separately committed facts.
+    pub fn begin_genesis(
+        &mut self,
+        scope: Scope,
+        initial_energy: i32,
+        existing_allowed: bool,
+    ) -> Result<postgres::Transaction<'_>> {
         let mut tx = self.0.transaction()?;
         tx.query_one("SELECT pg_advisory_xact_lock(7104383441792391)", &[])?;
         tx.batch_execute("CREATE SCHEMA IF NOT EXISTS emo_reference_world;
@@ -29,12 +36,22 @@ impl World {
             DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='emo_reference_world.receipts'::regclass AND tgname='immutable_fact') THEN
                 CREATE TRIGGER immutable_fact BEFORE UPDATE OR DELETE ON emo_reference_world.receipts FOR EACH ROW EXECUTE FUNCTION emo_store.immutable_fact();
             END IF; END $$;")?;
-        tx.execute(
-            "INSERT INTO emo_reference_world.registers VALUES($1,$2,0,900) ON CONFLICT DO NOTHING",
+        let created = tx.execute(
+            "INSERT INTO emo_reference_world.registers VALUES($1,$2,0,$3) ON CONFLICT DO NOTHING",
+            &[&scope.agent_id, &scope.branch_id, &initial_energy],
+        )?;
+        if created == 0 && !existing_allowed {
+            return Err("existing fixture register without research enrollment; retry its original initializer".into());
+        }
+        let row = tx.query_one(
+            "SELECT sequence,energy FROM emo_reference_world.registers
+                WHERE agent=$1 AND branch=$2 FOR UPDATE",
             &[&scope.agent_id, &scope.branch_id],
         )?;
-        tx.commit()?;
-        Ok(())
+        if row.get::<_, i64>(0) != 0 || row.get::<_, i32>(1) != initial_energy {
+            return Err("fixture register differs from original genesis condition".into());
+        }
+        Ok(tx)
     }
     pub fn observe(&mut self, s: Scope) -> Result<Observation> {
         let row=self.0.query_one("SELECT sequence,energy FROM emo_reference_world.registers WHERE agent=$1 AND branch=$2",&[&s.agent_id,&s.branch_id])?;

@@ -63,3 +63,75 @@ cargo test --locked -p reference-run -- --ignored
 T06c の入力照合は fixture 専用の producer 契約に従う。選択では親 frame に保存した身体観測から `Observation`、結果では親の確定 intent から `Receipt::expected` を生成し、旧・新 writer が使う型付き JSON writer で符号化する。入力行の payload と SHA-256、scope と record ID、world/stream の ID・起動世代・sequence を全て照合する。outbox の intent payload・digest・元 revision を照合し、settled の実測には同一操作を claim した後の正確な dispatch receipt を求める。選択の PENDING/UNKNOWN は後続 receipt がなくても検証できる。保存値の `inspect` も、この資料照合を通したうえで当時の投影を表示する。frame 内の固定済み v1/v2 表現は維持し、入力 digest は確定済みの親状態と typed wire 契約から検証のたびに独立計算する。
 
 書込みコマンドが成功として返す frame は、対象の確定 revision を指定して、親・入力・生成トレース・保存バイト列まで再計算する。完了済み request の再送は、その request 自身の結果 revision を照合する。既存 scope の init、進行のない resume、中断位置で返す選択・結果にも同じ規則を用いる。inspect は保存当時の投影を表示する。参照用の scope と request は1〜100文字の ASCII 識別子で、先頭に英数字、後続には英数字と `_.:-` を使用できる。通常発行、フレーム再計算、outbox 内の request は同じ検査を通す。recompute が検証する範囲は指定 revision に入る1遷移であり、履歴全体を照合する場合は各 revision を順に指定する。
+
+## T07i　採用済みの研究用予測を次の行動に使う
+
+`research-init` は、`emo-online-head` の **別commitで明示採用された** エネルギー差予測を、同じ個体の新しい研究分岐に結び付ける。採用前後の実artifactを同じ行為候補・当時の身体・前回Coreで実行する。実際の `step` は採用後の予測を入力に C-050 の評価を一度確定し、選択と予測をPostgreSQLに保存してから外部の参照worldで操作を行う。過去の重みでの比較は独立したCoreコピー上で行い、追体験や追加信用を生成しない。
+
+### 既存の学習台帳で実行する
+
+初めに、`crates/online-head/README.md` のローカル手順で、本人の新規実測、別個体の過去資料、さらに別個体の留保資料から実際に `train` し、`decide … --allow-research` で研究用に明示採用した台帳を用意する。元のPG資料を読めるUnixソケット接続を `EMO_DATABASE_URL` に設定する。下の例ではfresh系列のagent IDを `resident` とする。二つの環境変数は運用者が信頼するローカルのパスを明示する。プロバイダの正確なバイナリは元台帳のgenesisで固定されている。
+
+```sh
+cargo build --release --locked -p reference-run -p emo-online-head
+export EMO_RESEARCH_JOURNAL=/absolute/path/to/adopted-journal
+export EMO_RESEARCH_PROVIDER=/absolute/path/to/original/reference-run
+r=target/release/reference-run
+"$r" research-init resident research-standard standard
+"$r" step resident research-standard visit.1
+"$r" step resident research-standard visit.2
+"$r" inspect resident research-standard 2
+"$r" recompute resident research-standard 3
+"$r" resume resident research-standard
+```
+
+`research-init resident research-deficit half-deficit` は同じ個体の独立した新分岐を作る。初期条件は通常の900または不足域の中点400に固定し、行動・結果・モデル係数・初期energyを任意指定する引数はない。研究分岐の論理時計は読み取った学習台帳の確定時刻から開始し、選択はその後の時点になる。元系列の身体、C-057の信用、過去の行動履歴を新分岐の経験として複製しない。
+
+### 新しい専用DBで採用済み台帳を作る例
+
+次のコマンドはローカルの空の専用DB、空きディレクトリ、上でビルドしたCLI、jqを使う。元の実行ファイルを後からリビルドしても台帳のpinを保てるよう、そのバイナリをデータと一緒に保存する。
+
+```bash
+art=$(mktemp -d)
+cp target/release/reference-run "$art/provider"
+export EMO_RESEARCH_PROVIDER="$art/provider"
+export EMO_RESEARCH_JOURNAL="$art/head"
+p=$EMO_RESEARCH_PROVIDER
+h=target/release/emo-online-head
+for pair in resident:2 archive:21 evaluation:21; do
+  agent=${pair%:*}
+  "$p" init "$agent" life >/dev/null
+  for i in $(seq "${pair#*:}"); do "$p" step "$agent" life "t$i" >/dev/null; done
+done
+journal() { "$h" "$EMO_RESEARCH_JOURNAL" "$@"; }
+journal init "$p" resident life archive life evaluation life
+for role in replay heldout; do
+  for rev in 2 3 42 43; do journal import "$p" "$role" "$rev" 0 >/dev/null; done
+done
+for rev in 2 3 4 5; do journal import "$p" fresh "$rev" "$((rev / 2 * 30000))" >/dev/null; done
+journal train 60000 12 > "$art/candidate.json"
+journal decide "$(jq -er .candidate "$art/candidate.json")" "$(jq -er .active "$art/candidate.json")" 60000 13 --allow-research
+journal verify --provider "$p"
+target/release/reference-run research-init resident research-deficit half-deficit
+target/release/reference-run step resident research-deficit visit.1
+target/release/reference-run step resident research-deficit visit.2
+target/release/reference-run recompute resident research-deficit 5
+```
+
+この資料は留保の各行為につき1実測。手続上の採用条件を通ったモデルにも、ごく限られた裏付けしかない。APIは生成した任意の重みを受け付けず、指定台帳の独立した採否commit、入力特徴の順序、実artifact、元の三系列の実測を再照合する。開始時には台帳の `.writer` を含めて保存しておく。
+
+### 単位と結果の読み方
+
+headが返すのは、同じ合成worldで行為を実行して次の受領証を得るまでのエネルギー差。energyの範囲は0～1000。旧fixtureの `unit-energy` が記録する単位差を、C-050の正規化済み `body_balance` と区別する。この研究分岐では、既存の対応 `nutrition_fraction = energy / 1000` と `body-life::physiology::body_outcome` を使う。予測時は現在のenergyと「現在値＋headの予測差」、結果時は本人の受領証の前後実測を入れる。導出値は `0.6 × max(0,(0.8−n)/0.8)²` の前後の減少量で、疲労は両時点とも欠測とする。現実の食事・疲労・健康への換算を提供するものではない。
+
+`snapshot.research` には両head、各候補の物理予測と8軸の `Option`、学習資料の識別子、親フレームと場面のhash、実際の留保件数・誤差がある。候補ごとの他7軸は `null`。既存の加法的な採点器には、欠測軸を両候補とも寄与0として渡し、重みの再正規化を行わない。推定された不確実性は未校正。この参照比較ではその罰則を両候補とも省略する。中断操作はない。標準初期値の付近では両候補の予測結果が不足域の外なので、異なる物理予測から同じ身体点が得られる。全候補が同点なら従来どおり入力順 `recover, avoid-loss`。選択と実測で確定するまで信用は増えない。未選択候補は反実仮想として保持し、教師を割り当てない。
+
+同一リクエストの再試行、確定済みの世界受領証の照合、未確認の操作の扱いは従来の安全な搬送手順に従う。未実行の可能性が残る発行済み操作は未解決のまま表示し、自動再送しない。冷再計算は固定した元台帳のprefixをプロバイダ・元DB・元headに照合し、研究分岐の全先行遷移を再計算する。台帳への後の追記は過去に発行した予測を変えない。入力資料が失われるか不一致なら研究分岐の次の操作を停止する。全履歴の再計算時間、学習後の新たなheadの再採用、LIVE・Minecraft・C-030モデル資格はこの実装の範囲外。
+
+### Recovering an interrupted genesis
+
+The first research enrollment uses a new branch. Initialization checks the scoped fixture register while holding the branch writer lock. If ordinary initialization stopped after creating its sequence-zero, energy-900 register, retry `init AGENT BRANCH`. Both research scenes preserve that ordinary origin. If the enrollment input transaction failed, the research register rolls back with its pending initialization.
+
+A durably recorded `research.enrollment` fixes the scene, individual, branch, original source and exact training journal prefix. With the original provider and journal configured, `resume AGENT BRANCH` or the matching `research-init` can finish revision 1. This covers interruptions before the world transaction committed and after the register became durable. A completed retry returns the verified existing frame. With neither a frame nor a pending research enrollment, `resume` leaves initialization to the original explicit command.
+
+If a historical database already contains a pending enrollment and a contradictory register, recovery reports the discrepancy and preserves both original facts. An initializer cannot overwrite either record. Keep the conflicting branch for investigation and use a separate new branch for a fresh experiment.

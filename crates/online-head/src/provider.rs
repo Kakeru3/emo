@@ -18,6 +18,10 @@ pub fn binary_digest(path: &Path) -> Result<String> {
 pub fn fetch(bin: &Path, s: &Scope, rev: u64, role: Role) -> Result<Event> {
     let call = |verb: &str| -> Result<Value> {
         let out = Command::new(bin)
+            // This provider accepts archived REFERENCE_ONLY observations. Never
+            // enter an optional research branch requiring the journal now locked.
+            .env_remove("EMO_RESEARCH_JOURNAL")
+            .env_remove("EMO_RESEARCH_PROVIDER")
             .arg(verb)
             .arg(&s.agent)
             .arg(&s.branch)

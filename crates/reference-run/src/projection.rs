@@ -23,7 +23,7 @@ impl Encoding {
     pub fn allowed(format: &str) -> Result<&'static [Self]> {
         match format {
             V1 => Ok(&[Self::LegacyWide, Self::LegacyShort]),
-            V2 => Ok(&[Self::Stable]),
+            V2 | crate::research::FORMAT => Ok(&[Self::Stable]),
             _ => Err("unknown reference snapshot format".into()),
         }
     }

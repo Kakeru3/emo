@@ -233,6 +233,18 @@ fn valid_id(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"_.:-".contains(&b))
 }
 impl State {
+    /// Execute the same frozen features and head used to issue a historical forecast.
+    pub fn predict_action(&self, digest: &str, action: Action) -> Result<([f64; 2], f64)> {
+        let head = self.versions.get(digest).ok_or("unknown saved head")?;
+        require(
+            head.feature_sha256 == hash(&self.features)?
+                && head.provider == "emo.reference.action.energy-delta.v1",
+            "unsupported feature or physical output profile",
+        )?;
+        let inputs = self.features.matrix[action.slot()];
+        Ok((inputs, head.predict(inputs)))
+    }
+
     pub fn new(setup: Setup, start: u64) -> Result<Self> {
         require(
             setup.fresh.agent != setup.replay.agent
@@ -339,14 +351,14 @@ impl State {
                     }),
                     "duplicate identity or stale selection",
                 )?;
-                let f = self.features.matrix[s.action.slot()];
+                let (f, forecast) = self.predict_action(&self.active, s.action)?;
                 next.forecasts.insert(
                     s.frame.clone(),
                     Pending {
                         role: *role,
                         selection: s.clone(),
                         features: f,
-                        forecast: self.versions[&self.active].predict(f),
+                        forecast,
                         read_revision: self.revision,
                         read_model: self.active.clone(),
                         mask: None,

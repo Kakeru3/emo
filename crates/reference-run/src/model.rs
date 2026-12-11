@@ -1,7 +1,11 @@
 //! Version 1 of the synthetic observation, intent, receipt and durable frame.
-use crate::{Result, projection::Encoding};
+use crate::{
+    Result,
+    projection::Encoding,
+    research::{self, Pin, Study},
+};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use value_formation::{choice::*, ledger::*, meaning::*};
 
@@ -69,28 +73,38 @@ fn context() -> TargetContext {
         },
     }
 }
-fn method() -> Method {
+fn method(research: bool) -> Method {
     Method {
-        id: "energy-change".into(),
+        id: if research {
+            research::METHOD
+        } else {
+            "energy-change"
+        }
+        .into(),
         version: "1".into(),
         normalization_version: "1".into(),
     }
 }
-pub fn genesis(agent: &str, branch: &str) -> Result<ReferenceCore> {
-    let methods = std::array::from_fn(|_| BTreeSet::from([method()]));
+fn genesis(agent: &str, branch: &str, pin: Option<&Pin>) -> Result<ReferenceCore> {
+    let methods = std::array::from_fn(|_| BTreeSet::from([method(pin.is_some())]));
     let ledger = CreditLedger::new(
         Scope {
             instance: agent.into(),
             branch: branch.into(),
         },
-        0,
+        pin.map_or(0, |p| p.asof_ms),
         methods,
     )?;
     Ok(ReferenceCore::new(
         ledger,
         BTreeSet::from([BindingRule {
             attribution_target: "energy".into(),
-            contract_ref: "unit-energy".into(),
+            contract_ref: if pin.is_some() {
+                research::METHOD
+            } else {
+                "unit-energy"
+            }
+            .into(),
             axis: 0,
             destination: context(),
         }]),
@@ -116,6 +130,8 @@ pub struct Snapshot {
     pub open: Option<Intent>,
     pub core_sha256: String,
     pub core_postcard_hex: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research: Option<Value>,
 }
 impl Snapshot {
     pub fn initial(agent: &str, branch: &str, encoding: Encoding) -> Result<Self> {
@@ -139,22 +155,47 @@ impl Snapshot {
             open: None,
             core_sha256: String::new(),
             core_postcard_hex: String::new(),
+            research: None,
         };
-        s.store_core(&genesis(agent, branch)?, encoding)?;
+        s.store_core(&genesis(agent, branch, None)?, encoding)?;
+        Ok(s)
+    }
+    pub fn research_initial(pin: &Pin) -> Result<Self> {
+        let mut s = Self::initial(&pin.agent, &pin.branch, Encoding::Stable)?;
+        s.mode = "RESEARCH_ONLY".into();
+        s.observation.energy = pin.scene.energy();
+        s.sim_ms = pin.asof_ms;
+        s.input_ids = vec![research::INPUT.into()];
+        s.research = Some(json!({"pin":pin,"status":"prior_adoption_verified"}));
+        s.store_core(
+            &genesis(&pin.agent, &pin.branch, Some(pin))?,
+            Encoding::Stable,
+        )?;
         Ok(s)
     }
     fn store_core(&mut self, core: &ReferenceCore, encoding: Encoding) -> Result<()> {
         let bytes = postcard::to_allocvec(core)?;
         self.core_sha256 = hash(&bytes);
         self.core_postcard_hex = hex::encode(bytes);
-        self.format = encoding.format().into();
+        self.format = if self.research.is_some() {
+            research::FORMAT
+        } else {
+            encoding.format()
+        }
+        .into();
         self.state_summary =
             encoding.summary(core.ledger().state(), core.significance(&context()))?;
         Ok(())
     }
     pub fn restore(&self) -> Result<ReferenceCore> {
         Encoding::allowed(&self.format)?;
-        if self.mode != "REFERENCE_ONLY" {
+        if !(self.mode == "REFERENCE_ONLY"
+            && self.research.is_none()
+            && self.format != research::FORMAT
+            || self.mode == "RESEARCH_ONLY"
+                && self.format == research::FORMAT
+                && self.research.is_some())
+        {
             return Err("unknown reference snapshot format".into());
         }
         let bytes = hex::decode(&self.core_postcard_hex)?;
@@ -196,6 +237,7 @@ fn candidates(o: &Observation) -> [Candidate; 2] {
     })
 }
 
+#[cfg(test)]
 pub fn select(
     previous: &Snapshot,
     parent_hash: &str,
@@ -203,23 +245,74 @@ pub fn select(
     observation: &Observation,
     encoding: Encoding,
 ) -> Result<Snapshot> {
+    select_with_study(previous, parent_hash, request, observation, encoding, None)
+}
+
+pub fn select_with_study(
+    previous: &Snapshot,
+    parent_hash: &str,
+    request: &str,
+    observation: &Observation,
+    encoding: Encoding,
+    study: Option<&Study>,
+) -> Result<Snapshot> {
+    if previous.research.is_some() != study.is_some() {
+        return Err("decision profile differs from enrolled branch".into());
+    }
     crate::id(request)?;
     if previous.open.is_some() || observation != &previous.observation {
         return Err("world observation and last settled frame disagree".into());
     }
     let mut core = previous.restore()?;
-    let signals = ContextSignals {
+    let mut signals = ContextSignals {
         nutrition_fraction: Some(f64::from(observation.energy) / 1000.),
         fatigue: Some(0.5),
         predicted_health_loss: Some(0.1),
         ..Default::default()
     };
-    let choices = candidates(observation);
+
     let target = context();
     let now = previous
         .sim_ms
         .checked_add(30_000)
         .ok_or("logical clock exhausted")?;
+    let (choices, mut report) = if let Some(study) = study {
+        signals.fatigue = None;
+        signals.predicted_health_loss = None;
+        let (prior, prior_forecasts) = study.forecasts(observation, &study.pin.prior)?;
+        let (active, adopted_forecasts) = study.forecasts(observation, &study.pin.adopted)?;
+        let mut shadow = core.clone();
+        let prior_trace = shadow.commit(
+            now,
+            &[],
+            &[],
+            Scene {
+                context: &target.context,
+                relevant_targets: std::slice::from_ref(&target.target),
+                signals: &signals,
+                candidates: &prior,
+                incumbent: None,
+            },
+        )?;
+        let read_set = json!({"agent":previous.agent,"branch":previous.branch,"decision_parent_revision":previous.revision,
+            "decision_parent_sha256":parent_hash,"observation_sha256":hash(&serde_json::to_vec(observation)?),
+            "scene_input_id":format!("scene.{request}"),"decision_sim_ms":now,"source_journal_revision":study.pin.training_revision,
+            "source_journal_sha256":study.pin.training_tip,"feature_sha256":study.pin.feature_sha256,"prior":study.pin.prior,"adopted":study.pin.adopted,
+            "provider_sha256":study.pin.provider_sha256,"adoption_revision":study.pin.adoption_revision,"training_scope":study.pin.sources.fresh});
+        (
+            active,
+            Some(
+                json!({"status":"issued_before_effect","read_set":read_set,"prior_forecasts":prior_forecasts,
+            "adopted_forecasts":adopted_forecasts,"prior_choice":encoding.trace(&prior_trace)?["choice"],
+            "comparison_axis_mask":[true,false,false,false,false,false,false,false],"method":research::METHOD,
+            "heldout_energy_evaluation":study.state.candidates[&study.pin.adopted_candidate].evaluation,
+            "uncertainty_numeric_term":"omitted_equally_unknown","interruption_cost_profile":"no_interruption_in_fixture",
+            "uncertainty_calibration":null,"other_axes_contribution":"omitted_without_renormalization"}),
+            ),
+        )
+    } else {
+        (candidates(observation), None)
+    };
     let trace = core.commit(
         now,
         &[],
@@ -238,6 +331,11 @@ pub fn select(
         .clone()
         .ok_or("fixture produced no feasible choice")?;
     let mut s = previous.clone();
+    if let Some(report) = report.as_mut() {
+        report["pending_action"] = json!(selected);
+        report["pending_message"] = json!(format!("action.{request}"));
+        s.research = Some(report.take());
+    }
     s.revision += 1;
     s.sim_ms = now;
     s.phase = "selected".into();
@@ -276,10 +374,17 @@ pub fn settle(
     let mut eligible = [false; 8];
     eligible[0] = true;
     measurements[0] = Some(AxisMeasurement {
-        method: method(),
+        method: method(previous.research.is_some()),
         source_events: events.clone(),
         evidence_ref: format!("world.{}", intent.request),
-        value: f64::from(receipt.after.energy - intent.observation.energy),
+        value: if previous.research.is_some() {
+            research::measure(
+                f64::from(intent.observation.energy),
+                f64::from(receipt.after.energy),
+            )?
+        } else {
+            f64::from(receipt.after.energy - intent.observation.energy)
+        },
         confidence: 1.,
     });
     let outcome = Outcome {
@@ -298,7 +403,12 @@ pub fn settle(
         attribution: Attribution::Grounded {
             basis: AttributionBasis::BodyChange,
             target_ref: "energy".into(),
-            contract_ref: "unit-energy".into(),
+            contract_ref: if previous.research.is_some() {
+                research::METHOD
+            } else {
+                "unit-energy"
+            }
+            .into(),
             causal_events: events.clone(),
         },
         new_evidence_credit: true,
@@ -330,6 +440,9 @@ pub fn settle(
     let mut s = previous.clone();
     s.revision += 1;
     s.phase = "settled".into();
+    if let Some(report) = previous.research.as_ref() {
+        s.research = Some(research::feedback(report, receipt, parent_hash)?);
+    }
     s.previous_frame_sha256 = Some(parent_hash.into());
     s.trace = None;
     s.open = None;
