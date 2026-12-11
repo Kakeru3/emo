@@ -1,0 +1,1 @@
+{"format":"private.hud-choice.v1","predictions":"fixed illustrative candidates","previous_weights":[0.125,0.125,0.125,0.125,0.125,0.125,0.125,0.125],"meal":[1,1,1,1,1,1,1,1],"rest":[1,0,0,0,0,0,0,0],"observe":[0,0,0,1,0,0,0,0],"uncertainty":0,"interruption":0,"next_incumbent":"meal","nutrition_control_pairs":[[6,10],[6,8],[10,20]]}

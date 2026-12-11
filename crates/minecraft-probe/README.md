@@ -92,3 +92,23 @@ cat "$root/trial/audit/check.json"
 The private [explicit respawn trial](RESPAWN.md) keeps automatic respawn disabled and records body epochs, observed resynchronization and the durable normal-player request.
 
 The [survival resource trial](RESOURCES.md) mines one visible oak log, tracks its pickup into own inventory, and crafts four planks through the ordinary 2×2 menu. A separate interruption run exercises unresolved delivery between clicks.
+
+## 通常の本人HUDから確定する次行動（T07n, REFERENCE_ONLY）
+
+起動には Linux、専用 PostgreSQL database、空き loopback port と、上記の固定版 Pumpkin / Azalea を使用する。環境変数 `EMO_DATABASE_URL` は実験専用DBの接続先。プレイヤーは offline の通常 survival account `HudResident`。Rust runner が新規世界の準備、正常停止、同じ世界の再開、プレイヤーの新 login、別プロセスからの履歴照合を行う。
+
+```sh
+cd crates/minecraft-probe
+export CARGO_TARGET_DIR="$(mktemp -d)"
+cargo +nightly-2026-12-09 build --locked --bins
+export EMO_DATABASE_URL='host=/private/socket port=55433 dbname=hud_experiment'
+trial=$(mktemp -d)
+"$CARGO_TARGET_DIR/debug/gateway-trial" hud-meal /absolute/path/to/pumpkin "$trial/world" 37190
+"$CARGO_TARGET_DIR/debug/gateway-trial" hud-meal-read "$(jq -r .hungry "$trial/world/branches.json")"
+```
+
+満腹対照と空腹試行は別々の resident branch に保存する。r1 は本人の HUD・選択・元の use intent。使用は世代・生存・正 HP・通常 reach の空への照準・通常権限・選択 hotbar 36–44 と主手のローカル状態・空の副手・既知の vanilla component patch を確認する。実送出前に元の outbox claim を照合し、同じ ECS ロック内で要件と期限を再確認する。通常 UseItem の main hand・回転・予測 seq を含む protocol 777 の packet body、送出順、送出時の本人の受信 watermark を記録する。単発の使用開始後に手・移動・使用を変更せず4.8秒間観測する。本人宛ての living metadata の使用中・解除や buffered status 9 は受信した場合だけ残す。
+
+r2 は新たな本人 SetHealth の栄養を使い、C-053 のマスク付き圧力と C-050 の共有選択器で、競合しない休息または観察を確定する。この次行動の記録範囲は選択まで。疲労は欠測、身体軸の栄養寄与は `0.6 × max(0, (0.8 − food/20)/0.8)²`。生存・観測整合性が欠ける場合は新しい決定の根拠を欠測として残す。食事操作の状態は UNKNOWN、同じ消費資源は予約済みとなり新規送出できない。消費との因果関係に基づく C-055/C-057 教師・適格軸・件数・新規信用は全て0。満腹対照では PRECONDITION_DENIED、outbox と use packet は0。r3 は再接続で新たに受けた絶対値と当時の次選択 ID を結ぶ。受信順は接続内でのみ比較する。
+
+選択器の固定条件は `fixture/hud-choice-v1.json`。初期重みは全軸0.125、meal/rest/observe の Q は固定した実験予測で、費用も固定。同じ r2 の履歴・手・時刻・候補を使い、入力栄養だけを6/10、6/8、10/20で差し替えた再計算と、実際の前後値を使う同条件の比較を記録する。研究者の初期配置、空腹付与、サーバーログと保存状態は選択入力に含めない。上り enqueue の位置は下りのローカル下限に限られる。使用操作の帰属、学習済み生活、実世界 LIVE の判定は今後の別検証に残る。T07g の保存履歴はそのまま保持する。

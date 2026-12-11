@@ -130,6 +130,8 @@ async fn main() -> Result<()> {
         [
             "gateway"
             | "_sight-switch"
+            | "_hud-meal"
+            | "_hud-read"
             | "fixture-hold"
             | "_place"
             | "_drop"

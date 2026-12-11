@@ -138,6 +138,8 @@ impl Trial {
         )
     }
 }
+#[path = "../hud_trial.rs"]
+mod hud_trial;
 #[path = "../lifecycle_clock.rs"]
 mod lifecycle_clock;
 #[path = "../resource_trial.rs"]
@@ -150,6 +152,24 @@ mod respawn_trial;
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [m, server, root, port] = args.as_slice()
+        && m == "hud-meal"
+    {
+        return hud_trial::run(
+            Path::new(server),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+        );
+    }
+    if let [m, scope] = args.as_slice()
+        && m == "hud-meal-read"
+    {
+        println!(
+            "{}",
+            hud_trial::inspect(scope.to_str().ok_or_else(|| eyre!("scope"))?)?
+        );
+        return Ok(());
+    }
     if let [mode, pumpkin, store, root, port] = args.as_slice()
         && (mode == "resources" || mode == "resources-interrupt")
     {

@@ -232,7 +232,7 @@ impl TrialResource {
         Ok(())
     }
 }
-fn launch(binary: &Path, root: &Path, label: &str) -> Result<OwnedChild> {
+pub(super) fn launch(binary: &Path, root: &Path, label: &str) -> Result<OwnedChild> {
     let log = File::create(root.join(label))?;
     OwnedChild::spawn(
         Command::new(binary)

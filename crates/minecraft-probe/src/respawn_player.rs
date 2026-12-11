@@ -42,6 +42,12 @@ impl Default for Body {
     }
 }
 impl Body {
+    pub(super) fn currently_dead(&self) -> bool {
+        self.death_seq.is_some() && self.respawn_seq.is_none()
+    }
+    pub(super) fn generation(&self) -> u64 {
+        self.epoch
+    }
     pub(super) fn gap(&mut self) {
         self.epoch += 1;
         self.death_seq = None;

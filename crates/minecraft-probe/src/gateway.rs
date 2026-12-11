@@ -26,6 +26,10 @@ use tokio::{
 };
 #[derive(Default, Resource)]
 struct Receiver {
+    hud_login: Option<u64>,
+    hud_usage: VecDeque<(u64, String)>,
+    food_changed: Option<u64>,
+    hud_stacks: Option<Vec<emo_minecraft_probe::hud::Stack>>,
     resource_trace: Option<resource_player::DropTrace>,
     body: respawn_player::Body,
     absolute_pos: Option<(u64, [f64; 3])>,
@@ -49,6 +53,12 @@ struct ChunkReceipt {
     light: ClientboundLightUpdatePacketData,
 }
 impl Receiver {
+    fn use_signal(&mut self, seq: u64, signal: &str) {
+        if self.hud_usage.len() == 16 {
+            self.hud_usage.pop_front();
+        }
+        self.hud_usage.push_back((seq, signal.into()));
+    }
     fn sight_eligible(&self) -> bool {
         self.actor.is_some() && self.vision_effects == 0
     }
@@ -78,6 +88,8 @@ struct Capture;
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
         app.init_resource::<Receiver>()
+            .init_resource::<hud_player::Output>()
+            .add_observer(hud_player::sent)
             .init_resource::<resource_player::Outgoing>()
             .add_observer(resource_player::count_outgoing)
             .init_resource::<respawn_player::Outgoing>()
@@ -119,6 +131,7 @@ fn ingest(c: &mut Receiver, packet: &P) {
                 body,
                 seq,
                 actor: Some(p.entity_id.0),
+                hud_login: Some(seq),
                 vision_condition_seq: Some(seq),
                 ..Default::default()
             };
@@ -134,6 +147,9 @@ fn ingest(c: &mut Receiver, packet: &P) {
                 vision_condition_seq: c.vision_condition_seq,
                 ..Default::default()
             };
+        }
+        P::EntityEvent(p) if Some(p.entity_id.0) == c.actor && p.event_id == 9 => {
+            c.use_signal(seq, "own_event_9")
         }
         P::DamageEvent(p) if Some(p.entity_id.0) == c.actor => c.event(seq, "own_damage", None),
         P::HurtAnimation(p) if Some(p.id.0) == c.actor => c.event(seq, "own_hurt_animation", None),
@@ -158,6 +174,18 @@ fn ingest(c: &mut Receiver, packet: &P) {
         P::SetEntityData(p) if c.actor == Some(p.id.0) => {
             // Protocol 777 AbstractLivingEntity metadata index 9 is absolute health.
             for item in &p.packed_items.0 {
+                if item.index == 8
+                    && let azalea::entity::EntityDataValue::Byte(flags) = item.value
+                {
+                    c.use_signal(
+                        seq,
+                        if flags & 1 != 0 {
+                            "own_using_item"
+                        } else {
+                            "own_using_cleared"
+                        },
+                    );
+                }
                 if item.index == 9
                     && let azalea::entity::EntityDataValue::Float(h) = item.value
                     && h.is_finite()
@@ -177,6 +205,9 @@ fn ingest(c: &mut Receiver, packet: &P) {
             if p.health <= 0. {
                 c.body.death(seq);
             }
+            if c.health.is_none_or(|(_, _, food, _)| food != p.food) {
+                c.food_changed = Some(seq);
+            }
             c.health = Some((seq, p.health, p.food, p.saturation));
         }
         P::UpdateMobEffect(p) if Some(p.entity_id.0) == c.actor => {
@@ -186,6 +217,13 @@ fn ingest(c: &mut Receiver, packet: &P) {
             c.own_vision_effect(p.effect, false, seq)
         }
         P::ContainerSetContent(p) if p.container_id == 0 => {
+            c.hud_stacks = (p.items.len() == 46).then(|| {
+                p.items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| hud_player::stack(i as u8, s, seq))
+                    .collect()
+            });
             c.slots = (p.items.len() == 46).then(|| {
                 p.items
                     .iter()
@@ -198,6 +236,15 @@ fn ingest(c: &mut Receiver, packet: &P) {
             c.menu_state = Some(p.state_id);
         }
         P::ContainerSetSlot(p) if p.container_id == 0 => {
+            if let Some(old) = c
+                .hud_stacks
+                .as_mut()
+                .and_then(|v| v.get_mut(usize::from(p.slot)))
+            {
+                *old = hud_player::stack(p.slot as u8, &p.item_stack, seq);
+            } else {
+                c.hud_stacks = None;
+            }
             if let Some(s) = &mut c.slots {
                 if let Some(old) = s.get_mut(usize::from(p.slot)) {
                     *old = slot(usize::from(p.slot), &p.item_stack);
@@ -333,6 +380,8 @@ fn frame_from_ecs(
         "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
     )
 }
+#[path = "hud_player.rs"]
+mod hud_player;
 #[path = "ordinary_actions.rs"]
 mod ordinary_actions;
 #[path = "resource_player.rs"]
@@ -405,6 +454,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 return Ok(
                     json!({"source_session":source_session,"before":before,"restricted":first,"during":during,"restored":restored}),
                 );
+            }
+            if mode.starts_with("_hud-") {
+                return hud_player::run(&bot, account, mode, &source_session).await;
             }
             if mode.starts_with("_resource-") {
                 return resource_player::run(&bot, account, mode, &source_session).await;

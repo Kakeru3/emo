@@ -16,3 +16,4 @@ sha2 = "=0.11.3"
 libc = "=0.2.191"
 persistence = { path = "../persistence" }
 postgres = "=0.19.15"
+value-formation = { path = "../value-formation", features = ["reference-snapshot"] }
