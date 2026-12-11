@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/contracts", "crates/value-formation"]
+members = ["crates/contracts", "crates/persistence", "crates/value-formation"]
 exclude = ["docs/ai-dev/grilling/probes/burn-training"]
 resolver = "3"
 

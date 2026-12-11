@@ -38,3 +38,14 @@ cargo run --locked -p value-formation --example history-choice
 ```
 
 同じ候補・予測・費用で、八軸の履歴から変わった長期比重がどのcommitの選択に作用するかを表示する。引数に `0` を渡すと、観測結果がゼロの対照を実行する。入力と解釈の範囲は[参照選択の手順](crates/value-formation/README.md)を参照。
+
+## 状態を保存・再生する
+
+PostgreSQL 17 の専用データベースを `EMO_DATABASE_URL` に設定してから、次を実行する。
+
+```sh
+cargo run --locked -p persistence --bin emo-store -- init
+cargo run --locked -p persistence --bin emo-store -- --help
+```
+
+[保存CLIの操作例](crates/persistence/README.md)では、入力の受領、状態と操作意図の同時確定、過去revisionの読出し、結果不明の操作の照合までを別々のプロセスで実行する。フレームの内容はこの段階では呼び出し元が指定する。
