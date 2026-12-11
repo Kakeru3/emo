@@ -343,3 +343,52 @@ pub fn cli(args: &[String]) -> Result<(), String> {
     );
     Ok(())
 }
+
+/// Read-only observation tap for the registered T09q held-out interval.
+/// The forward pass receives only the same masked encoding and current action
+/// used by the original resident evaluator; future targets stay in the visitor.
+pub fn audit_history38(
+    artifact: &Path,
+    mut visit: impl FnMut(&Row, &[f32; 30]) -> Result<(), String>,
+) -> Result<ResidentManifest, String> {
+    if file_hash(&artifact.join("manifest.json"))?
+        != "40db46f14fb84fb481ce4007dbd7875011042bdb9682fd42bbe2457916fccc3b"
+    {
+        return Err("registered checkpoint manifest digest mismatch".into());
+    }
+    let manifest = ResidentManifest::verified(artifact)?;
+    if manifest.stage != 2
+        || manifest.tick != 216000
+        || manifest.weights_sha256
+            != "2853b7b6daa7398303c48e8f18f0f98ae19eab1d644bae0f447c7cd04d9ade8c"
+        || manifest.config_sha256
+            != "b1cd8141db6b3832a9dfd5ae4d990b60ea76e6b4cb450ebe87ca30d8d72ae9c9"
+        || manifest.files[0] != "7cf649f00d358557c577f10467881c02cb35d0a9e7564274ee3becd768f526a6"
+    {
+        return Err("audit requires the registered full joined slow checkpoint".into());
+    }
+    let d = Device::flex().without_autodiff();
+    let model = manifest.model(artifact, &d)?.valid();
+    let mut state = Forward::new(Profile::Full, &d);
+    let pass = RecurrentPass::inference(&model, &d);
+    let mut stream = CycleStream::new(standard(38))?;
+    for tick in 1..=12000 {
+        let (row, source) = stream.next().ok_or("early end")??;
+        if row.tick != tick {
+            return Err("validation cursor discontinuity".into());
+        }
+        let enc = Encoder::encode_with(&model.encoder, &source, Mode::MaskCurrentReceipt, &d)?;
+        state.step_encoded(&pass, enc.vector());
+        let h = state.joint();
+        let output =
+            values(model.predictions(h.clone(), model.transition(h, row.input.action, &d)));
+        visit(
+            &row,
+            output
+                .as_slice()
+                .try_into()
+                .map_err(|_| "wrong forecast shape")?,
+        )?;
+    }
+    Ok(manifest)
+}

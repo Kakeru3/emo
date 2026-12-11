@@ -124,3 +124,18 @@ CPU release、seed 713、長履歴7で各段階を一窓ずつ学習した。有
 別の事前登録比較では、同じ学習履歴7で、勾配窓をfast/mid/slowの順に1/1/1から32/4/1に増やした。同じfast初回チェックポイントのoptimizer・再帰状態・cursorを復元した。新旧双方を別の保留履歴28の最初の12,000 tickで測定する条件と指標を、先にprotocol SHA-256 `3a549f488253ea27a93a24de467327652c669abc7d332b452af0370caf3469bb` に固定した。身体105,598組のMAEは1/1/1で1.777472、32/4/1で1.680478、現在値維持で0.084316。二値1,773例のBrier scoreはそれぞれ0.196762、0.194767だった。両候補とも体調予測の比較で採用を見送った。32/4/1の重みは `53eb86823772e61c44b511c560ec50867599d60ffca2a36c4179825beef872e7`、この機器の全保存値は `~/.local/state/emo-development/T09j-budget-comparison-latest` が示す。この比較は1訓練履歴・1評価履歴のため、訓練量の一般的な効果の推定には追加の生活史が必要である。
 
 同じ凍結候補（重みSHA-256 `2853b7b6daa7398303c48e8f18f0f98ae19eab1d644bae0f447c7cd04d9ade8c`）を、保留生活8の先頭から6時間すべて再生した。C-030の観測入力を各時点で組み立て、3群の状態を継続して更新した。216,000時点で、現在値維持と共同に採点できた身体観測は1,822,996対。身体の平均絶対誤差は候補1.973308、現在値維持0.102560。観測できた二値結果32,030件のBrier scoreは0.176175。先頭1,200時点は以前にも評価した履歴であり、この結果は同じ履歴での評価範囲を延ばしたもの。生活用モデルの採用は保留する。`resident evaluate /tmp/resident-slow 8 216000` で再生できる。固定条件、保存モデル・実行ファイルのSHA-256、全分母と校正binは開発環境の `~/.local/state/emo-development/full-resident-evaluation-latest` が示す。
+
+## 保存した1パス候補の予測を監査する
+
+`resident-forecast-audit <保存済みslowディレクトリ> <新規出力先>` は、[事前に固定した条件](profiles/long38-audit-plan.md)で履歴38の最初の12,000時点を採点する。`cargo build --release --locked -p emo-training-model --bin resident-forecast-audit` でビルドできる。評価に使うのは実際の保存済み候補で、必要なmanifestと重みのSHAを検査する。結果は `report.json`、訓練側だけから計算した比較用係数は `train-only.json` に出力する。
+
+この候補では5秒先の栄養予測12,000件中11,900件が観測尺度の外に出た。3者共通の10,581組でMAEは4.42608、現在値維持は0.00632、訓練履歴の線形回帰は0.00509だった。約束については各予測時間で観測された正例が1件、負例が0件で校正を判断できない。
+
+この監査は、モデル・optimizerを格納したファイルも含め、登録時のmanifestそのものを照合する。この開発環境の保存資料を次のコマンドで監査できる。別の環境では同じdigestのディレクトリを資料保管先から取得する。再訓練で重みが一致しても、コンテナのバイトが変われば別の保存資料として扱う。
+
+```sh
+digest=40db46f14fb84fb481ce4007dbd7875011042bdb9682fd42bbe2457916fccc3b
+archive="${EMO_ARTIFACT_ROOT:-$HOME/.local/state/emo-development/artifacts/sha256}/$digest"
+printf '%s  %s\n' "$digest" "$archive/manifest.json" | sha256sum -c
+cargo run --release --locked -p emo-training-model --bin resident-forecast-audit -- "$archive" "$(mktemp -d)/result"
+```
