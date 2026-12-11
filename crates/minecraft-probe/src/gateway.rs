@@ -1,0 +1,488 @@
+use crate::sight::{self, Surface};
+use azalea::{
+    JoinOpts, WalkDirection,
+    app::{App, Plugin, Update},
+    ecs::prelude::{MessageReader, ResMut, Resource},
+    entity::{LookDirection, Physics, Position, dimensions::EntityDimensions},
+    packet::game::ReceiveGamePacketEvent,
+    prelude::*,
+    protocol::packets::game::{
+        ClientboundGamePacket as P, c_light_update::ClientboundLightUpdatePacketData,
+    },
+    registry::{builtin::MobEffect, item::ItemStack},
+    world::Chunk,
+};
+use eyre::{Result, ensure, eyre};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    io::Cursor,
+    net::{Ipv4Addr, SocketAddr},
+    time::Duration,
+};
+use tokio::{
+    sync::mpsc,
+    time::{sleep, timeout},
+};
+#[derive(Default, Resource)]
+struct Receiver {
+    seq: u64,
+    actor: Option<i32>,
+    events: VecDeque<Value>,
+    game_time: Option<u64>,
+    health: Option<(u64, f32, u32, f32)>,
+    vision_effects: u8,
+    vision_condition_seq: Option<u64>,
+    inventory_seq: Option<u64>,
+    menu_state: Option<u32>,
+    slots: Option<Vec<Value>>,
+    chunks: BTreeMap<(i32, i32), ChunkReceipt>,
+}
+struct ChunkReceipt {
+    seq: u64,
+    sections: std::sync::Arc<Box<[u8]>>,
+    light: ClientboundLightUpdatePacketData,
+}
+impl Receiver {
+    fn sight_eligible(&self) -> bool {
+        self.actor.is_some() && self.vision_effects == 0
+    }
+    fn own_vision_effect(&mut self, effect: MobEffect, active: bool, seq: u64) {
+        let bit = match effect {
+            MobEffect::Blindness => 1,
+            MobEffect::Darkness => 2,
+            MobEffect::Nausea => 4,
+            _ => return,
+        };
+        if active {
+            self.vision_effects |= bit;
+        } else {
+            self.vision_effects &= !bit;
+        }
+        self.vision_condition_seq = Some(seq);
+    }
+    fn event(&mut self, seq: u64, kind: &str, amount: Option<u32>) {
+        if self.events.len() == 32 {
+            self.events.pop_front();
+        }
+        self.events
+            .push_back(json!({"client_packet_seq":seq,"kind":kind,"amount":amount}));
+    }
+}
+struct Capture;
+impl Plugin for Capture {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Receiver>().add_systems(Update, receive);
+    }
+}
+fn slot(index: usize, item: &ItemStack) -> Value {
+    json!({"slot_id":format!("slot.{index}"),"item_ref":if item.count()>0{Some(item.kind().to_string())}else{None},"quantity":item.count(),"component_digest":null})
+}
+fn receive(mut packets: MessageReader<ReceiveGamePacketEvent>, mut c: ResMut<Receiver>) {
+    for (event, id) in packets.read_with_id() {
+        if id.id as u64 != c.seq {
+            // A gap invalidates earlier inventory and geometry.
+            *c = Receiver {
+                seq: id.id as u64,
+                ..Default::default()
+            };
+        }
+        ingest(&mut c, event.packet.as_ref());
+    }
+}
+fn ingest(c: &mut Receiver, packet: &P) {
+    c.seq += 1;
+    let seq = c.seq;
+    match packet {
+        P::Login(p) => {
+            *c = Receiver {
+                seq,
+                actor: Some(p.entity_id.0),
+                vision_condition_seq: Some(seq),
+                ..Default::default()
+            };
+        }
+        P::Respawn(_) => {
+            *c = Receiver {
+                seq,
+                actor: c.actor,
+                vision_effects: c.vision_effects,
+                vision_condition_seq: c.vision_condition_seq,
+                ..Default::default()
+            };
+        }
+        P::DamageEvent(p) if Some(p.entity_id.0) == c.actor => c.event(seq, "own_damage", None),
+        P::HurtAnimation(p) if Some(p.id.0) == c.actor => c.event(seq, "own_hurt_animation", None),
+        P::TakeItemEntity(p) if Some(p.player_id.0) == c.actor => {
+            c.event(seq, "own_item_pickup", Some(p.amount))
+        }
+        P::PostEffects(p) => {
+            // An absolute list of post-processing pipelines for this client.
+            // Their visual transfer functions are outside this ray profile.
+            c.vision_effects =
+                (c.vision_effects & !8) | if p.post_effects.is_empty() { 0 } else { 8 };
+            c.vision_condition_seq = Some(seq);
+        }
+        P::SetTime(p) => c.game_time = Some(p.game_time),
+        P::SetHealth(p) => c.health = Some((seq, p.health, p.food, p.saturation)),
+        P::UpdateMobEffect(p) if Some(p.entity_id.0) == c.actor => {
+            c.own_vision_effect(p.mob_effect, true, seq)
+        }
+        P::RemoveMobEffect(p) if Some(p.entity_id.0) == c.actor => {
+            c.own_vision_effect(p.effect, false, seq)
+        }
+        P::ContainerSetContent(p) if p.container_id == 0 => {
+            c.slots = (p.items.len() == 46).then(|| {
+                p.items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| slot(i, s))
+                    .collect()
+            });
+            c.inventory_seq = Some(seq);
+            c.menu_state = Some(p.state_id);
+        }
+        P::ContainerSetSlot(p) if p.container_id == 0 => {
+            if let Some(s) = &mut c.slots {
+                if let Some(old) = s.get_mut(usize::from(p.slot)) {
+                    *old = slot(usize::from(p.slot), &p.item_stack);
+                } else {
+                    c.slots = None;
+                }
+            }
+            c.inventory_seq = Some(seq);
+            c.menu_state = Some(p.state_id);
+        }
+        // These record families use a different slot namespace. Until
+        // another absolute own menu snapshot arrives completeness is unknown.
+        P::SetPlayerInventory(_) | P::OpenScreen(_) | P::ContainerSetContent(_) => {
+            c.slots = None;
+            c.inventory_seq = Some(seq);
+            c.menu_state = None;
+        }
+        P::ContainerSetSlot(p) if p.container_id == -2 => {
+            c.slots = None;
+            c.inventory_seq = Some(seq);
+            c.menu_state = None;
+        }
+        P::LevelChunkWithLight(p) => {
+            if c.chunks.len() >= 81 && !c.chunks.contains_key(&(p.x, p.z)) {
+                c.chunks.clear();
+            }
+            c.chunks.insert(
+                (p.x, p.z),
+                ChunkReceipt {
+                    seq,
+                    sections: p.chunk_data.buffer.clone(),
+                    light: p.light_data.clone(),
+                },
+            );
+        }
+        P::BlockUpdate(p) => {
+            c.chunks
+                .remove(&(p.pos.x.div_euclid(16), p.pos.z.div_euclid(16)));
+        }
+        P::SectionBlocksUpdate(p) => {
+            c.chunks.remove(&(p.section_pos.x, p.section_pos.z));
+        }
+        P::LightUpdate(p) => {
+            c.chunks.remove(&(p.x, p.z));
+        }
+        P::ForgetLevelChunk(p) => {
+            c.chunks.remove(&(p.pos.x, p.pos.z));
+        }
+        _ => {}
+    }
+}
+#[derive(Clone, Default, Component)]
+struct Handle(Option<mpsc::UnboundedSender<(Client, Event)>>);
+async fn handle(bot: Client, ev: Event, state: Handle) {
+    if matches!(
+        ev,
+        Event::Spawn
+            | Event::Death(_)
+            | Event::Login
+            | Event::Disconnect(_)
+            | Event::ConnectionFailed(_)
+    ) && let Some(tx) = state.0
+    {
+        let _ = tx.send((bot, ev));
+    }
+}
+fn frame(bot: &Client, account: &str) -> Result<Value> {
+    let world = bot.world_name()?.to_string();
+    ensure!(
+        world == "minecraft:overworld",
+        "support limited to overworld dimension"
+    );
+    let ecs = bot.ecs.read();
+    let actor = ecs.entity(bot.entity);
+    let pos = actor
+        .get::<Position>()
+        .ok_or_else(|| eyre!("no own position"))?;
+    let dimensions = actor
+        .get::<EntityDimensions>()
+        .ok_or_else(|| eyre!("no own dimensions"))?;
+    let eye = pos.up(f64::from(dimensions.eye_height));
+    let look = actor
+        .get::<LookDirection>()
+        .ok_or_else(|| eyre!("no own look"))?;
+    let physics = actor
+        .get::<Physics>()
+        .ok_or_else(|| eyre!("no own physics"))?;
+    let source = ecs.resource::<Receiver>();
+    let origin = (
+        (eye.x.floor() as i32).div_euclid(16),
+        (eye.z.floor() as i32).div_euclid(16),
+    );
+    let mut cells = None;
+    let mut geometry_seq = None;
+    if source.sight_eligible()
+        && let Some(packet) = source.chunks.get(&origin)
+    {
+        let mut raw = Cursor::new(&packet.sections[..]);
+        let chunk = Chunk::read_with_dimension_height(
+            azalea::buf::Ctx::default(),
+            &mut raw,
+            384,
+            -64,
+            &[],
+        )?;
+        geometry_seq = Some(packet.seq);
+        cells = Some(sight::view(
+            [eye.x, eye.y, eye.z],
+            look.y_rot(),
+            look.x_rot(),
+            &Surface {
+                chunk: &chunk,
+                light: &packet.light,
+                origin,
+            },
+        ));
+    }
+    let body=source.health.map(|(seq,health,food,sat)|json!({"source_packet_seq":seq,"health_points":health,"food_points":food,"saturation_points":sat}));
+    Ok(
+        json!({"kind":"local_gateway_sample","protocol":777,"dimension":world,"client_packet_seq":source.seq,
+        "latest_server_game_tick":source.game_time,"body":{"position":[pos.x,pos.y,pos.z],"eye":[eye.x,eye.y,eye.z],"yaw":look.y_rot(),"pitch":look.x_rot(),"grounded":physics.on_ground(),"vitals":body,"air_fraction":null},
+        "own_inventory":{"inventory_id":format!("own.{account}"),"owner_ref":account,"visibility":"own_body","revision":source.inventory_seq.unwrap_or(0),
+            "slot_layout_id":"java.777.player_menu","slots":source.slots.as_deref().unwrap_or(&[]),"observed_complete":source.slots.is_some()},
+        "vision_condition_packet_seq":source.vision_condition_seq, "vision_restricted":source.actor.map(|_|source.vision_effects!=0),
+        "own_events":source.events,"own_menu_state_id":source.menu_state,"sight_source_packet_seq":geometry_seq,"visible_cells":cells,
+        "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
+    )
+}
+pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+    let client = ClientBuilder::new()
+        .add_plugins(Capture)
+        .set_handler(handle)
+        .set_state(Handle(Some(tx)))
+        .reconnect_after(None)
+        .start_with_opts(
+            Account::offline(account),
+            addr.to_string(),
+            JoinOpts::default().custom_socket_addr(addr),
+        );
+    tokio::pin!(client);
+    let controller = async {
+        let bot = loop {
+            let (bot, e) = rx.recv().await.ok_or_else(|| eyre!("closed"))?;
+            match e {
+                Event::Spawn => break bot,
+                Event::Login => {}
+                _ => return Err(eyre!("session interrupted before spawn")),
+            }
+        };
+        eprintln!("gateway spawned");
+        let action = async {
+            let started = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)?
+                .as_nanos();
+            let source_session = format!("azalea.{}.{}", std::process::id(), started);
+            if mode == "fixture-hold" {
+                sleep(Duration::from_secs(16)).await;
+                return Ok(json!({"fixture_setup_session":true}));
+            }
+            sleep(Duration::from_secs(2)).await;
+            bot.set_direction(0., 0.)?;
+            sleep(Duration::from_millis(250)).await;
+            if mode == "_sight-switch" {
+                let before = frame(&bot, account)?;
+                eprintln!("vision baseline sampled");
+                let bot = &bot;
+                let wait_for = |restricted| async move {
+                    timeout(Duration::from_secs(8), async {
+                        loop {
+                            let matched = {
+                                let ecs = bot.ecs.read();
+                                let r = ecs.resource::<Receiver>();
+                                r.actor.is_some() && (r.vision_effects != 0) == restricted
+                            };
+                            if matched {
+                                return frame(bot, account);
+                            }
+                            sleep(Duration::from_millis(50)).await;
+                        }
+                    })
+                    .await?
+                };
+                let first = wait_for(true).await?;
+                sleep(Duration::from_secs(1)).await;
+                let during = frame(bot, account)?;
+                eprintln!("vision restriction sampled");
+                let restored = wait_for(false).await?;
+                return Ok(
+                    json!({"source_session":source_session,"before":before,"restricted":first,"during":during,"restored":restored}),
+                );
+            }
+            let initial = frame(&bot, account)?;
+            bot.walk(WalkDirection::Forward);
+            sleep(Duration::from_millis(300)).await;
+            bot.walk(WalkDirection::None);
+            sleep(Duration::from_millis(700)).await;
+            let after = frame(&bot, account)?;
+            bot.set_direction(180., 0.)?;
+            sleep(Duration::from_millis(200)).await;
+            let turned = frame(&bot, account)?;
+            Ok(
+                json!({"mode":"REFERENCE_ONLY","source_session":source_session,"before":initial,"after":after,"turned":turned,"action":"forward_300ms_then_stop_and_turn"}),
+            )
+        };
+        let measurement = tokio::select! {res=action=>res,_=rx.recv()=>Err(eyre!("session interrupted during capture"))};
+        bot.walk(WalkDirection::None);
+        bot.disconnect();
+        let _ = timeout(Duration::from_secs(3), async {
+            while let Some((_, e)) = rx.recv().await {
+                if matches!(e, Event::Disconnect(_)) {
+                    break;
+                }
+            }
+        })
+        .await;
+        bot.exit();
+        measurement
+    };
+    tokio::select! {r=timeout(Duration::from_secs(55),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use azalea::core::entity_id::MinecraftEntityId;
+    use azalea::protocol::packets::game::{
+        c_container_set_content::ClientboundContainerSetContent,
+        c_hurt_animation::ClientboundHurtAnimation,
+    };
+    #[test]
+    fn overlapping_own_effects_hide_sight_until_the_last_removal() {
+        use azalea::{
+            entity::MobEffectData,
+            protocol::packets::game::{
+                c_remove_mob_effect::ClientboundRemoveMobEffect,
+                c_set_health::ClientboundSetHealth,
+                c_update_mob_effect::ClientboundUpdateMobEffect,
+            },
+        };
+        let update = |entity, kind| {
+            P::UpdateMobEffect(ClientboundUpdateMobEffect {
+                entity_id: MinecraftEntityId(entity),
+                mob_effect: kind,
+                data: MobEffectData {
+                    duration: 1,
+                    ..Default::default()
+                },
+            })
+        };
+        let remove = |entity, kind| {
+            P::RemoveMobEffect(ClientboundRemoveMobEffect {
+                entity_id: MinecraftEntityId(entity),
+                effect: kind,
+            })
+        };
+        let mut c = Receiver {
+            actor: Some(3),
+            ..Default::default()
+        };
+        ingest(&mut c, &update(4, MobEffect::Blindness));
+        assert!(c.sight_eligible());
+        ingest(&mut c, &update(3, MobEffect::Blindness));
+        ingest(&mut c, &update(3, MobEffect::Darkness));
+        ingest(&mut c, &remove(4, MobEffect::Darkness));
+        ingest(&mut c, &remove(3, MobEffect::Blindness));
+        assert!(!c.sight_eligible());
+        for _ in 0..10 {
+            ingest(
+                &mut c,
+                &P::SetHealth(ClientboundSetHealth {
+                    health: 18.,
+                    food: 20,
+                    saturation: 3.,
+                }),
+            );
+        }
+        assert!(!c.sight_eligible());
+        assert_eq!(c.vision_condition_seq, Some(5));
+        assert_eq!(c.health, Some((15, 18., 20, 3.)));
+        ingest(&mut c, &remove(3, MobEffect::Darkness));
+        assert!(c.sight_eligible());
+        assert_eq!(c.vision_condition_seq, Some(16));
+        assert_eq!(c.health.unwrap().0, 15);
+        assert!(!Receiver::default().sight_eligible());
+    }
+    #[test]
+    fn own_post_processing_and_status_effects_clear_independently() {
+        use azalea::protocol::packets::game::c_post_effects::ClientboundPostEffects;
+        let mut c = Receiver {
+            actor: Some(3),
+            ..Default::default()
+        };
+        let ids = vec!["minecraft:blur".parse().unwrap()];
+        ingest(
+            &mut c,
+            &P::PostEffects(ClientboundPostEffects { post_effects: ids }),
+        );
+        assert!(!c.sight_eligible());
+        c.own_vision_effect(MobEffect::Blindness, true, 2);
+        ingest(
+            &mut c,
+            &P::PostEffects(ClientboundPostEffects {
+                post_effects: vec![],
+            }),
+        );
+        assert!(!c.sight_eligible());
+        c.own_vision_effect(MobEffect::Blindness, false, 4);
+        assert!(c.sight_eligible());
+    }
+    #[test]
+    fn container_and_foreign_damage_never_become_personal_observation() {
+        let mut c = Receiver {
+            actor: Some(3),
+            ..Default::default()
+        };
+        let content = |id, len| {
+            P::ContainerSetContent(ClientboundContainerSetContent {
+                container_id: id,
+                state_id: 4,
+                items: vec![ItemStack::Empty; len],
+                carried_item: ItemStack::Empty,
+            })
+        };
+        ingest(&mut c, &content(0, 46));
+        assert_eq!(c.slots.as_ref().unwrap().len(), 46);
+        ingest(&mut c, &content(1, 46));
+        assert!(c.slots.is_none());
+        ingest(&mut c, &content(0, 2));
+        assert!(c.slots.is_none());
+        let hurt = |n| {
+            P::HurtAnimation(ClientboundHurtAnimation {
+                id: MinecraftEntityId(n),
+                yaw: 0.,
+            })
+        };
+        ingest(&mut c, &hurt(2));
+        assert!(c.events.is_empty());
+        ingest(&mut c, &hurt(3));
+        assert_eq!(c.events.len(), 1);
+    }
+}

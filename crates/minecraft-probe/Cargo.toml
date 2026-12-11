@@ -4,6 +4,7 @@ name = "emo-minecraft-probe"
 version = "0.1.0"
 publish = false
 edition = "2024"
+default-run = "emo-minecraft-probe"
 
 [dependencies]
 azalea = { git = "https://github.com/azalea-rs/azalea", rev = "d9735f79bb9837503eb4e72af2090d8c1ed2aee7", default-features = false }
@@ -11,3 +12,5 @@ eyre = "=0.6.14"
 tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "time", "process", "net", "io-util"] }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.11.3"
+libc = "=0.2.191"

@@ -1,4 +1,6 @@
+mod gateway;
 mod session;
+mod sight;
 mod status;
 
 use eyre::{Result, WrapErr, bail, ensure};
@@ -6,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::{env, fs, num::NonZeroU16, process::Stdio, time::Duration};
 use tokio::{process::Command, time::timeout};
 
-const HELP: &str = "emo-minecraft-probe status PORT\nemo-minecraft-probe run PORT ACCOUNT\nemo-minecraft-probe verify PORT ACCOUNT RUN_REPORT.json";
+const HELP: &str = "emo-minecraft-probe gateway PORT ACCOUNT\nemo-minecraft-probe status PORT\nemo-minecraft-probe run PORT ACCOUNT\nemo-minecraft-probe verify PORT ACCOUNT RUN_REPORT.json";
 const EPSILON: f64 = 1e-6;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -112,6 +114,13 @@ async fn main() -> Result<()> {
             status::read(port).await?;
             let result = session::run(port, account, args[0] == "_walk").await?;
             println!("{}", serde_json::to_string(&result)?);
+        }
+        ["gateway" | "_sight-switch" | "fixture-hold", port, account] => {
+            let port = parse_port(port)?;
+            let account = validate_account(account)?;
+            status::read(port).await?;
+            let result = gateway::run(port.get(), account, args[0]).await?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
         }
         ["run", port, account] => {
             let port = parse_port(port)?;

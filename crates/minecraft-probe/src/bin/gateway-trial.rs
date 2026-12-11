@@ -1,0 +1,300 @@
+//! Researcher-only harness for a fresh, local protocol-777 fixture.
+use eyre::{Result, WrapErr, bail, ensure, eyre};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    num::NonZeroU16,
+    os::unix::{fs::DirBuilderExt, process::CommandExt},
+    path::{Path, PathBuf},
+    process::{Child, ChildStdin, Command, ExitStatus, Stdio},
+    thread::sleep,
+    time::{Duration, Instant},
+};
+const CONFIG: &str = include_str!("../../fixture/pumpkin.toml");
+struct OwnedChild {
+    child: Child,
+    server: bool,
+}
+impl OwnedChild {
+    fn spawn(cmd: &mut Command, server: bool) -> Result<Self> {
+        // Linux kills this direct child if the trial owner itself is terminated.
+        // The parent-ID check closes the race before prctl takes effect.
+        let parent = std::process::id() as libc::pid_t;
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                if libc::getppid() != parent {
+                    return Err(std::io::Error::other("trial runner exited"));
+                }
+                Ok(())
+            });
+        }
+        Ok(Self {
+            child: cmd.spawn()?,
+            server,
+        })
+    }
+    fn poll(&mut self, seconds: u64) -> Result<ExitStatus> {
+        let end = Instant::now() + Duration::from_secs(seconds);
+        while Instant::now() < end {
+            if let Some(status) = self.child.try_wait()? {
+                return Ok(status);
+            }
+            sleep(Duration::from_millis(50));
+        }
+        bail!("child {} did not exit within {seconds}s", self.child.id())
+    }
+    fn finish(&mut self, seconds: u64) -> Result<()> {
+        let status = self.poll(seconds)?;
+        ensure!(
+            status.success(),
+            "child {} exited {status}",
+            self.child.id()
+        );
+        Ok(())
+    }
+    fn stop(&mut self) -> Result<()> {
+        if let Some(stdin) = &mut self.child.stdin {
+            writeln!(stdin, "stop")?;
+        }
+        self.finish(15)
+    }
+}
+impl Drop for OwnedChild {
+    fn drop(&mut self) {
+        if matches!(self.child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        if self.server && self.stop().is_ok() {
+            return;
+        }
+        let _ = self.child.kill();
+        let _ = self.poll(3);
+    }
+}
+fn wait_log(path: &Path, needle: &str, child: &mut OwnedChild) -> Result<()> {
+    let end = Instant::now() + Duration::from_secs(25);
+    while Instant::now() < end {
+        if fs::read_to_string(path).is_ok_and(|s| s.contains(needle)) {
+            return Ok(());
+        }
+        ensure!(
+            child.child.try_wait()?.is_none(),
+            "child exited while awaiting {needle} in {}",
+            path.display()
+        );
+        sleep(Duration::from_millis(75));
+    }
+    bail!("missing {needle} in {}", path.display())
+}
+struct Console {
+    audit: File,
+}
+impl Console {
+    fn send(&mut self, stdin: &mut ChildStdin, cmd: &str) -> Result<()> {
+        writeln!(self.audit, "{cmd}")?;
+        writeln!(stdin, "{cmd}")?;
+        stdin.flush()?;
+        Ok(())
+    }
+}
+fn digest(path: &Path) -> Result<String> {
+    let mut sha = Sha256::new();
+    let mut input = File::open(path)?;
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = input.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        sha.update(&buf[..n]);
+    }
+    let mut encoded = String::with_capacity(64);
+    for byte in sha.finalize() {
+        use std::fmt::Write;
+        write!(encoded, "{byte:02x}")?;
+    }
+    Ok(encoded)
+}
+struct Trial {
+    client: PathBuf,
+    port: NonZeroU16,
+    audit: PathBuf,
+    agent: PathBuf,
+}
+impl Trial {
+    fn session(&self, mode: &str, output: PathBuf, log: &str) -> Result<OwnedChild> {
+        OwnedChild::spawn(
+            Command::new(&self.client)
+                .args([mode, &self.port.to_string(), "ViewAgent"])
+                .current_dir(&self.agent)
+                .stdin(Stdio::null())
+                .stdout(File::create(output)?)
+                .stderr(File::create(self.audit.join(log))?),
+            false,
+        )
+    }
+}
+fn main() -> Result<()> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let [pumpkin, root, port] = args.as_slice() else {
+        bail!("usage: gateway-trial /absolute/path/to/pumpkin NEW_DIRECTORY PORT")
+    };
+    let pumpkin = fs::canonicalize(pumpkin)?;
+    let port: NonZeroU16 = port
+        .to_str()
+        .ok_or_else(|| eyre!("invalid port"))?
+        .parse()?;
+    let bin = std::env::current_exe()?
+        .parent()
+        .ok_or_else(|| eyre!("missing binary directory"))?
+        .to_owned();
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(root)
+        .wrap_err("fresh trial directory required")?;
+    let root = fs::canonicalize(root)?;
+    let work = root.join("server");
+    let audit = root.join("audit");
+    let agent = root.join("agent");
+    for path in [&work, &audit, &agent] {
+        fs::create_dir(path)?;
+    }
+    let t = Trial {
+        client: fs::canonicalize(bin.join("emo-minecraft-probe"))?,
+        port,
+        audit,
+        agent,
+    };
+    let checker = fs::canonicalize(bin.join("gateway-fixture-check"))?;
+    let mut hashes = File::create(t.audit.join("binaries.sha256"))?;
+    for path in [&pumpkin, &t.client, &checker] {
+        writeln!(hashes, "{}  {}", digest(path)?, path.display())?;
+    }
+    fs::write(
+        work.join("pumpkin.toml"),
+        CONFIG.replace("127.0.0.1:25579", &format!("127.0.0.1:{port}")),
+    )?;
+    let serverlog = t.audit.join("server.log");
+    let logfile = File::create(&serverlog)?;
+    let mut server = OwnedChild::spawn(
+        Command::new(pumpkin)
+            .current_dir(work)
+            .stdin(Stdio::piped())
+            .stdout(logfile.try_clone()?)
+            .stderr(logfile),
+        true,
+    )?;
+    let mut console = Console {
+        audit: File::create(t.audit.join("commands"))?,
+    };
+    wait_log(&serverlog, "Server is now running", &mut server)?;
+    console.send(
+        server.child.stdin.as_mut().unwrap(),
+        "execute in minecraft:overworld run forceload add 0 0",
+    )?;
+    let mut setup = t.session("fixture-hold", t.audit.join("setup.json"), "setup.log")?;
+    wait_log(&t.audit.join("setup.log"), "gateway spawned", &mut setup)?;
+    console.send(
+        server.child.stdin.as_mut().unwrap(),
+        "tp ViewAgent 8.5 205 5.5",
+    )?;
+    sleep(Duration::from_secs(4));
+    for cmd in [
+        "execute at ViewAgent run fill 1 199 1 15 199 15 stone",
+        "execute at ViewAgent run setblock 8 201 11 glowstone",
+        "execute at ViewAgent run setblock 11 201 13 sea_lantern",
+        "execute at ViewAgent run fill 9 200 9 12 203 9 stone",
+        "execute at ViewAgent run setblock 8 201 2 shroomlight",
+        "tp ViewAgent 8.5 200 5.5",
+        "give ViewAgent apple 3",
+    ] {
+        console.send(server.child.stdin.as_mut().unwrap(), cmd)?;
+    }
+    for oracle in [
+        "Gave 3 [Apple] to ViewAgent",
+        "Changed the block at 8, 201, 11",
+        "Changed the block at 11, 201, 13",
+        "Changed the block at 8, 201, 2",
+        "Successfully filled 16 block(s)",
+    ] {
+        wait_log(&serverlog, oracle, &mut server)?;
+    }
+    setup.finish(35)?;
+    let report = t.agent.join("report.json");
+    let open = t.agent.join("unblocked.json");
+    let mut observer = t.session("gateway", report.clone(), "connection.log")?;
+    wait_log(
+        &t.audit.join("connection.log"),
+        "gateway spawned",
+        &mut observer,
+    )?;
+    sleep(Duration::from_secs(1));
+    console.send(server.child.stdin.as_mut().unwrap(), "damage ViewAgent 2")?;
+    observer.finish(35)?;
+    console.send(
+        server.child.stdin.as_mut().unwrap(),
+        "execute in minecraft:overworld run fill 9 200 9 12 203 9 air",
+    )?;
+    t.session("gateway", open.clone(), "unblocked.log")?
+        .finish(45)?;
+    let switched = t.agent.join("vision.json");
+    let mut vision = t.session("_sight-switch", switched.clone(), "vision.log")?;
+    wait_log(
+        &t.audit.join("vision.log"),
+        "vision baseline sampled",
+        &mut vision,
+    )?;
+    console.send(
+        server.child.stdin.as_mut().unwrap(),
+        "effect give ViewAgent minecraft:blindness 60 0 true",
+    )?;
+    console.send(server.child.stdin.as_mut().unwrap(), "damage ViewAgent 1")?;
+    wait_log(
+        &serverlog,
+        "Applied effect Blindness to ViewAgent",
+        &mut server,
+    )?;
+    wait_log(
+        &t.audit.join("vision.log"),
+        "vision restriction sampled",
+        &mut vision,
+    )?;
+    console.send(
+        server.child.stdin.as_mut().unwrap(),
+        "effect clear ViewAgent minecraft:blindness",
+    )?;
+    vision.finish(20)?;
+    let check = t.audit.join("check.json");
+    OwnedChild::spawn(
+        Command::new(checker)
+            .arg(report)
+            .arg(open)
+            .arg(switched)
+            .stdin(Stdio::null())
+            .stdout(File::create(&check)?)
+            .stderr(File::create(t.audit.join("check.log"))?),
+        false,
+    )?
+    .finish(5)?;
+    server.stop()?;
+    print!("{}", fs::read_to_string(check)?);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn failed_trial_reaps_its_pending_child() {
+        let pending = OwnedChild::spawn(Command::new("sleep").arg("60"), false).unwrap();
+        let pid = pending.child.id();
+        let start = Instant::now();
+        drop(pending);
+        assert!(start.elapsed() < Duration::from_secs(4));
+        assert!(!Path::new(&format!("/proc/{pid}")).exists());
+    }
+}

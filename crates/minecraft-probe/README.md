@@ -60,3 +60,31 @@ cargo run --locked -- verify 25579 EmoWalk "$run_dir/run_report.json"
 ```
 
 この probe の観測対象は本人の位置である。WorldBridge の知覚フィルター、inventory、技能、死亡・再出現、操作台帳の UNKNOWN 照合、TRAINED_CORE の生活は後続試験に残る。
+
+## R-007 の局所観測試験
+
+`gateway PORT ACCOUNT` は、指定した loopback サーバーに通常の offline プレイヤーとして入り、前方の観測、300 ms の前進と停止後の観測、180 度回転後の観測を JSON で返す。身体は本人の位置、視点、向き、接地と受信済みの体力・食料・満腹度。スロットは本人用メニュー 0 の全 46 枠を絶対状態として受信した場合に限り `observed_complete=true` を返す。各スロットから item ID と個数を読む。アイテムの内部属性は収集しない。他のメニューや未対応のスロット更新、欠測が入ると次の完全同期まで `observed_complete=false` とする。同じゲーム接続で受けた本人宛てのダメージ・被弾アニメーション・拾得だけを最近 32 件まで返す。攻撃者の正体、被弾元の正解座標、他人の装備や所持品は出力対象外である。
+
+`local_gateway_sample` は限定した観測プロファイルで、`docs/05_contracts.schema.json` の完全な PerceptionFrame への変換は未実装。身体と受信状態を一つのクライアント ECS 読み取り中に採取する。`source_session` と `client_packet_seq` が接続単位の来歴であり、`own_inventory.revision` と `sight_source_packet_seq` は別々の受信位置を指す。再掲イベントの識別にもセッションと個別の受信順を使う。`latest_server_game_tick` は最後に受信した SetTime の値。全観測を一括したサーバー revision は未知。空気量、音声、遠隔エンティティや会話は未対応として null を返す。セル配列は今回の観測だけを表し、配列にないセルや対象の世界での状態は未知のままとする。
+
+視覚はデフォルト overworld の水平 100 度、垂直 70 度内を 2 度間隔でサンプリングする。各 ray は最長 32 ブロックで、視点の chunk の境界、未観測データ、格子境界の曖昧な交差、最初の非空セルで停止する。形が既知の発光立方体と、直前の空気セルで同一パケットの block light が 8 以上の登録済み立方体を識別する。スカイライトは明るさ判定に使用しない。`sample_hits` はその表面に届いた ray の本数。同じ LevelChunkWithLight の地形と光を組み合わせ、後続の地形または光更新後は新たな完全パケットまで対象 chunk の観測を保留する。クライアント内部の受信キャッシュから取り出すのは地形セクションと光で、ブロックエンティティ、収納データ、heightmap を gateway に保管しない。完全 chunk、レイの途中で棄却したセル、公共・私信の混在しうるチャット、サーバー監査ログは本人の出力に入らない。
+
+### 専用世界で再現する
+
+先の手順に従って固定 SHA の Pumpkin をビルドする。この crate のディレクトリで実行する。試験には未使用のポート、CPU、専用世界用ディスクが必要。実験者が Rust の gateway-trial ハーネスを起動し、新規ディレクトリにサーバー、監査、本人出力を別々に作る。
+
+```sh
+export CARGO_TARGET_DIR="$(mktemp -d)"
+cargo build --locked --bins
+cargo test --locked
+root=$(mktemp -d)
+"$CARGO_TARGET_DIR/debug/gateway-trial" /absolute/path/to/pumpkin \
+  "$root/trial" 25593
+cat "$root/trial/audit/check.json"
+```
+
+ハーネスは研究者側のコンソールで足場、前方の glowstone、壁の後ろの sea lantern、後方の shroomlight を設置し、本人へリンゴ 3 個を渡す。本人は再接続で絶対所持品を受信する。被弾イベントの入力には試験用の damage 命令を使う。観測中にコンソール FD を本人プロセスへ継承しない。壁を撤去して再接続した試行でも元の向きと回転後の両方を測る。専用の研究者用バイナリ `gateway-fixture-check` が正負の観測、本人所持品、移動、被弾を照合する。`audit/` に配置コマンド、実バイナリ SHA-256、サーバー側配置結果を記録し、`agent/` にプレイヤーの観測だけを保存する。
+
+この試行の認証境界は私有 loopback 内の offline セッションと、Login がこの接続に割り当てた player entity ID。Mojang 認証による本人確認や OS ユーザー間の隔離は試験範囲外。操作の試験は移動・停止・回転までで、採掘、設置、消費、死亡・再出現、操作受領証による復旧、Core への正規 PerceptionFrame 取り込みは後続の対象となる。
+
+本人の Blindness・Darkness・Nausea は受信後から解除通知まで視覚を保留し、発光ブロックも含めて `visible_cells=null` とする。効果が重なる場合はすべての解除を待つ。接続先が本人の画面に指定した PostEffects パイプラインも、空リストによる解除まで視覚を保留する。サーバーによる期限切れの解除も同じ受信経路で扱い、壁時計の経過だけで視覚を復帰させない。本人の所持品と体力はそれぞれの受信状態を保つ。体力・食料・満腹度の `body.vitals.source_packet_seq` はその値を更新した SetHealth、`vision_condition_packet_seq` は本人の視覚条件の受信順を示す。解除後に、その時点で整合している地形・光と現在の視点から再度 ray を追う。実サーバー試験の `agent/vision.json` に同一接続の付与前・効果中・解除後を記録する。

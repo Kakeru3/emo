@@ -102,3 +102,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 以前の参照個体の保存データを再計算する
 
 参照ループの保存対象には数値のJSON表現も含まれる。旧版の履歴と新しい確定形式の扱い、再計算と記録閲覧の違いは [reference-run の手順](crates/reference-run/README.md) を参照する。
+
+## Minecraftで本人の知覚範囲を確認する
+
+専用世界で遮蔽物の前後と向きを変え、視界、所持品、被弾の本人記録を研究者側の配置と照合できる。[Rust試験runnerと固定したサーバーの起動方法](crates/minecraft-probe/README.md#r-007-の局所観測試験)
