@@ -183,3 +183,7 @@ observed=$("$tool" observe "$RUN" "$issued") || exit 1
 ```
 
 `issued/` は実行前の入力、全再帰状態、世界、候補別の予報を保存する。`observed/observed.json` は実行後に読み取れた身体と操作の受領記録を保存する。`verified/report.json` に各予測時間の予報差と観測差、欠測を含む順位、共通の可観測範囲での基準との誤差を記録する。候補間の差の向きは食事から休息を引いた値。実験範囲・時間整合上の制約は[登録書](profiles/bounded-action-branches-v1.md)を参照する。結果の再確認には新規ディレクトリに同じ4段階を実行できる。
+
+### 通常プレイヤー向けの研究用予測プロセス
+
+`observed-hud-forecast CHECKPOINT TRAIN_ONLY_JSON` は T09r の登録済み11更新候補を読み、ready を1行出力する。その後、独立試行の研究者から1行だけ入力を受けて終了する。計画は `profiles/own-hud-transfer-v1.md` に固定。本人HUDのfood points×50をC040 permilleへ写し、C030の現在nutritionと条件付きEat以外の内容は欠測とする。現在値あり・欠測の各条件ごとにゼロのrecurrent/poolから1回進め、512個の入力bitsと30個ずつの生head・bounded readout bitsを保存する。想起証拠が0件のため、想起を除いた条件の入力・出力は現在値あり条件と一致する。現在値維持と凍結train-Eat回帰も同一原点で出す。通常プレイヤー試行・定刻の照合とcold検査の手順は `crates/minecraft-probe/README.md` に記載した。

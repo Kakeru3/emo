@@ -13,6 +13,7 @@ use resident::ResidentManifest;
 use serde_json::json;
 use std::{fs, path::Path};
 pub mod evaluation;
+pub mod observed_hud;
 const STUDY: &[u8] = include_bytes!("../profiles/bounded-resident-study.md");
 const PLAN: &str = "73e8e74fc1afafe729623a4694163ec2d5d74168b7010df86b48f19fc5beee79";
 const ORIGINAL: &str = "40db46f14fb84fb481ce4007dbd7875011042bdb9682fd42bbe2457916fccc3b";
@@ -32,10 +33,12 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 
 pub fn readout(raw: Tensor<2>, o: &Observation, d: &Device) -> Tensor<2> {
+    readout_with_current(raw, [o.nutrition, o.fatigue, o.project_progress], d)
+}
+fn readout_with_current(raw: Tensor<2>, now: [Option<u16>; 3], d: &Device) -> Tensor<2> {
     let mut passthrough = [0.; 30];
     let mut anchor = [0.; 30];
     let mut gain = [0.; 30];
-    let now = [o.nutrition, o.fatigue, o.project_progress];
     for (h, ticks) in emo_training_data::HORIZONS.iter().enumerate() {
         let weight = 1. - (-(*ticks as f64 * 0.1) / 60.).exp();
         for c in 0..6 {

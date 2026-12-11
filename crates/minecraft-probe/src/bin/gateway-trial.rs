@@ -152,6 +152,29 @@ mod respawn_trial;
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [m, pumpkin, root, port, exe, checkpoint, fit] = args.as_slice()
+        && m == "hud-transfer"
+    {
+        let model =
+            hud_trial::transfer::Model::new(Path::new(exe), Path::new(checkpoint), Path::new(fit))?;
+        return hud_trial::transfer::run(
+            &model,
+            Path::new(pumpkin),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+        );
+    }
+    if let [m, study, exe, checkpoint, fit] = args.as_slice()
+        && m == "hud-transfer-read"
+    {
+        let model =
+            hud_trial::transfer::Model::new(Path::new(exe), Path::new(checkpoint), Path::new(fit))?;
+        println!(
+            "{}",
+            hud_trial::transfer::inspect(&model, study.to_str().ok_or_else(|| eyre!("study"))?)?
+        );
+        return Ok(());
+    }
     if let [m, server, root, port] = args.as_slice()
         && m == "hud-meal"
     {

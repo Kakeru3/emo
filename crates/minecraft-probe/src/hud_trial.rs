@@ -1,6 +1,7 @@
 //! Operator owns the fresh private fixture and database. Only bounded own-player
 //! records enter this resident's stream. Server logs and settings stay here.
 use super::*;
+use emo_minecraft_probe::hud::arm::Arm;
 use emo_minecraft_probe::hud::{self, ACTOR, Hud, OP, PROFILE, hash};
 use persistence::{Commit, Delivery, Message, Scope, Source, Store, Writer};
 use serde_json::{Value, json};
@@ -34,10 +35,21 @@ fn intent(writer: Writer, h: &Hud) -> Result<Value> {
 fn state1(writer: Writer, pre: &Hud) -> Result<(Value, Option<Value>)> {
     let choice = hud::decision(pre, false)?;
     let selected = choice["choice"]["selected"] == "meal";
-    let op = selected.then(|| intent(writer, pre)).transpose()?;
+    let authorized = match Arm::scope(writer.scope.branch_id) {
+        Some(arm) => {
+            arm.permits_use()
+                && arm
+                    .origin_failure(pre, writer.scope.branch_id, writer.epoch)
+                    .is_none()
+        }
+        None => pre.transfer.is_none(),
+    };
+    let op = (selected && authorized)
+        .then(|| intent(writer, pre))
+        .transpose()?;
     Ok((
         json!({"version":"hud.resident.v1","scope":writer.scope.branch_id,"revision":1,"input":"hud.pre","hud":pre,"decision":choice,
-      "profile_sha256":hash(PROFILE.as_bytes()),"decision_id":"choice.1","eligibility":pre.eligibility(),"initial_use":if selected{"SELECTED"}else{"PRECONDITION_DENIED"},"intent":op,"credit":hud::credits(),"elapsed_ms":0}),
+      "profile_sha256":hash(PROFILE.as_bytes()),"decision_id":"choice.1","eligibility":pre.eligibility(),"initial_use":if op.is_some(){"SELECTED"}else{"PRECONDITION_DENIED"},"intent":op,"credit":hud::credits(),"elapsed_ms":0}),
         op,
     ))
 }
@@ -271,13 +283,26 @@ pub(super) fn inspect(branch: &str) -> Result<Value> {
     );
     Ok(json!({"scope":branch,"frames":frames,"original_operation":operation}))
 }
+#[path = "hud_transfer.rs"]
+pub(super) mod transfer;
 struct Fixture {
+    player_binary: PathBuf,
+    incarnation: Option<String>,
     root: PathBuf,
     port: NonZeroU16,
 }
 impl Fixture {
     fn player(&self, w: Writer, mode: &str, tag: &str) -> Result<OwnedChild> {
-        let mut cmd = Command::new(std::env::current_exe()?.with_file_name("emo-minecraft-probe"));
+        self.player_at(w, mode, tag, None)
+    }
+    fn player_at(
+        &self,
+        w: Writer,
+        mode: &str,
+        tag: &str,
+        origin: Option<u64>,
+    ) -> Result<OwnedChild> {
+        let mut cmd = Command::new(&self.player_binary);
         cmd.env_clear()
             .args([mode, &self.port.to_string(), ACTOR])
             .current_dir(self.root.join("player"))
@@ -286,7 +311,18 @@ impl Fixture {
             .stdin(Stdio::piped())
             .stdout(File::create(self.root.join(format!("{tag}.jsonl")))?)
             .stderr(File::create(self.root.join(format!("{tag}.log")))?);
-        if mode == "_hud-meal" {
+        if let Some(incarnation) = &self.incarnation {
+            cmd.env("EMO_HUD_WORLD", incarnation);
+        }
+        if let Some(origin) = origin {
+            cmd.env("EMO_HUD_ORIGIN", origin.to_string());
+        }
+        let meal_capability = if self.incarnation.is_some() {
+            Arm::scope(w.scope.branch_id).is_some_and(Arm::permits_use)
+        } else {
+            true
+        };
+        if mode == "_hud-meal" && meal_capability {
             respawn_admission::spawn(&mut cmd, ACTOR, w.scope.branch_id.into(), w.epoch, "id")
         } else {
             OwnedChild::spawn(&mut cmd, false)
@@ -312,9 +348,43 @@ impl Fixture {
         }
     }
     fn attempt(&self, db: &mut Store, w: Writer, tag: &str) -> Result<Option<Hud>> {
+        self.attempt_with(db, w, tag, |_| Ok(None))
+    }
+    fn attempt_with(
+        &self,
+        db: &mut Store,
+        w: Writer,
+        tag: &str,
+        before: impl FnOnce(&Hud) -> Result<Option<Value>>,
+    ) -> Result<Option<Hud>> {
         let mut child = self.player(w, "_hud-meal", tag)?;
         let pre = sample(&self.row(&mut child, tag, "pre")?)?;
-        let (selected, op) = state1(w, &pre)?;
+        let arm = Arm::scope(w.scope.branch_id);
+        if let Some(arm) = arm {
+            let expected_world = self
+                .incarnation
+                .as_deref()
+                .ok_or_else(|| eyre!("unbound prospective world"))?;
+            if let Some(reason) = transfer::origin_failure(w, arm, &pre, expected_world) {
+                save(
+                    db,
+                    w,
+                    "hud.pre",
+                    &json!(pre),
+                    &pre.session,
+                    pre.watermark.try_into()?,
+                )?;
+                let failed = transfer::rejected_origin(w, arm, &pre, expected_world, reason);
+                publish(db, w, &failed, &["hud.pre"], None)?;
+                bail!("registered origin rejected: {reason}");
+            }
+        }
+        let transfer = before(&pre)?;
+        let (mut selected, op) = state1(w, &pre)?;
+        if let Some(receipt) = &transfer {
+            selected["shadow_receipt_sha256"] = json!(hash(&b(receipt)?));
+            selected["selection_ms"] = json!(lifecycle_clock::millis()?);
+        }
         save(
             db,
             w,
@@ -323,8 +393,41 @@ impl Fixture {
             &pre.session,
             pre.watermark.try_into()?,
         )?;
-        publish(db, w, &selected, &["hud.pre"], op.as_ref())?;
+        if let Some(receipt) = transfer {
+            save(
+                db,
+                w,
+                "shadow.receipt",
+                &receipt,
+                &pre.session,
+                pre.watermark.try_into()?,
+            )?;
+            publish(
+                db,
+                w,
+                &selected,
+                &["hud.pre", "shadow.receipt"],
+                op.as_ref(),
+            )?;
+        } else {
+            publish(db, w, &selected, &["hud.pre"], op.as_ref())?;
+        }
         let Some(op) = op else {
+            if arm == Some(Arm::Full) {
+                let denied = self.row(&mut child, tag, "no_use")?;
+                ensure!(
+                    denied == transfer::no_use(w, &pre)?,
+                    "control packet count or identity differs"
+                );
+                save(
+                    db,
+                    w,
+                    "use.absent",
+                    &denied,
+                    &pre.session,
+                    pre.watermark.try_into()?,
+                )?;
+            }
             ensure!(
                 self.row(&mut child, tag, "precondition_denied")? == pre.eligibility(),
                 "denial disagreement"
@@ -335,6 +438,13 @@ impl Fixture {
         ensure!(
             self.row(&mut child, tag, "intent")? == op,
             "different local selection"
+        );
+        ensure!(
+            lifecycle_clock::millis()?
+                < op["expiry_ms"]
+                    .as_u64()
+                    .ok_or_else(|| eyre!("missing action expiry"))?,
+            "original selection has expired before claim"
         );
         let claim = db.claim(w, OP)?;
         ensure!(claim == b(&op)?, "different claim");
@@ -387,6 +497,8 @@ pub(super) fn run(pumpkin: &Path, root: &Path, port: NonZeroU16) -> Result<()> {
         ),
     )?;
     let fixture = Fixture {
+        player_binary: std::env::current_exe()?.with_file_name("emo-minecraft-probe"),
+        incarnation: None,
         root: root.clone(),
         port,
     };

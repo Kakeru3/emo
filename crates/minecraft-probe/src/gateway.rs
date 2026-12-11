@@ -27,6 +27,8 @@ use tokio::{
 #[derive(Default, Resource)]
 struct Receiver {
     hud_login: Option<u64>,
+    hud_login_ms: Option<u64>,
+    hud_carrier_ms: Option<u64>,
     hud_usage: VecDeque<(u64, String)>,
     food_changed: Option<u64>,
     hud_stacks: Option<Vec<emo_minecraft_probe::hud::Stack>>,
@@ -132,6 +134,7 @@ fn ingest(c: &mut Receiver, packet: &P) {
                 seq,
                 actor: Some(p.entity_id.0),
                 hud_login: Some(seq),
+                hud_login_ms: crate::lifecycle_clock::millis().ok(),
                 vision_condition_seq: Some(seq),
                 ..Default::default()
             };
@@ -199,6 +202,7 @@ fn ingest(c: &mut Receiver, packet: &P) {
             }
         }
         P::SetHealth(p) => {
+            c.hud_carrier_ms = crate::lifecycle_clock::millis().ok();
             if p.health.is_finite() && p.health >= 0. {
                 c.absolute_health = Some((seq, p.health, "set_health"));
             }
@@ -422,6 +426,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
             if mode == "fixture-hold" {
                 sleep(Duration::from_secs(16)).await;
                 return Ok(json!({"fixture_setup_session":true}));
+            }
+            if mode == "_hud-deadline" {
+                return hud_player::run(&bot, account, mode, &source_session).await;
             }
             sleep(Duration::from_secs(2)).await;
             bot.set_direction(0., 0.)?;

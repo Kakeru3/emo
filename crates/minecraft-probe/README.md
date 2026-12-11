@@ -112,3 +112,30 @@ trial=$(mktemp -d)
 r2 は新たな本人 SetHealth の栄養を使い、C-053 のマスク付き圧力と C-050 の共有選択器で、競合しない休息または観察を確定する。この次行動の記録範囲は選択まで。疲労は欠測、身体軸の栄養寄与は `0.6 × max(0, (0.8 − food/20)/0.8)²`。生存・観測整合性が欠ける場合は新しい決定の根拠を欠測として残す。食事操作の状態は UNKNOWN、同じ消費資源は予約済みとなり新規送出できない。消費との因果関係に基づく C-055/C-057 教師・適格軸・件数・新規信用は全て0。満腹対照では PRECONDITION_DENIED、outbox と use packet は0。r3 は再接続で新たに受けた絶対値と当時の次選択 ID を結ぶ。受信順は接続内でのみ比較する。
 
 選択器の固定条件は `fixture/hud-choice-v1.json`。初期重みは全軸0.125、meal/rest/observe の Q は固定した実験予測で、費用も固定。同じ r2 の履歴・手・時刻・候補を使い、入力栄養だけを6/10、6/8、10/20で差し替えた再計算と、実際の前後値を使う同条件の比較を記録する。研究者の初期配置、空腹付与、サーバーログと保存状態は選択入力に含めない。上り enqueue の位置は下りのローカル下限に限られる。使用操作の帰属、学習済み生活、実世界 LIVE の判定は今後の別検証に残る。T07g の保存履歴はそのまま保持する。
+
+## 30秒後の本人HUDを予測する独立観測試行（T09o）
+
+Linux の専用 loopback 世界と PostgreSQL を使う。固定した T09r 候補 checkpoint と train-only fit が必要。計測対象は、通常の main-hand use を1回送った状況で、30秒後に本人が新しい接続で見た栄養値。食事成功の帰属を表す教師は作らない。予測プロセスと通常プレイヤーは別で、本人の選択器には予測を渡さない。
+
+```sh
+# Project root. Provide a dedicated database DSN, unused port and fresh output path.
+cargo build --release --locked -p emo-training-model --bin observed-hud-forecast
+CARGO_TARGET_DIR="$PROBE_BUILD" cargo +nightly-2026-12-09 build --locked \
+  --manifest-path crates/minecraft-probe/Cargo.toml --bins
+export EMO_DATABASE_URL='host=/private/socket port=55433 dbname=private_hud_transfer'
+"$PROBE_BUILD/debug/gateway-trial" hud-transfer "$PUMPKIN" "$FRESH_OUTPUT" "$PORT" \
+  "$FORECAST_BIN" "$FROZEN_CHECKPOINT" "$TRAIN_ONLY_FIT"
+# The first command emits the study identifier after the graceful server stop.
+"$PROBE_BUILD/debug/gateway-trial" hud-transfer-read "$STUDY" \
+  "$FORECAST_BIN" "$FROZEN_CHECKPOINT" "$TRAIN_ONLY_FIT"
+```
+
+試行開始前に登録文とworker実行ファイルのSHAを保存する。研究者は満腹1・空腹2の順を固定し、測定中は同じサーバープロセス・同じ通常accountを保持する。返りの接続で通常ログインが与えた profile UUID と本人 entity UUID、専用世界起動 ID、host boot ID、writer 世代、セッション、同接続内の生存状態・投入・栄養の変化を照合する。対象はこの実験者管理の offline サーバー上の継続性に限られる。観測に使うのは通常プレイヤーのHUDで、セットアップのコンソール出力・サーバーの正解データをモデルや採点器へ渡さない。
+
+試行群は実行前に固定する。原点では本人の生存・scope・writer世代・接続後のHUD受信時刻を検証し、満腹群は20/20、空腹群は20未満かつ通常使用可能な主手のリンゴを要求する。満腹群のプレイヤーには使用の送出権限を渡さない。条件不成立時は実測した原点と理由を保存し、その試行は採点0対のまま残す。新規の満腹対照はクライアントの実測UseItem件数0を保存し、cold readでoutbox・ローカル送出・送出後標本の有無と照合する。初期版の対照は保存済みの満腹原点・選択・空のoutbox・ローカル送出記録の不在から検算できる。
+
+原点は最初の本人標本の Linux 単調時計。事前の512 f32入力・マスク、モデルの全30 head・readout bits、比較器の値を保持する。workerの予測原本・受領時刻・digestを、実際の選択と同じ初回commitに結び付ける。実際のuseの outbox・claim・packet は同じ元scope。新loginの観測区間は原点から `[30000,30100)` ms。本人がHUDを採取した時刻と最後の SetHealth を処理した時刻を別々に示す。現HUDを採取できた対と、nutrition carrier 自体もこの100ms区間だった対の二つを別集計とする。各方式の `n` とMAEは同じ対だけから計算し、空集合ではMAEをnullに保つ。意図的なendpoint非開示の対照は保存履歴のコピーにだけ適用する。29個の未観測headは欠測となる。
+
+`hud-transfer-read` は保存した本人入力・送出・原outboxを読んで、記録時と同一digestの別プロセスworkerで全bitsを検算する。CPU Build・実行ファイル・checkpoint・fitは初回分を保持する。C055、C057、歴史的な `same_pairs` の今回追加分はすべて0。空腹時の元操作はUNKNOWN、完了receiptはnullに保つ。この限定試行は身体の予測可能性の比較に使い、モデル採用・LIVE判定まで拡張しない。
+
+集計の `methods` は保存したreadoutのbinary32 bitsを復元しf64へ拡張して誤差を求める。現場commitが表示用小数で記録した誤差も `original_display_methods` で保持する。両方の対象となる対は同じ。

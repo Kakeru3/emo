@@ -1,4 +1,5 @@
 //! Fixed non-attributing HUD reference policy for one normal-player pilot.
+pub mod arm;
 use eyre::{Result, ensure, eyre};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,6 +27,8 @@ pub struct Stack {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Hud {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transfer: Option<Value>,
     pub session: String,
     pub actor: String,
     pub world: Option<String>,
@@ -219,6 +222,7 @@ mod tests {
         Hud {
             actor: ACTOR.into(),
             session: "owned.session".into(),
+            transfer: None,
             world: Some("minecraft:overworld".into()),
             entity: Some(1),
             login: Some(1),
