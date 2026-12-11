@@ -74,3 +74,11 @@ cargo run --locked -p reference-run -- recompute example main 3
 ```
 
 [参照ループの操作手順](crates/reference-run/README.md)に、操作IDの照合、故障注入、未解決操作の復旧条件を示す。この経路では合成世界の実行結果から信用台帳を更新する。
+
+## ブラウザで個体の履歴を読む
+
+```sh
+cargo run --locked -p observer --bin emo-observer -- --agent example --branch main --port 8741
+```
+
+保存先の `EMO_DATABASE_URL` を設定し、ブラウザで `http://127.0.0.1:8741` を開く。[観察画面の操作手順](crates/observer/README.md)から、現在と過去の状態、二つの版の比較、入力の原文、未確認・確認済みの操作と根拠を調べられる。
