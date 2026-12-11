@@ -1,4 +1,6 @@
 //! PostgreSQL boundary for synthetic, opaque Core frames. All rows are scoped to a life branch.
+mod enqueue;
+pub use enqueue::{EnqueueAuthority, EnqueueGuard};
 use postgres::{Client, NoTls, Row, Transaction};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -9,6 +11,8 @@ const MIGRATION: &str = include_str!("../migrations/0001_state_store.sql");
 pub enum Error {
     #[error(transparent)]
     Database(#[from] postgres::Error),
+    #[error(transparent)]
+    LocalProcess(#[from] std::io::Error),
     #[error("database migrations do not match this build")]
     MigrationMismatch,
     #[error("writer epoch is no longer current")]
@@ -27,6 +31,8 @@ pub enum Error {
     AlreadyClaimed,
     #[error("message was committed under an earlier writer epoch")]
     PriorEpoch,
+    #[error("enqueue requires a current, claimed, unconfirmed, byte-matched and unused operation")]
+    AdmissionDenied,
     #[error("receipt conflicts with the stored evidence")]
     ReceiptConflict,
 }
@@ -129,17 +135,27 @@ impl Store {
             "SELECT version, sql_digest FROM schema_versions ORDER BY version",
             &[],
         )?;
-        let hash = digest(MIGRATION.as_bytes());
-        match versions.as_slice() {
-            [] => {
-                tx.batch_execute(MIGRATION)?;
+        let migrations = [
+            MIGRATION,
+            include_str!("../migrations/0002_enqueue_admission.sql"),
+        ];
+        if versions.len() > migrations.len() {
+            return Err(Error::MigrationMismatch);
+        }
+        for (i, migration) in migrations.into_iter().enumerate() {
+            let version = i as i32 + 1;
+            let hash = digest(migration.as_bytes());
+            if let Some(row) = versions.get(i) {
+                if row.get::<_, i32>(0) != version || row.get::<_, &[u8]>(1) != hash {
+                    return Err(Error::MigrationMismatch);
+                }
+            } else {
+                tx.batch_execute(migration)?;
                 tx.execute(
-                    "INSERT INTO schema_versions VALUES (1, $1)",
-                    &[&hash.as_slice()],
+                    "INSERT INTO schema_versions VALUES ($1,$2)",
+                    &[&version, &hash.as_slice()],
                 )?;
             }
-            [row] if row.get::<_, i32>(0) == 1 && row.get::<_, &[u8]>(1) == hash => {}
-            _ => return Err(Error::MigrationMismatch),
         }
         tx.commit()?;
         Ok(())

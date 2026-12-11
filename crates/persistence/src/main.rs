@@ -50,6 +50,12 @@ enum Command {
     Init,
     /// Obtain a new writer epoch and fence every older writer for this agent/branch.
     Acquire(Identity),
+    /// Retire an abandoned local admission after verifying the old actuator exited. Delivery stays unchanged.
+    RecoverEnqueue {
+        #[command(flatten)]
+        identity: Identity,
+        message_id: String,
+    },
     /// Durably journal exact source bytes. Print the canonical sequence and duplicate flag.
     Ingest {
         #[command(flatten)]
@@ -125,6 +131,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     match args.command {
         Command::Init => store.init()?,
         Command::Acquire(identity) => println!("{}", store.acquire(identity.scope())?.epoch),
+        Command::RecoverEnqueue {
+            identity,
+            message_id,
+        } => store.recover_enqueue(identity.scope(), &message_id)?,
         Command::Ingest {
             token,
             record_id,

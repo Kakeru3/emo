@@ -1,7 +1,19 @@
 mod gateway;
+mod lifecycle_clock;
 mod session;
 mod sight;
 mod status;
+
+fn manual_client() -> azalea::ClientBuilder<azalea::NoState, ()> {
+    use azalea::app::PluginGroup;
+    azalea::ClientBuilder::new_without_plugins()
+        .add_plugins(azalea::DefaultPlugins)
+        .add_plugins(
+            azalea::bot::DefaultBotPlugins
+                .build()
+                .disable::<azalea::auto_respawn::AutoRespawnPlugin>(),
+        )
+}
 
 use eyre::{Result, WrapErr, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -117,7 +129,7 @@ async fn main() -> Result<()> {
         }
         [
             "gateway" | "_sight-switch" | "fixture-hold" | "_place" | "_drop" | "_drop-lost"
-            | "_receiver" | "_inventory",
+            | "_receiver" | "_inventory" | "_respawn-live",
             port,
             account,
         ] => {

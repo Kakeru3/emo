@@ -82,6 +82,10 @@ fn validate_current(
     index: u8,
     place: bool,
 ) -> Result<PlayerInput> {
+    ensure!(
+        ecs.resource::<Receiver>().body.normal(1),
+        "ordinary action fenced by body epoch"
+    );
     let actor = ecs.get_entity(entity)?;
     let world = actor
         .get::<WorldName>()
@@ -261,6 +265,32 @@ pub(super) async fn perform(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dead_or_replaced_body_refuses_both_ordinary_actions_under_the_ecs_guard() {
+        let mut world = World::new();
+        world.init_resource::<Receiver>();
+        let entity = world.spawn_empty().id();
+        world.resource_mut::<Receiver>().body.death(8);
+        for after_respawn in [false, true] {
+            if after_respawn {
+                world.resource_mut::<Receiver>().body.respawn(12);
+            }
+            for place in [false, true] {
+                let result = submit(
+                    &mut world,
+                    entity,
+                    Instant::now() + Duration::from_secs(1),
+                    |ecs| validate_current(ecs, entity, "RespawnPlayer", &Value::Null, 0, place),
+                );
+                assert!(
+                    result
+                        .unwrap_err()
+                        .to_string()
+                        .contains("fenced by body epoch")
+                );
+            }
+        }
+    }
     #[test]
     fn approval_expiring_during_final_validation_enqueues_neither_input() {
         use azalea::ecs::{message::Messages, observer::On};

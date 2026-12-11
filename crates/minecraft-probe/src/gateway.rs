@@ -26,6 +26,10 @@ use tokio::{
 };
 #[derive(Default, Resource)]
 struct Receiver {
+    body: respawn_player::Body,
+    absolute_pos: Option<(u64, [f64; 3])>,
+    absolute_inventory: Option<u64>,
+    absolute_health: Option<(u64, f32, &'static str)>,
     seq: u64,
     actor: Option<i32>,
     events: VecDeque<Value>,
@@ -72,7 +76,10 @@ impl Receiver {
 struct Capture;
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Receiver>().add_systems(Update, receive);
+        app.init_resource::<Receiver>()
+            .init_resource::<respawn_player::Outgoing>()
+            .add_observer(respawn_player::count_outgoing)
+            .add_systems(Update, receive);
     }
 }
 fn slot(index: usize, item: &ItemStack) -> Value {
@@ -82,7 +89,10 @@ fn receive(mut packets: MessageReader<ReceiveGamePacketEvent>, mut c: ResMut<Rec
     for (event, id) in packets.read_with_id() {
         if id.id as u64 != c.seq {
             // A gap invalidates earlier inventory and geometry.
+            let mut body = c.body.clone();
+            body.gap();
             *c = Receiver {
+                body,
                 seq: id.id as u64,
                 ..Default::default()
             };
@@ -95,7 +105,12 @@ fn ingest(c: &mut Receiver, packet: &P) {
     let seq = c.seq;
     match packet {
         P::Login(p) => {
+            let mut body = c.body.clone();
+            if c.actor.is_some() {
+                body.gap();
+            }
             *c = Receiver {
+                body,
                 seq,
                 actor: Some(p.entity_id.0),
                 vision_condition_seq: Some(seq),
@@ -103,8 +118,11 @@ fn ingest(c: &mut Receiver, packet: &P) {
             };
         }
         P::Respawn(_) => {
+            let mut body = c.body.clone();
+            body.respawn(seq);
             *c = Receiver {
                 seq,
+                body,
                 actor: c.actor,
                 vision_effects: c.vision_effects,
                 vision_condition_seq: c.vision_condition_seq,
@@ -124,7 +142,37 @@ fn ingest(c: &mut Receiver, packet: &P) {
             c.vision_condition_seq = Some(seq);
         }
         P::SetTime(p) => c.game_time = Some(p.game_time),
-        P::SetHealth(p) => c.health = Some((seq, p.health, p.food, p.saturation)),
+        P::PlayerCombatKill(p) if c.actor == Some(p.player_id.0) => c.body.death(seq),
+        P::PlayerPosition(p) if !p.relative.x && !p.relative.y && !p.relative.z => {
+            let v = p.change.pos;
+            if [v.x, v.y, v.z].iter().all(|n| n.is_finite()) {
+                c.absolute_pos = Some((seq, [v.x, v.y, v.z]));
+            }
+        }
+        P::SetEntityData(p) if c.actor == Some(p.id.0) => {
+            // Protocol 777 AbstractLivingEntity metadata index 9 is absolute health.
+            for item in &p.packed_items.0 {
+                if item.index == 9
+                    && let azalea::entity::EntityDataValue::Float(h) = item.value
+                    && h.is_finite()
+                    && h >= 0.
+                {
+                    c.absolute_health = Some((seq, h, "own_living_metadata_9"));
+                    if h == 0. {
+                        c.body.death(seq);
+                    }
+                }
+            }
+        }
+        P::SetHealth(p) => {
+            if p.health.is_finite() && p.health >= 0. {
+                c.absolute_health = Some((seq, p.health, "set_health"));
+            }
+            if p.health <= 0. {
+                c.body.death(seq);
+            }
+            c.health = Some((seq, p.health, p.food, p.saturation));
+        }
         P::UpdateMobEffect(p) if Some(p.entity_id.0) == c.actor => {
             c.own_vision_effect(p.mob_effect, true, seq)
         }
@@ -139,6 +187,7 @@ fn ingest(c: &mut Receiver, packet: &P) {
                     .map(|(i, s)| slot(i, s))
                     .collect()
             });
+            c.absolute_inventory = c.slots.is_some().then_some(seq);
             c.inventory_seq = Some(seq);
             c.menu_state = Some(p.state_id);
         }
@@ -280,10 +329,12 @@ fn frame_from_ecs(
 }
 #[path = "ordinary_actions.rs"]
 mod ordinary_actions;
+#[path = "respawn_player.rs"]
+mod respawn_player;
 pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     let (tx, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let client = ClientBuilder::new()
+    let client = crate::manual_client()
         .add_plugins(Capture)
         .set_handler(handle)
         .set_state(Handle(Some(tx)))
@@ -361,7 +412,18 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 json!({"mode":"REFERENCE_ONLY","source_session":source_session,"before":initial,"after":after,"turned":turned,"action":"forward_300ms_then_stop_and_turn"}),
             )
         };
-        let measurement = tokio::select! {res=action=>res,_=rx.recv()=>Err(eyre!("session interrupted during capture"))};
+        let measurement = if mode == "_respawn-live" {
+            let session = format!(
+                "azalea.{}.{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)?
+                    .as_nanos()
+            );
+            respawn_player::run(&bot, account, &session, &mut rx).await
+        } else {
+            tokio::select! {res=action=>res,_=rx.recv()=>Err(eyre!("session interrupted during capture"))}
+        };
         bot.walk(WalkDirection::None);
         bot.disconnect();
         let _ = timeout(Duration::from_secs(3), async {
@@ -375,7 +437,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
         bot.exit();
         measurement
     };
-    tokio::select! {r=timeout(Duration::from_secs(55),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
+    tokio::select! {r=timeout(Duration::from_secs(if mode=="_respawn-live"{120}else{55}),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
 }
 
 #[cfg(test)]

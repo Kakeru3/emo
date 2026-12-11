@@ -88,3 +88,5 @@ cat "$root/trial/audit/check.json"
 この試行の認証境界は私有 loopback 内の offline セッションと、Login がこの接続に割り当てた player entity ID。Mojang 認証による本人確認や OS ユーザー間の隔離は試験範囲外。操作の試験は移動・停止・回転までで、採掘、設置、消費、死亡・再出現、操作受領証による復旧、Core への正規 PerceptionFrame 取り込みは後続の対象となる。
 
 本人の Blindness・Darkness・Nausea は受信後から解除通知まで視覚を保留し、発光ブロックも含めて `visible_cells=null` とする。効果が重なる場合はすべての解除を待つ。接続先が本人の画面に指定した PostEffects パイプラインも、空リストによる解除まで視覚を保留する。サーバーによる期限切れの解除も同じ受信経路で扱い、壁時計の経過だけで視覚を復帰させない。本人の所持品と体力はそれぞれの受信状態を保つ。体力・食料・満腹度の `body.vitals.source_packet_seq` はその値を更新した SetHealth、`vision_condition_packet_seq` は本人の視覚条件の受信順を示す。解除後に、その時点で整合している地形・光と現在の視点から再度 ray を追う。実サーバー試験の `agent/vision.json` に同一接続の付与前・効果中・解除後を記録する。
+
+The private [explicit respawn trial](RESPAWN.md) keeps automatic respawn disabled and records body epochs, observed resynchronization and the durable normal-player request.

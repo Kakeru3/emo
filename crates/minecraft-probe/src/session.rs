@@ -51,7 +51,7 @@ async fn sample(bot: &Client, walk: bool) -> Result<Sample> {
 pub async fn run(port: NonZeroU16, account: &str, walk: bool) -> Result<Sample> {
     let (events, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port.get()));
-    let client = ClientBuilder::new()
+    let client = crate::manual_client()
         .set_handler(handle)
         .set_state(State {
             events: Some(events),

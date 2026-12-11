@@ -438,3 +438,127 @@ fn disconnect_during_commit_discards_its_unpublished_changes() {
         2
     );
 }
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL 17 database"]
+fn local_enqueue_excludes_takeover_but_preserves_same_branch_core_progress() {
+    use persistence::EnqueueAuthority;
+    use std::{sync::mpsc, time::Duration};
+    let agent = unique("local-enqueue");
+    let mut store = test_store();
+    let writer = store.acquire(scope(&agent)).unwrap();
+    let messages = [
+        Message {
+            id: "first",
+            payload: b"respawn",
+        },
+        Message {
+            id: "other",
+            payload: b"look",
+        },
+    ];
+    store
+        .commit(writer, commit("origin", 0, b"body", &[], &messages))
+        .unwrap();
+    let mut admission = EnqueueAuthority::connect(&url(), std::process::id()).unwrap();
+    assert!(admission.begin(writer, "first", b"respawn").is_err());
+    store.claim(writer, "first").unwrap();
+    store.claim(writer, "other").unwrap();
+    assert!(admission.begin(writer, "first", b"changed bytes").is_err());
+    let grant = admission.begin(writer, "first", b"respawn").unwrap();
+    let mut sql = Client::connect(&url(), NoTls).unwrap();
+    let pid:i32=sql.query_one("SELECT pid FROM pg_locks WHERE locktype='advisory' AND objsubid=2
+        AND classid=hashtext('emo.enqueue/' || $1)::oid AND objid=hashtext('control')::oid AND granted",
+        &[&agent]).unwrap().get(0);
+    thread::scope(|threads| {
+        let (tx, rx) = mpsc::channel();
+        let takeover = threads.spawn(move || {
+            let mut successor = connection();
+            tx.send(successor.acquire(writer.scope).map(|w| w.epoch))
+                .unwrap();
+        });
+        let end = std::time::Instant::now() + Duration::from_secs(1);
+        loop {
+            if sql.query_one("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid)))",&[&pid]).unwrap().get::<_,bool>(0) { break; }
+            assert!(
+                std::time::Instant::now() < end,
+                "expected a queued writer takeover"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            store
+                .commit(writer, commit("body.next", 1, b"independent", &[], &[]))
+                .unwrap(),
+            2
+        );
+        assert!(matches!(rx.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        grant.close().unwrap();
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(2)).unwrap().unwrap(),
+            writer.epoch + 1
+        );
+        takeover.join().unwrap();
+    });
+    assert!(admission.begin(writer, "other", b"look").is_err());
+    assert!(admission.begin(writer, "first", b"respawn").is_err());
+    assert_eq!(
+        store.outbox(writer.scope, Some("first")).unwrap()[0].delivery,
+        Delivery::Unknown
+    );
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL 17 database and Linux procfs"]
+fn database_session_loss_keeps_interlock_until_exact_actuator_exit() {
+    use persistence::EnqueueAuthority;
+    let mut child = std::process::Command::new("sleep")
+        .arg("5")
+        .spawn()
+        .unwrap();
+    let agent = unique("local-disconnect");
+    let mut store = test_store();
+    let writer = store.acquire(scope(&agent)).unwrap();
+    store
+        .commit(
+            writer,
+            commit(
+                "origin",
+                0,
+                b"v1",
+                &[],
+                &[Message {
+                    id: "one",
+                    payload: b"respawn",
+                }],
+            ),
+        )
+        .unwrap();
+    let mut admission = EnqueueAuthority::connect(&url(), child.id()).unwrap();
+    let bytes = store.claim(writer, "one").unwrap();
+    let guard = admission.begin(writer, "one", &bytes).unwrap();
+    let mut observer = Client::connect(&url(), NoTls).unwrap();
+    let killed:bool=observer.query_one("SELECT pg_terminate_backend(pid,1000) FROM pg_locks WHERE locktype='advisory' AND objsubid=2
+        AND classid=hashtext('emo.enqueue/' || $1)::oid AND objid=hashtext('control')::oid AND granted",&[&agent]).unwrap().get(0);
+    assert!(killed);
+    assert!(guard.close().is_err());
+    assert!(store.acquire(writer.scope).is_err());
+    assert!(store.recover_enqueue(writer.scope, "one").is_err());
+    assert_eq!(
+        store
+            .commit(writer, commit("body.next", 1, b"body", &[], &[]))
+            .unwrap(),
+        2
+    );
+    child.kill().unwrap();
+    child.wait().unwrap();
+    store.recover_enqueue(writer.scope, "one").unwrap();
+    store.recover_enqueue(writer.scope, "one").unwrap();
+    let new = store.acquire(writer.scope).unwrap();
+    assert_eq!(new.epoch, writer.epoch + 1);
+    assert!(store.claim(new, "one").is_err());
+    assert_eq!(
+        store.outbox(writer.scope, Some("one")).unwrap()[0].delivery,
+        Delivery::Unknown
+    );
+}

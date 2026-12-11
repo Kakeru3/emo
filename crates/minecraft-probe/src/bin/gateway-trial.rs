@@ -138,10 +138,49 @@ impl Trial {
         )
     }
 }
+#[path = "../respawn_admission.rs"]
+mod respawn_admission;
+#[path = "../respawn_trial.rs"]
+mod respawn_trial;
 #[path = "../world_actions_trial.rs"]
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [mode, pumpkin, store, contracts, root, port] = args.as_slice()
+        && mode == "respawn"
+    {
+        return respawn_trial::run(
+            Path::new(pumpkin),
+            Path::new(store),
+            Path::new(contracts),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+        );
+    }
+    if let [mode, store, scope] = args.as_slice()
+        && mode == "respawn-read"
+    {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&respawn_trial::read(
+                Path::new(store),
+                scope.to_str().ok_or_else(|| eyre!("scope"))?
+            )?)?
+        );
+        return Ok(());
+    }
+    if let [mode, store, scope, writer, id, session, deadline] = args.as_slice()
+        && mode == "_respawn-claim-crash"
+    {
+        return respawn_trial::claim_and_crash(
+            Path::new(store),
+            scope.to_str().unwrap(),
+            writer.to_str().unwrap(),
+            id.to_str().unwrap(),
+            session.to_str().unwrap(),
+            deadline.to_str().unwrap(),
+        );
+    }
     if let [mode, pumpkin, store, root, port] = args.as_slice()
         && mode == "actions"
     {
