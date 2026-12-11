@@ -1,0 +1,310 @@
+{
+  "design_id": "emotion-ai-2026-12-08-v2",
+  "status": "design_default_unvalidated",
+  "schema_version": 2,
+  "scheduler": {
+    "core_dt_ms": 100,
+    "goal_review_ms": 1000,
+    "verbal_report_view_interval_ms": 1000,
+    "important_event_interrupt": true
+  },
+  "latent": {
+    "group_dims": [
+      512,
+      1024,
+      512
+    ],
+    "tau_s": [
+      2,
+      60,
+      3600
+    ],
+    "update_interval_ms": [
+      100,
+      1000,
+      60000
+    ],
+    "input_dim": 512,
+    "frozen_during_life": true,
+    "calibration_s": 30
+  },
+  "appraisal": {
+    "active_target_capacity": 64,
+    "components": [
+      "relevance",
+      "anticipated_gain",
+      "anticipated_loss",
+      "controllability",
+      "uncertainty",
+      "progress_block",
+      "obligation_gap",
+      "self_discrepancy",
+      "approach_pull",
+      "avoidance_pull",
+      "expected_reciprocity",
+      "recent_prediction_error"
+    ],
+    "tau_s": [
+      2,
+      120,
+      7200
+    ],
+    "impulse_gain": [
+      0.2,
+      0.05,
+      0.01
+    ],
+    "event_batch_capacity": 32
+  },
+  "artificial_body": {
+    "initial": {
+      "fatigue": 0.1,
+      "load_trace": 0.0,
+      "arousal": 0.2,
+      "rest_quality": 0.0
+    },
+    "fatigue_work_denominator_s": 3600,
+    "fatigue_rest_denominator_s": 900,
+    "load_weights": [
+      1.0,
+      0.5,
+      0.2
+    ],
+    "activity_loads": {
+      "stationary": 0.0,
+      "walk": 0.25,
+      "sprint": 1.0,
+      "build": 0.6,
+      "mine": 0.8
+    },
+    "rest_qualities": {
+      "standing": 0.5,
+      "confirmed_rest": 1.0
+    },
+    "arousal_baseline": 0.2,
+    "arousal_pressure_weights": [
+      0.4,
+      0.25,
+      0.15
+    ],
+    "arousal_tau_s": 10,
+    "load_tau_s": 120
+  },
+  "values": {
+    "axes": [
+      "body_balance",
+      "safety",
+      "mastery",
+      "learning_progress",
+      "relationship",
+      "commitment",
+      "agency",
+      "project"
+    ],
+    "context_pressure_range": [
+      -0.5,
+      1.0
+    ],
+    "uncertainty_penalty": 0.1,
+    "interruption_penalty": 0.08,
+    "action_switch_margin": 0.05,
+    "nutrition_target_fraction": 0.8,
+    "body_deficit_weights": [
+      0.6,
+      0.4
+    ],
+    "prior_weights": [
+      0.125,
+      0.125,
+      0.125,
+      0.125,
+      0.125,
+      0.125,
+      0.125,
+      0.125
+    ],
+    "learned_weights_enabled": true,
+    "measurement_channels_are_exhaustive_emotions": false,
+    "weight_learning": {
+      "min_weight": 0.02,
+      "max_weight": 0.35,
+      "min_new_confirmed_outcomes": 20,
+      "min_update_interval_sim_ms": 600000,
+      "max_l1_change": 0.02,
+      "history_salience_ema_alpha": 0.05,
+      "history_gain": 2.0,
+      "trigger_mode": "count_and_logical_time",
+      "credit_policy": "branch_outcome_axis_once",
+      "outcome_counter_policy": "branch_outcome_once",
+      "target_projection": "bounded_simplex_euclidean"
+    },
+    "significance_learning_rate": 0.05,
+    "unobserved_axes_update": false,
+    "emergency_constraints_override_weights": true
+  },
+  "planning": {
+    "active_goal_capacity": 8,
+    "candidate_count_min": 4,
+    "candidate_count_max": 12,
+    "forecast_horizons_s": [
+      1,
+      5,
+      30
+    ]
+  },
+  "perception": {
+    "horizontal_fov_deg": 100,
+    "vertical_fov_deg": 70,
+    "visual_range_blocks": 32,
+    "pathfinding_uses_known_map_only": true
+  },
+  "runtime": {
+    "memory_search_budget_ms": 300,
+    "forecast_budget_ms": 1500,
+    "language_budget_ms": 8000,
+    "background_budget_ms": 60000,
+    "max_language_jobs": 1,
+    "max_forecast_jobs": 4,
+    "max_background_jobs": 1,
+    "max_catchup_cycles": 4,
+    "resync_if_lag_ms": 2000,
+    "action_lease_ms": 300,
+    "checkpoint_interval_s": 60,
+    "parquet_chunk_s": 60,
+    "max_compute_retries": 2
+  },
+  "memory": {
+    "retrieval_min": 6,
+    "retrieval_max": 12,
+    "full_slot_allocation": [
+      6,
+      2,
+      2,
+      2
+    ],
+    "recall_impulse_multiplier": 0.2,
+    "spontaneous_recall_min_interval_s": 30,
+    "observer_annotations_used_for_learning": false
+  },
+  "relationship": {
+    "beta_prior": [
+      2,
+      2
+    ],
+    "posterior_total_cap": 100,
+    "evidence_cap": 96
+  },
+  "learning": {
+    "online_head_lr": 0.0001,
+    "gradient_norm_max": 1.0,
+    "batch_size": 64,
+    "trigger_new_outcomes": 32,
+    "trigger_s": 60,
+    "new_old_ratio": [
+      1,
+      1
+    ],
+    "pretrain_initial_episodes": 1000,
+    "pretrain_episode_s": 120,
+    "pretrain_split": [
+      0.8,
+      0.1,
+      0.1
+    ],
+    "pretrain_long_stream_count": 40,
+    "pretrain_long_stream_s": 21600,
+    "tbptt_updates": [
+      200,
+      600,
+      360
+    ],
+    "slow_future_target_s": [
+      600,
+      3600
+    ],
+    "pretrain_loss_weights": [
+      1.0,
+      1.0,
+      0.5,
+      0.5,
+      0.5,
+      0.25
+    ]
+  },
+  "lifecycle": {
+    "automatic_terminal_age": false,
+    "pause_logical_time_during_technical_stop": true,
+    "preserve_identity_after_body_death": true,
+    "body_respawn_mode": "normal_client_request",
+    "auto_rollback_shared_world": false,
+    "experiments_require_distinct_branch": true
+  },
+  "logging": {
+    "full_core_numeric_each_commit": true,
+    "durable_before_commit": true,
+    "parquet_is_rebuildable_projection": true,
+    "automatic_log_deletion": false,
+    "llm_hidden_activations_required": false,
+    "pause_on_unrecoverable_logging_failure": true,
+    "full_workspace_and_consumer_usage_each_commit": true,
+    "full_value_learning_credit": true,
+    "full_minimal_self_model": true,
+    "candidate_valence_is_subjective_truth": false
+  },
+  "bindings": {
+    "minecraft_server": "Pumpkin candidate",
+    "bot_driver": "Azalea candidate",
+    "server_revision": null,
+    "minecraft_protocol": null,
+    "model_bundle_id": null,
+    "qualification_report": null
+  },
+  "performance_targets": {
+    "core_p99_ms": 80,
+    "core_deadline_ms": 100,
+    "core_deadline_miss_ratio_max": 0.001,
+    "hardware_profile": "UNQUALIFIED"
+  },
+  "workspace": {
+    "slot_capacity": 16,
+    "max_recurrent_passes_per_commit": 2,
+    "consumers": [
+      "perception",
+      "memory",
+      "prediction",
+      "action",
+      "self_model"
+    ],
+    "time_advance_per_commit": 1,
+    "event_impulse_applications_per_commit": 1,
+    "evidence_credit_applications_per_commit": 1,
+    "wait_for_external_workers": false,
+    "consumer_usage_trace_required": true,
+    "adds_latent_dimensions": false
+  },
+  "minimal_self_model": {
+    "qualification_status": "unbound",
+    "correspondence_basis": "body_action_observation",
+    "grounding_required": true,
+    "language_report_is_required": false,
+    "subjective_selfhood_verdict": "not_determined"
+  },
+  "verbal_report_view": {
+    "items_max": 8,
+    "memory_evidence_max": 2,
+    "full_internal_log_access": false,
+    "limits_define_conscious_capacity": false
+  },
+  "research": {
+    "primary_fixture": "F-HOME-02",
+    "hypotheses": [
+      "H-01",
+      "H-02",
+      "H-03",
+      "H-04"
+    ],
+    "subjective_experience_verdict": "not_determined",
+    "computational_sufficiency": "open_hypothesis",
+    "suffering_amplification_required": false
+  }
+}

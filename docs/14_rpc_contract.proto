@@ -1,0 +1,292 @@
+// 設計用 IDL。実装・コード生成・結合試験は未実施。
+// このパッケージでは IDL のコード生成・コンパイルは未実施。
+// Initial design: 2026-12-07. Revised: 2026-12-08, payload contract v2.
+//
+// Payload の唯一の正本は 05_contracts.schema.json と登録済みの内部 blob
+// JSON Schema。ここでは業務 record を protobuf message に再定義しない。
+// RPC ごとの許可 schema、意味検証、status 対応は 09 の通信契約に従う。
+//
+// 認証・権限は mTLS の検証済み service identity と server 側 role binding
+// から決める。Envelope 内の agent / run / source、または epoch の自己申告を
+// 身元・書込権限の証明として信用しない。既知の最新 epoch という数値だけでも
+// writer 権限は取得できない。権威ある writer / embodiment / goal 台帳と照合する。
+//
+// 全 unary RPC に明示的 deadline を設定する。stream は接続寿命に加えて
+// idle / message-size / backpressure の上限を設定する。deadline / cancellation
+// は既に生じた世界の副作用を取り消さない。world mutation の exactly-once を
+// gRPC の配送や retry 機能だけで保証しない。
+//
+// Digest 文字列の形式は "sha256:" + 小文字 hexadecimal 64 桁。
+// ID の pattern と数値の範囲は JSON 契約に揃える。uint64 で表現した値も
+// この境界では 0..9007199254740991 に制限する。optional scalar は presence
+// を確認するために用い、必要な値が省略された場合を 0 と解釈しない。
+//
+// Blob 本体の取得は許可された storage SDK / URL 等で別途定義する。
+// この IDL は汎用 Blob RPC、公開 URL、実装済み storage を仮定しない。
+//
+// Primary references (language / RPC capability, not implementation evidence):
+// https://protobuf.dev/programming-guides/proto3/
+// https://grpc.io/docs/what-is-grpc/core-concepts/
+// https://grpc.io/docs/guides/auth/
+// https://grpc.io/docs/guides/deadlines/
+
+syntax = "proto3";
+
+package emotionai.v1; // RPC転送枠は維持。Envelopeのpayload schemaはv2として別に版管理。
+
+// Schema registry で許可された JSON record 一つを、不変の raw bytes で運ぶ。
+// UTF-8 JSON object 以外、重複 member 名、schema 不一致を拒否する。
+// payload を parse / reserialize した後の値から hash を計算してはならない。
+message Envelope {
+  // JSON Schema の登録 ID。特定 record の場合は登録済み fragment も含める。
+  // 例: urn:emotion-ai:contracts:2026-12-08-v2#/$defs/WorkerTask
+  string schema_id = 1;
+
+  // 登録済み schema document の raw bytes digest。
+  // fragment がある場合も、その fragment を含む document の digest を使う。
+  // $ref の解決先は registry が固定した digest へ閉じ、network 任意取得は禁止。
+  string schema_digest = 2;
+
+  // payload_utf8_json の raw bytes 全体の digest。
+  string payload_sha256 = 3;
+
+  bytes payload_utf8_json = 4;
+}
+
+// 以下は control request / query の selector。業務 record の Identity 等を
+// 置き換える型ではなく、Envelope 内の正本 field と照合するための指定値。
+message AgentScope {
+  string agent_id = 1;
+  string branch_id = 2;
+}
+
+// Mutation / cancellation を要求する現在の制御主体の世代。
+// 3 field はすべて presence 必須。古い世代の新操作・lease 延長を拒否する。
+message EpochFence {
+  optional uint64 writer_epoch = 1;
+  optional uint64 embodiment_epoch = 2;
+  optional uint64 goal_epoch = 3;
+}
+
+message WorldBinding {
+  string world_id = 1;
+  optional uint64 world_epoch = 2;
+  string world_boot_id = 3;
+}
+
+// 再受領 cursor / dedup key は六つの field の完全な組。
+// source_seq 単独、game_tick 単独、record_id から作った擬似連番を使わない。
+message StreamCursor {
+  string world_id = 1;
+  optional uint64 world_epoch = 2;
+  string world_boot_id = 3;
+  string source_id = 4;
+  string source_boot_id = 5;
+  optional uint64 source_seq = 6;
+}
+
+enum IngestDisposition {
+  INGEST_DISPOSITION_UNSPECIFIED = 0;
+  INGEST_DURABLE_ACCEPTED = 1;
+  INGEST_DURABLE_DUPLICATE = 2;
+  INGEST_REJECTED = 3;
+}
+
+// これは Coordinator input journal への受領 ACK。
+// DURABLE は DB commit の完了を意味し、Core が適用済みであること、action が
+// 成功したこと、モデル更新へ採用されたことを意味しない。Core 適用の確認は
+// 別の確定 frame / snapshot の applied_event_sequence と journal で行う。
+message IngestAck {
+  string record_id = 1;
+  string payload_sha256 = 2;
+  IngestDisposition disposition = 3;
+
+  // DURABLE_* のとき presence 必須。Coordinator 内の単一 ingest_seq。
+  // DUPLICATE は新しい番号を発行せず、最初の durable 受領番号を返す。
+  // REJECTED のときは absent とし、未保存 record を ACK しない。
+  optional uint64 ingest_seq = 4;
+
+  // DURABLE_* のとき必須。元 record と一致する完全な source cursor。
+  StreamCursor source_cursor = 5;
+
+  // REJECTED のとき非空。DURABLE_* のとき空。
+  string error_code = 6;
+}
+
+service ObservationIngress {
+  // 許可された PerceptionFrame / DiscreteObservation / InventorySnapshot /
+  // ObservationGap / ActionReceipt を受け取る。kind ごとに sender role を検証。
+  // WorkerResult は Worker.Execute の応答を Coordinator が別途 journal に保存。
+  //
+  // ACK は record_id + payload_sha256 で対応させる。送信側は未 ACK record を
+  // 元の bytes / record_id / source cursor のまま再送できる。同一 dedup key で
+  // 異なる payload は整合性エラー。stream 内の配送順だけを世界の因果順としない。
+  rpc Ingest(stream Envelope) returns (stream IngestAck);
+}
+
+message TaskCancel {
+  // 同じ request_id の再送は同じ要求として扱う。
+  string request_id = 1;
+  AgentScope scope = 2;
+  string task_id = 3;
+  string attempt_id = 4;
+
+  // 現在の caller の fence。取消し対象 attempt の古い世代とは区別する。
+  EpochFence caller_fence = 5;
+
+  // Coordinator が durable に進めた新しい取消し世代。
+  // 対象 WorkerTask.cancellation_generation より大きい値が当該 attempt を
+  // 失効させる。同じ generation の再送は冪等、後退は拒否する。
+  optional uint64 cancellation_generation = 6;
+}
+
+enum CancelDisposition {
+  CANCEL_DISPOSITION_UNSPECIFIED = 0;
+  CANCEL_STOP_REQUESTED = 1;
+  CANCEL_ALREADY_TERMINAL = 2;
+  CANCEL_TOMBSTONE_REGISTERED = 3;
+}
+
+message CancelAck {
+  string request_id = 1;
+  string task_id = 2;
+  string attempt_id = 3;
+  optional uint64 cancellation_generation = 4;
+  CancelDisposition disposition = 5;
+
+  // Worker process の起動識別。ACK は当該 worker が取消しを認識したという意味。
+  // Core 採用可否を決める authoritative cancellation journal は Coordinator 側。
+  // 取消しは既に返った result を回収しない。Core は採用前に必ず再照合する。
+  string worker_boot_id = 6;
+}
+
+service Worker {
+  // Request: WorkerTask。Response: 対応する WorkerResult。
+  // task_id / attempt_id / based_on / epochs / cancellation_generation /
+  // read_set / model_artifact_id を元 task と照合する。output は task の
+  // expected_output_schema_id / expected_output_schema_digest で検証する。
+  // worker 自己申告の BlobRef.schema_id だけで出力を受理しない。
+  //
+  // budget_ms と RPC の残り deadline の短い方を使い、retry で予算を復活させない。
+  // Worker は Core state、active model、Minecraft world を直接変更しない。
+  rpc Execute(Envelope) returns (Envelope);
+
+  // 未到着 task への取消しも tombstone として当該 worker run 内で保持する。
+  // Worker の再起動後も Coordinator の durable cancellation 世代は失われず、
+  // 古い result は不採用となる。ACK は物理的計算停止の完了証明ではない。
+  rpc Cancel(TaskCancel) returns (CancelAck);
+}
+
+message LeaseRenewal {
+  string request_id = 1;
+  AgentScope scope = 2;
+  string action_id = 3;
+  string step_id = 4;
+  EpochFence caller_fence = 5;
+  WorldBinding world = 6;
+
+  // action / step / 各 epoch / world boot 内で単調増加する。
+  // 同じ sequence の再送は元の応答を返し、元の失効時刻を延長しない。
+  optional uint64 lease_sequence = 7;
+
+  // 新しい lease_sequence は前回より新しい durable Core commit を参照する。
+  // Coordinator は commit 完了後にのみ発行する。受領側は認証済み writer と
+  // 対応する確定状態を照合し、無権限な revision の自己申告を受け入れない。
+  optional uint64 committed_state_revision = 8;
+
+  // 正整数。初期候補 300 ms。server 側設定の上限を超える要求は拒否する。
+  uint32 requested_duration_ms = 9;
+}
+
+message LeaseAck {
+  string request_id = 1;
+  string action_id = 2;
+  string step_id = 3;
+  EpochFence acknowledged_fence = 4;
+  optional uint64 lease_sequence = 5;
+  optional uint64 committed_state_revision = 6;
+
+  // Gateway が元の更新を適用した時点からの期間であり、client の応答受領時点
+  // から新しく開始する期間ではない。別 host の単調時計値として比較しない。
+  uint32 granted_duration_ms = 7;
+  string gateway_boot_id = 8;
+}
+
+message ActionQuery {
+  string request_id = 1;
+  AgentScope scope = 2;
+  string action_id = 3;
+  string step_id = 4;
+
+  // 検索対象の履歴世代。current caller の fence ではない。
+  // 両 field の presence 必須。古い writer / embodiment の receipt を明示検索
+  // できるが、その履歴を読むことで操作・lease 権限が復活することはない。
+  optional uint64 recorded_writer_epoch = 5;
+  optional uint64 recorded_embodiment_epoch = 6;
+  WorldBinding recorded_world = 7;
+}
+
+message ResyncRequest {
+  string request_id = 1;
+  AgentScope scope = 2;
+  EpochFence caller_fence = 3;
+  WorldBinding expected_current_world = 4;
+
+  // 最後に durable 受領した各 source stream の cursor。再起動前の boot も
+  // 明示できる。空配列は、この caller に再開用 cursor がないことを表す。
+  repeated StreamCursor after_cursors = 5;
+}
+
+service Gateway {
+  // Request: ActionIntent。Response: 対応する ActionReceipt。
+  // 初回応答は accepted / running でもよく、達成を意味しない。
+  // state.writer_epoch / embodiment_epoch / goal_epoch / clock の世界世代を
+  // 現在の権威ある台帳と照合する。古い writer の新操作を必ず拒否する。
+  // 同一 action / step の再配送は既知 receipt を返し、新たな副作用を作らない。
+  // RPC timeout / disconnect 後は成功・失敗を推定せず GetActionStatus で照合。
+  // command.type=respawn は Coordinator の lifecycle 処理が発行する通常の
+  // 再出現要求。死亡 event と dead_embodiment_epoch を照合し、生存中は拒否。
+  // 再出現の結果観測・新しい身体世代の確定前に通常の身体操作を再開しない。
+  rpc SubmitAction(Envelope) returns (Envelope);
+
+  // 未失効の accepted / running action だけを更新する。期限切れの操作、
+  // terminal / unknown action、古い world / epoch の操作を再開する API ではない。
+  // 復旧後の新たな操作は再照合と新しい durable ActionIntent を必要とする。
+  rpc RenewLease(LeaseRenewal) returns (LeaseAck);
+
+  // Read-only。Response: 履歴世代を保持した ActionReceipt。
+  // 台帳がない場合は NOT_FOUND とし、都合のよい succeeded / not_executed を
+  // 捏造しない。UNKNOWN は副作用の結果不明を表し、単なる検索不存在とは区別する。
+  rpc GetActionStatus(ActionQuery) returns (Envelope);
+
+  // Read-only の再同期。返す record は PerceptionFrame、InventorySnapshot、
+  // ObservationGap、再送可能な DiscreteObservation、および対応 ActionReceipt。
+  // 現在の身体・絶対所持品の baseline を必ず含め、回復できない stream の欠落は
+  // ObservationGap として明示する。古い体験を新しい実体験に作り替えない。
+  //
+  // 各 Envelope の clock / source をそのまま検証し、Coordinator が受領を永続化。
+  // stream 終了は再同期応答の完了であり、world 全体の coherent checkpoint や
+  // Core への適用完了ではない。共有 world を停止・巻戻しする副作用はない。
+  rpc Resync(ResyncRequest) returns (stream Envelope);
+}
+
+message SnapshotQuery {
+  string request_id = 1;
+  AgentScope scope = 2;
+
+  // 一つだけ必須。latest_committed を選ぶ場合は true のみ許可。
+  // checkpoint_id はその manifest が指す CoreSnapshot を解決する。
+  oneof selector {
+    string checkpoint_id = 3;
+    uint64 state_revision = 4;
+    bool latest_committed = 5;
+  }
+}
+
+service Observer {
+  // Read-only。Response: durable に確定した CoreSnapshot。
+  // Observer 用 role のみ許可し、本人用 worker / Gateway の通常入力へ流さない。
+  // 未確定 state を最新 snapshot として公開しない。参照 blob は許可された
+  // storage 経由で取得する。この RPC は学習・記憶・状態を書き換えない。
+  rpc GetSnapshot(SnapshotQuery) returns (Envelope);
+}

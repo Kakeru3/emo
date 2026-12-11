@@ -1,0 +1,10 @@
+[package]
+name = "emo-burn-probe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
+
+[profile.dev]
+debug = 0

@@ -1,0 +1,4140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emotion-ai:contracts:2026-12-08-v2",
+  "title": "感情AI v2 境界契約 — 因果帰属を伴う観測信用",
+  "description": "設計時の意味契約。JSONの構造検証と実行時の因果・権限検証は別。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PerceptionFrame"
+    },
+    {
+      "$ref": "#/$defs/DiscreteObservation"
+    },
+    {
+      "$ref": "#/$defs/InventorySnapshot"
+    },
+    {
+      "$ref": "#/$defs/ObservationGap"
+    },
+    {
+      "$ref": "#/$defs/WorkerTask"
+    },
+    {
+      "$ref": "#/$defs/WorkerResult"
+    },
+    {
+      "$ref": "#/$defs/ActionIntent"
+    },
+    {
+      "$ref": "#/$defs/ActionReceipt"
+    },
+    {
+      "$ref": "#/$defs/OutcomeRecord"
+    },
+    {
+      "$ref": "#/$defs/RuntimeState"
+    },
+    {
+      "$ref": "#/$defs/CoreSnapshot"
+    },
+    {
+      "$ref": "#/$defs/CheckpointManifest"
+    },
+    {
+      "$ref": "#/$defs/Annotation"
+    },
+    {
+      "$ref": "#/$defs/ModelManifest"
+    }
+  ],
+  "$defs": {
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "branch_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "agent_id",
+        "branch_id",
+        "run_id"
+      ],
+      "additionalProperties": false
+    },
+    "Clock": {
+      "type": "object",
+      "properties": {
+        "world_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "world_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "world_boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "game_tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "world_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "core_step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+        }
+      },
+      "required": [
+        "world_id",
+        "world_epoch",
+        "world_boot_id",
+        "game_tick",
+        "world_sim_time_ms",
+        "core_step",
+        "sim_time_ms",
+        "received_at"
+      ],
+      "additionalProperties": false
+    },
+    "SourceStream": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "source_boot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "source_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "source_id",
+        "source_boot_id",
+        "source_seq"
+      ],
+      "additionalProperties": false
+    },
+    "StateRef": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "branch_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "state_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "writer_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_bundle_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "config_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "agent_id",
+        "branch_id",
+        "state_revision",
+        "writer_epoch",
+        "model_bundle_id",
+        "config_digest"
+      ],
+      "additionalProperties": false
+    },
+    "Position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "dimension": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "dimension"
+      ],
+      "additionalProperties": false
+    },
+    "PerceivedLocation": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location_quality": {
+          "enum": [
+            "observed",
+            "estimated",
+            "unknown"
+          ]
+        },
+        "position_error_radius_blocks": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "position",
+        "location_quality",
+        "position_error_radius_blocks"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "location_quality": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "type": "null"
+              },
+              "position_error_radius_blocks": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "location_quality": {
+                "enum": [
+                  "observed",
+                  "estimated"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/Position"
+              },
+              "position_error_radius_blocks": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "BlobRef": {
+      "type": "object",
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "byte_length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "schema_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "schema_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "digest",
+        "byte_length",
+        "media_type",
+        "schema_id",
+        "schema_digest"
+      ],
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "observed",
+            "asserted",
+            "inferred",
+            "simulated",
+            "recalled",
+            "reflected",
+            "operator_intervention"
+          ]
+        },
+        "source_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "kind",
+        "source_event_ids",
+        "confidence",
+        "created_sim_time_ms"
+      ],
+      "additionalProperties": false
+    },
+    "ReadDependency": {
+      "type": "object",
+      "properties": {
+        "resource_type": {
+          "enum": [
+            "world_entity",
+            "known_map",
+            "inventory",
+            "body",
+            "goal",
+            "memory",
+            "model"
+          ]
+        },
+        "resource_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "resource_type",
+        "resource_id",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "ObservedBody": {
+      "type": "object",
+      "properties": {
+        "health_fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nutrition_fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "satiety_fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "air_fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alive": {
+          "type": "boolean"
+        },
+        "grounded": {
+          "type": "boolean"
+        },
+        "hurt_recently": {
+          "type": "boolean"
+        },
+        "position": {
+          "$ref": "#/$defs/Position"
+        },
+        "normalization_profile_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "health_fraction",
+        "nutrition_fraction",
+        "satiety_fraction",
+        "air_fraction",
+        "alive",
+        "grounded",
+        "hurt_recently",
+        "position",
+        "normalization_profile_id"
+      ],
+      "additionalProperties": false
+    },
+    "ArtificialBody": {
+      "type": "object",
+      "properties": {
+        "fatigue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "load_trace": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "arousal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rest_quality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "fatigue",
+        "load_trace",
+        "arousal",
+        "rest_quality"
+      ],
+      "additionalProperties": false
+    },
+    "InventorySlot": {
+      "type": "object",
+      "properties": {
+        "slot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "item_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "component_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "slot_id",
+        "item_ref",
+        "quantity",
+        "component_digest"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "item_ref": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "quantity": {
+                "const": 0
+              },
+              "component_digest": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "item_ref": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          }
+        }
+      ]
+    },
+    "InventoryState": {
+      "type": "object",
+      "properties": {
+        "inventory_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "owner_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "visibility": {
+          "enum": [
+            "own_body",
+            "open_container"
+          ]
+        },
+        "observed_complete": {
+          "type": "boolean"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InventorySlot"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "slot_layout_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "inventory_id",
+        "owner_ref",
+        "revision",
+        "visibility",
+        "observed_complete",
+        "slots",
+        "slot_layout_id"
+      ],
+      "additionalProperties": false
+    },
+    "EntityObservation": {
+      "type": "object",
+      "properties": {
+        "entity_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "perceived_kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location_quality": {
+          "enum": [
+            "observed",
+            "estimated",
+            "unknown"
+          ]
+        },
+        "position_error_radius_blocks": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modality": {
+          "enum": [
+            "sight",
+            "sound",
+            "touch"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "known_attributes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "entity_ref",
+        "perceived_kind",
+        "position",
+        "location_quality",
+        "position_error_radius_blocks",
+        "modality",
+        "confidence",
+        "known_attributes"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "modality": {
+                "const": "sight"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/Position"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "location_quality": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "type": "null"
+              },
+              "position_error_radius_blocks": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "location_quality": {
+                "const": "estimated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/Position"
+              },
+              "position_error_radius_blocks": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "location_quality": {
+                "const": "observed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "position": {
+                "$ref": "#/$defs/Position"
+              },
+              "position_error_radius_blocks": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "VisibleCell": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/Position"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "source_event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "position",
+        "material",
+        "source_event_id"
+      ],
+      "additionalProperties": false
+    },
+    "SpeechClaim": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "speaker_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "utterance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "verification_status": {
+          "const": "unverified"
+        },
+        "heard_event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "claim_id",
+        "speaker_ref",
+        "utterance",
+        "verification_status",
+        "heard_event_id"
+      ],
+      "additionalProperties": false
+    },
+    "ValueVector": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "safety": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "mastery": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "learning_progress": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "relationship": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "commitment": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "agency": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "project": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "PerceptionFrame": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "perception_frame"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "sensor_sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "body": {
+          "$ref": "#/$defs/ObservedBody"
+        },
+        "own_inventory": {
+          "$ref": "#/$defs/InventoryState"
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EntityObservation"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "visible_cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VisibleCell"
+          },
+          "minItems": 0,
+          "maxItems": 4096
+        },
+        "audible_event_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "perception_policy_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "clock",
+        "sensor_sequence",
+        "body",
+        "own_inventory",
+        "entities",
+        "visible_cells",
+        "audible_event_refs",
+        "perception_policy_digest"
+      ],
+      "additionalProperties": false
+    },
+    "DiscreteObservation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "discrete_observation"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "public_chat"
+                },
+                "claim": {
+                  "$ref": "#/$defs/SpeechClaim"
+                }
+              },
+              "required": [
+                "type",
+                "claim"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "local_speech"
+                },
+                "claim": {
+                  "$ref": "#/$defs/SpeechClaim"
+                },
+                "perceived_location": {
+                  "$ref": "#/$defs/PerceivedLocation"
+                }
+              },
+              "required": [
+                "type",
+                "claim",
+                "perceived_location"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "damage"
+                },
+                "subject_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                },
+                "health_change_fraction": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 0
+                },
+                "observed_cause": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "subject_ref",
+                "health_change_fraction",
+                "observed_cause"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "inventory_delta"
+                },
+                "owner_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                },
+                "item_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                },
+                "quantity_delta": {
+                  "type": "integer",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "observed_action_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "owner_ref",
+                "item_ref",
+                "quantity_delta",
+                "observed_action_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "block_change"
+                },
+                "position": {
+                  "$ref": "#/$defs/Position"
+                },
+                "before": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "after": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                }
+              },
+              "required": [
+                "type",
+                "position",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "body_death"
+                },
+                "subject_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                },
+                "observed_cause": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "subject_ref",
+                "observed_cause"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "body_respawn"
+                },
+                "body": {
+                  "$ref": "#/$defs/ObservedBody"
+                }
+              },
+              "required": [
+                "type",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "sound"
+                },
+                "sound_kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "perceived_location": {
+                  "$ref": "#/$defs/PerceivedLocation"
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "type",
+                "sound_kind",
+                "perceived_location",
+                "confidence"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "perception_policy_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "observation_evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "clock",
+        "payload",
+        "perception_policy_digest",
+        "observation_evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "InventorySnapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "inventory_snapshot"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "inventory": {
+          "$ref": "#/$defs/InventoryState"
+        },
+        "perception_policy_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "clock",
+        "inventory",
+        "perception_policy_digest"
+      ],
+      "additionalProperties": false
+    },
+    "ObservationGap": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "observation_gap"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "last_observed_game_tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_observed_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "enum": [
+            "planned_pause",
+            "connection_loss",
+            "core_crash",
+            "world_unavailable"
+          ]
+        },
+        "last_observed_clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "last_confirmed_source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "first_available_source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "unobserved_events_imported_as_experience": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "clock",
+        "last_observed_game_tick",
+        "last_observed_sim_time_ms",
+        "reason",
+        "last_observed_clock",
+        "last_confirmed_source",
+        "first_available_source",
+        "unobserved_events_imported_as_experience"
+      ],
+      "additionalProperties": false
+    },
+    "WorkerTask": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "worker_task"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "state": {
+          "$ref": "#/$defs/StateRef"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "attempt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goal_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellation_generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expected_output_schema_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "expected_output_schema_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "task_type": {
+          "enum": [
+            "memory_search",
+            "forecast",
+            "propose_plan",
+            "verbalize",
+            "reflect",
+            "learn_head"
+          ]
+        },
+        "input_scope": {
+          "enum": [
+            "numerical_core_slice",
+            "selected_beliefs",
+            "verbal_report_view",
+            "learning_evidence"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlobRef"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "valid_until_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "max_candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "rng_seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "state",
+        "clock",
+        "task_id",
+        "attempt_id",
+        "embodiment_epoch",
+        "goal_epoch",
+        "cancellation_generation",
+        "expected_output_schema_id",
+        "expected_output_schema_digest",
+        "task_type",
+        "input_scope",
+        "inputs",
+        "read_set",
+        "budget_ms",
+        "valid_until_sim_time_ms",
+        "model_artifact_id",
+        "max_candidates",
+        "rng_seed"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "task_type": {
+                "enum": [
+                  "verbalize",
+                  "reflect"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input_scope": {
+                "const": "verbal_report_view"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "task_type": {
+                "const": "learn_head"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input_scope": {
+                "const": "learning_evidence"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "task_type": {
+                "const": "propose_plan"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input_scope": {
+                "const": "selected_beliefs"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "WorkerResult": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "worker_result"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "attempt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "based_on": {
+          "$ref": "#/$defs/StateRef"
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goal_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellation_generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "cancelled",
+            "failed"
+          ]
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "model_artifact_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "error_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "embodiment_epoch",
+        "goal_epoch",
+        "cancellation_generation",
+        "read_set",
+        "status",
+        "outputs",
+        "provenance",
+        "model_artifact_id",
+        "elapsed_ms",
+        "error_code"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "proposed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outputs": {
+                "minItems": 1
+              },
+              "error_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outputs": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ActionCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "move_to"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "known_map_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "position",
+            "known_map_revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "look_at"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "type",
+            "position"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "interact"
+            },
+            "target_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "interaction": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            }
+          },
+          "required": [
+            "type",
+            "target_ref",
+            "interaction"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "place_block"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            },
+            "item_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            }
+          },
+          "required": [
+            "type",
+            "position",
+            "item_ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "break_block"
+            },
+            "position": {
+              "$ref": "#/$defs/Position"
+            }
+          },
+          "required": [
+            "type",
+            "position"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "consume"
+            },
+            "item_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            }
+          },
+          "required": [
+            "type",
+            "item_ref",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "transfer_item"
+            },
+            "item_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "recipient_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            }
+          },
+          "required": [
+            "type",
+            "item_ref",
+            "quantity",
+            "recipient_ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "take_item"
+            },
+            "container_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "item_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            }
+          },
+          "required": [
+            "type",
+            "container_ref",
+            "item_ref",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "craft"
+            },
+            "recipe_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "station_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "recipe_ref",
+            "quantity",
+            "station_ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "say"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "communication_intent_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "grounded_claim_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "type",
+            "text",
+            "communication_intent_id",
+            "grounded_claim_ids"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "wait"
+            },
+            "duration_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            }
+          },
+          "required": [
+            "type",
+            "duration_ms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "rest"
+            },
+            "duration_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            }
+          },
+          "required": [
+            "type",
+            "duration_ms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "respawn"
+            },
+            "death_event_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "dead_embodiment_epoch": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "death_event_id",
+            "dead_embodiment_epoch"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "cancel"
+            },
+            "target_action_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            }
+          },
+          "required": [
+            "type",
+            "target_action_id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ActionIntent": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "action_intent"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "state": {
+          "$ref": "#/$defs/StateRef"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "parent_intent_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "step_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goal_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lease_duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "not_before_game_tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "command": {
+          "$ref": "#/$defs/ActionCommand"
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "expires_game_tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "command_ttl_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "goal_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retry_policy": {
+          "const": "reconcile_before_retry"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "action_id",
+        "state",
+        "clock",
+        "parent_intent_id",
+        "step_id",
+        "embodiment_epoch",
+        "goal_epoch",
+        "lease_duration_ms",
+        "not_before_game_tick",
+        "command",
+        "preconditions",
+        "expires_game_tick",
+        "command_ttl_ms",
+        "goal_ref",
+        "retry_policy"
+      ],
+      "additionalProperties": false
+    },
+    "ActionReceipt": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "action_receipt"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "step_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "writer_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "not_executed",
+            "unknown"
+          ]
+        },
+        "execution_ledger_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "failure_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resources_reconciled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "action_id",
+        "step_id",
+        "clock",
+        "writer_epoch",
+        "embodiment_epoch",
+        "status",
+        "execution_ledger_ref",
+        "evidence_event_ids",
+        "failure_reason",
+        "resources_reconciled"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "succeeded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_event_ids": {
+                "minItems": 1
+              },
+              "resources_reconciled": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "resources_reconciled": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OutcomeRecord": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "outcome_record"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "outcome_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "action_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "goal_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "measurement_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "unknown",
+            "censored"
+          ]
+        },
+        "value_outcome": {
+          "$ref": "#/$defs/ValueVector"
+        },
+        "observed_axis_mask": {
+          "type": "object",
+          "properties": {
+            "body_balance": {
+              "type": "boolean"
+            },
+            "safety": {
+              "type": "boolean"
+            },
+            "mastery": {
+              "type": "boolean"
+            },
+            "learning_progress": {
+              "type": "boolean"
+            },
+            "relationship": {
+              "type": "boolean"
+            },
+            "commitment": {
+              "type": "boolean"
+            },
+            "agency": {
+              "type": "boolean"
+            },
+            "project": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "milestone_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_evidence_credit": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "learning_credit": {
+          "$ref": "#/$defs/OutcomeLearningCredit"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "outcome_id",
+        "clock",
+        "action_ids",
+        "goal_ids",
+        "measurement_evidence",
+        "event_ids",
+        "status",
+        "value_outcome",
+        "observed_axis_mask",
+        "milestone_id",
+        "new_evidence_credit",
+        "provenance",
+        "learning_credit"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "confirmed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "event_ids": {
+                "minItems": 1
+              },
+              "measurement_evidence": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "provenance": {
+                "properties": {
+                  "kind": {
+                    "const": "observed"
+                  },
+                  "source_event_ids": {
+                    "minItems": 1
+                  }
+                }
+              },
+              "observed_axis_mask": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "body_balance": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "safety": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "mastery": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "learning_progress": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "relationship": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "commitment": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "agency": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "project": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "new_evidence_credit": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "const": "confirmed"
+              },
+              "event_ids": {
+                "minItems": 1
+              },
+              "provenance": {
+                "properties": {
+                  "kind": {
+                    "const": "observed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "unknown",
+                  "censored"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "new_evidence_credit": {
+                "const": false
+              },
+              "observed_axis_mask": {
+                "properties": {
+                  "body_balance": {
+                    "const": false
+                  },
+                  "safety": {
+                    "const": false
+                  },
+                  "mastery": {
+                    "const": false
+                  },
+                  "learning_progress": {
+                    "const": false
+                  },
+                  "relationship": {
+                    "const": false
+                  },
+                  "commitment": {
+                    "const": false
+                  },
+                  "agency": {
+                    "const": false
+                  },
+                  "project": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "new_evidence_credit": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligibility": {
+                    "const": "grounded_observed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "unknown",
+                  "censored"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligibility": {
+                    "const": "excluded"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "body_balance": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "body_balance": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "safety": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "safety": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "mastery": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "mastery": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "learning_progress": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "learning_progress": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "relationship": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "relationship": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "commitment": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "commitment": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "agency": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "agency": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "learning_credit": {
+                "properties": {
+                  "eligible_axis_mask": {
+                    "properties": {
+                      "project": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "project": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RuntimeState": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "runtime_state"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "writer_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goal_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source_cursors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceStream"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "input_journal_ref": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "task_ledger_ref": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "action_ledger_ref": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "result_journal_ref": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "known_map_ref": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "unprocessed_ingest_sequences": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minItems": 0,
+          "maxItems": 1000000
+        },
+        "pending_result_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 1000000
+        },
+        "blob_closure_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 1000000
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "writer_epoch",
+        "embodiment_epoch",
+        "goal_epoch",
+        "source_cursors",
+        "input_journal_ref",
+        "task_ledger_ref",
+        "action_ledger_ref",
+        "result_journal_ref",
+        "known_map_ref",
+        "unprocessed_ingest_sequences",
+        "pending_result_ids",
+        "blob_closure_refs"
+      ],
+      "additionalProperties": false
+    },
+    "CoreSnapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "core_snapshot"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "state": {
+          "$ref": "#/$defs/StateRef"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "runtime_state": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "observed_body": {
+          "$ref": "#/$defs/ObservedBody"
+        },
+        "artificial_body": {
+          "$ref": "#/$defs/ArtificialBody"
+        },
+        "latent_fast": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 512,
+          "maxItems": 512
+        },
+        "latent_mid": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 1024,
+          "maxItems": 1024
+        },
+        "latent_slow": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 512,
+          "maxItems": 512
+        },
+        "structured_state": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "memory_index": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "parameter_bundle": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "rng_state": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "pending_tasks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "pending_actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "applied_event_sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "state",
+        "clock",
+        "runtime_state",
+        "observed_body",
+        "artificial_body",
+        "latent_fast",
+        "latent_mid",
+        "latent_slow",
+        "structured_state",
+        "memory_index",
+        "parameter_bundle",
+        "rng_state",
+        "pending_tasks",
+        "pending_actions",
+        "applied_event_sequence"
+      ],
+      "additionalProperties": false
+    },
+    "CheckpointManifest": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "checkpoint_manifest"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "checkpoint_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "state": {
+          "$ref": "#/$defs/StateRef"
+        },
+        "clock": {
+          "$ref": "#/$defs/Clock"
+        },
+        "capture_mode": {
+          "enum": [
+            "coherent_experiment",
+            "live_observation_boundary"
+          ]
+        },
+        "core_snapshot": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "world_snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action_ledger": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "model_bundle": {
+          "$ref": "#/$defs/BlobRef"
+        },
+        "pending_unknown_action_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "restores_world_and_core_exactly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "checkpoint_id",
+        "state",
+        "clock",
+        "capture_mode",
+        "core_snapshot",
+        "world_snapshot",
+        "action_ledger",
+        "model_bundle",
+        "pending_unknown_action_ids",
+        "restores_world_and_core_exactly"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "restores_world_and_core_exactly": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "capture_mode": {
+                "const": "coherent_experiment"
+              },
+              "world_snapshot": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "pending_unknown_action_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capture_mode": {
+                "const": "live_observation_boundary"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "restores_world_and_core_exactly": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Annotation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "observer_annotation"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "author_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "revision_start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "revision_end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "label_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 16384
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "used_as_training_target_by_default": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "author_id",
+        "revision_start",
+        "revision_end",
+        "label_text",
+        "explanation",
+        "confidence",
+        "evidence_refs",
+        "created_at",
+        "supersedes",
+        "used_as_training_target_by_default"
+      ],
+      "additionalProperties": false
+    },
+    "ModelManifest": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "model_manifest"
+        },
+        "record_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceStream"
+        },
+        "model_bundle_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "qualification_status": {
+          "enum": [
+            "unbound",
+            "candidate",
+            "qualified"
+          ]
+        },
+        "encoder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recurrent_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction_heads": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "language_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "qualification_report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "input_schema_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "latent_dimensions": {
+          "const": 2048
+        },
+        "trained_with_emotion_labels": {
+          "const": false
+        },
+        "workspace_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minimal_self_model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value_learning_rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "record_id",
+        "identity",
+        "source",
+        "model_bundle_id",
+        "qualification_status",
+        "encoder",
+        "recurrent_model",
+        "prediction_heads",
+        "language_model",
+        "qualification_report",
+        "input_schema_digest",
+        "latent_dimensions",
+        "trained_with_emotion_labels",
+        "workspace_model",
+        "minimal_self_model",
+        "value_learning_rule"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "qualification_status": {
+                "const": "qualified"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "encoder": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "recurrent_model": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "prediction_heads": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "language_model": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "qualification_report": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "workspace_model": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "minimal_self_model": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "value_learning_rule": {
+                "$ref": "#/$defs/BlobRef"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OutcomeLearningCredit": {
+      "type": "object",
+      "properties": {
+        "eligibility": {
+          "enum": [
+            "grounded_observed",
+            "excluded"
+          ]
+        },
+        "eligible_axis_mask": {
+          "type": "object",
+          "properties": {
+            "body_balance": {
+              "type": "boolean"
+            },
+            "safety": {
+              "type": "boolean"
+            },
+            "mastery": {
+              "type": "boolean"
+            },
+            "learning_progress": {
+              "type": "boolean"
+            },
+            "relationship": {
+              "type": "boolean"
+            },
+            "commitment": {
+              "type": "boolean"
+            },
+            "agency": {
+              "type": "boolean"
+            },
+            "project": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "confidence_by_axis": {
+          "type": "object",
+          "properties": {
+            "body_balance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "safety": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mastery": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "learning_progress": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "relationship": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "commitment": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "agency": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "project": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "attribution_basis": {
+          "enum": [
+            "observed_action_consequence",
+            "observed_body_change",
+            "observed_goal_or_milestone_change",
+            "unresolved"
+          ]
+        },
+        "attribution_contract_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causal_evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "unknown_outcome",
+                "censored_outcome",
+                "unresolved_attribution",
+                "duplicate_credit",
+                "non_observational_source",
+                "observer_label"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "credit_unit": {
+          "const": "branch_outcome_axis_once"
+        },
+        "outcome_counter_unit": {
+          "const": "branch_outcome_once"
+        }
+      },
+      "required": [
+        "eligibility",
+        "eligible_axis_mask",
+        "confidence_by_axis",
+        "attribution_basis",
+        "attribution_contract_ref",
+        "causal_evidence_event_ids",
+        "exclusion_reason",
+        "credit_unit",
+        "outcome_counter_unit"
+      ],
+      "additionalProperties": false,
+      "description": "事前に定義した帰属契約と実観測を照合した学習信用。厳密な反事実的因果の証明ではない。maskは観測済み軸の部分集合。既存ledgerとの重複はcommit時に検証する。",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "eligibility": {
+                "const": "grounded_observed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "eligible_axis_mask": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "body_balance": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "safety": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "mastery": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "learning_progress": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "relationship": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "commitment": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "agency": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "project": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "attribution_basis": {
+                "enum": [
+                  "observed_action_consequence",
+                  "observed_body_change",
+                  "observed_goal_or_milestone_change"
+                ]
+              },
+              "attribution_contract_ref": {
+                "$ref": "#/$defs/BlobRef"
+              },
+              "causal_evidence_event_ids": {
+                "minItems": 1
+              },
+              "exclusion_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligibility": {
+                "const": "excluded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "body_balance": {
+                    "const": false
+                  },
+                  "safety": {
+                    "const": false
+                  },
+                  "mastery": {
+                    "const": false
+                  },
+                  "learning_progress": {
+                    "const": false
+                  },
+                  "relationship": {
+                    "const": false
+                  },
+                  "commitment": {
+                    "const": false
+                  },
+                  "agency": {
+                    "const": false
+                  },
+                  "project": {
+                    "const": false
+                  }
+                }
+              },
+              "exclusion_reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "body_balance": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "body_balance": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "body_balance": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "safety": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "safety": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "safety": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "mastery": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "mastery": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "mastery": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "learning_progress": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "learning_progress": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "learning_progress": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "relationship": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "relationship": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "relationship": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "commitment": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "commitment": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "commitment": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "agency": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "agency": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "agency": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "eligible_axis_mask": {
+                "properties": {
+                  "project": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "project": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "confidence_by_axis": {
+                "properties": {
+                  "project": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

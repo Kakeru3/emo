@@ -1,0 +1,6173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emotion-ai:payloads:2026-12-08-v2",
+  "title": "感情AI v2 内部payload契約 — 経験由来の重要さ・非言語統合・研究判定",
+  "description": "境界envelopeは05_contracts、blob内部は本schemaを使う。型検証と権限・因果・参照一致・完全復元の検証は別。",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CoreStructuredState"
+    },
+    {
+      "$ref": "#/$defs/ForecastOutput"
+    },
+    {
+      "$ref": "#/$defs/MemorySearchOutput"
+    },
+    {
+      "$ref": "#/$defs/PlanOutput"
+    },
+    {
+      "$ref": "#/$defs/UtteranceOutput"
+    },
+    {
+      "$ref": "#/$defs/ReflectionOutput"
+    },
+    {
+      "$ref": "#/$defs/HeadUpdateProposal"
+    },
+    {
+      "$ref": "#/$defs/OutcomeMeasurementEvidence"
+    },
+    {
+      "$ref": "#/$defs/HypothesisAssessment"
+    }
+  ],
+  "$defs": {
+    "Identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "UnitInterval": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "SignedUnit": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "Scalar": {
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null"
+      ]
+    },
+    "Deadline": {
+      "type": "object",
+      "properties": {
+        "time_basis": {
+          "enum": [
+            "world_sim",
+            "ai_logical"
+          ]
+        },
+        "due_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "time_basis",
+        "due_ms"
+      ],
+      "additionalProperties": false,
+      "description": "他の住人との約束・世界内行動の期限は原則world_sim。人工身体・学習・内部更新はai_logical。wall UTCは監査専用。"
+    },
+    "AxisMask": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "boolean"
+        },
+        "safety": {
+          "type": "boolean"
+        },
+        "mastery": {
+          "type": "boolean"
+        },
+        "learning_progress": {
+          "type": "boolean"
+        },
+        "relationship": {
+          "type": "boolean"
+        },
+        "commitment": {
+          "type": "boolean"
+        },
+        "agency": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "ValueWeights": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mastery": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "learning_progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relationship": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "commitment": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "agency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "project": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false,
+      "description": "実行時に全軸の総和が1であることも検証する。"
+    },
+    "ContextPressure": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "safety": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "mastery": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "learning_progress": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "relationship": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "commitment": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "agency": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "project": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "AppraisalValues": {
+      "type": "object",
+      "properties": {
+        "relevance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anticipated_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anticipated_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "controllability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "uncertainty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "progress_block": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "obligation_gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "self_discrepancy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "approach_pull": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "avoidance_pull": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "expected_reciprocity": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "recent_prediction_error": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "relevance",
+        "anticipated_gain",
+        "anticipated_loss",
+        "controllability",
+        "uncertainty",
+        "progress_block",
+        "obligation_gap",
+        "self_discrepancy",
+        "approach_pull",
+        "avoidance_pull",
+        "expected_reciprocity",
+        "recent_prediction_error"
+      ],
+      "additionalProperties": false
+    },
+    "AppraisalConfidence": {
+      "type": "object",
+      "properties": {
+        "relevance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anticipated_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anticipated_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "controllability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "uncertainty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "progress_block": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "obligation_gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "self_discrepancy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "approach_pull": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "avoidance_pull": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "expected_reciprocity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recent_prediction_error": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "relevance",
+        "anticipated_gain",
+        "anticipated_loss",
+        "controllability",
+        "uncertainty",
+        "progress_block",
+        "obligation_gap",
+        "self_discrepancy",
+        "approach_pull",
+        "avoidance_pull",
+        "expected_reciprocity",
+        "recent_prediction_error"
+      ],
+      "additionalProperties": false
+    },
+    "AppraisalMask": {
+      "type": "object",
+      "properties": {
+        "relevance": {
+          "type": "boolean"
+        },
+        "anticipated_gain": {
+          "type": "boolean"
+        },
+        "anticipated_loss": {
+          "type": "boolean"
+        },
+        "controllability": {
+          "type": "boolean"
+        },
+        "uncertainty": {
+          "type": "boolean"
+        },
+        "progress_block": {
+          "type": "boolean"
+        },
+        "obligation_gap": {
+          "type": "boolean"
+        },
+        "self_discrepancy": {
+          "type": "boolean"
+        },
+        "approach_pull": {
+          "type": "boolean"
+        },
+        "avoidance_pull": {
+          "type": "boolean"
+        },
+        "expected_reciprocity": {
+          "type": "boolean"
+        },
+        "recent_prediction_error": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "relevance",
+        "anticipated_gain",
+        "anticipated_loss",
+        "controllability",
+        "uncertainty",
+        "progress_block",
+        "obligation_gap",
+        "self_discrepancy",
+        "approach_pull",
+        "avoidance_pull",
+        "expected_reciprocity",
+        "recent_prediction_error"
+      ],
+      "additionalProperties": false
+    },
+    "AppraisalEstimate": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "$ref": "#/$defs/AppraisalValues"
+        },
+        "confidence": {
+          "$ref": "#/$defs/AppraisalConfidence"
+        },
+        "input_missing_mask": {
+          "$ref": "#/$defs/AppraisalMask"
+        },
+        "stale_mask": {
+          "$ref": "#/$defs/AppraisalMask"
+        },
+        "calculated_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source_forecast_payload_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "source_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "values",
+        "confidence",
+        "input_missing_mask",
+        "stale_mask",
+        "calculated_sim_time_ms",
+        "source_forecast_payload_ids",
+        "source_event_ids"
+      ],
+      "additionalProperties": false,
+      "description": "欠測時の保持値を新しい観測と扱わない。mask、時刻、確信度を一緒に保存する。"
+    },
+    "AppraisalTrace": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "$ref": "#/$defs/AppraisalValues"
+        },
+        "confidence": {
+          "$ref": "#/$defs/AppraisalConfidence"
+        },
+        "input_missing_mask": {
+          "$ref": "#/$defs/AppraisalMask"
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tau_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "last_impulse_event_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "values",
+        "confidence",
+        "input_missing_mask",
+        "last_update_sim_time_ms",
+        "tau_ms",
+        "last_impulse_event_id"
+      ],
+      "additionalProperties": false
+    },
+    "TargetAppraisalState": {
+      "type": "object",
+      "properties": {
+        "target_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "target_kind": {
+          "enum": [
+            "entity",
+            "place",
+            "goal",
+            "activity",
+            "self",
+            "object"
+          ]
+        },
+        "current": {
+          "$ref": "#/$defs/AppraisalEstimate"
+        },
+        "fast": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/AppraisalTrace"
+            },
+            {
+              "properties": {
+                "tau_ms": {
+                  "const": 2000
+                }
+              }
+            }
+          ]
+        },
+        "mid": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/AppraisalTrace"
+            },
+            {
+              "properties": {
+                "tau_ms": {
+                  "const": 120000
+                }
+              }
+            }
+          ]
+        },
+        "slow": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/AppraisalTrace"
+            },
+            {
+              "properties": {
+                "tau_ms": {
+                  "const": 7200000
+                }
+              }
+            }
+          ]
+        },
+        "last_accessed_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "target_ref",
+        "target_kind",
+        "current",
+        "fast",
+        "mid",
+        "slow",
+        "last_accessed_sim_time_ms",
+        "last_evidence_event_ids"
+      ],
+      "additionalProperties": false
+    },
+    "ProbabilityCategory": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "label",
+        "probability"
+      ],
+      "additionalProperties": false
+    },
+    "BeliefDistribution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "categorical"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProbabilityCategory"
+              },
+              "minItems": 1,
+              "maxItems": 32
+            }
+          },
+          "required": [
+            "type",
+            "categories"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "bernoulli"
+            },
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "type",
+            "probability"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "continuous"
+            },
+            "mean": {
+              "type": "number"
+            },
+            "standard_deviation": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "type",
+            "mean",
+            "standard_deviation",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "unknown"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Proposition": {
+      "type": "object",
+      "properties": {
+        "subject_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "predicate": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "object": {
+          "$ref": "#/$defs/Scalar"
+        }
+      },
+      "required": [
+        "subject_ref",
+        "predicate",
+        "object"
+      ],
+      "additionalProperties": false
+    },
+    "BeliefState": {
+      "type": "object",
+      "properties": {
+        "belief_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "proposition": {
+          "$ref": "#/$defs/Proposition"
+        },
+        "distribution": {
+          "$ref": "#/$defs/BeliefDistribution"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "candidate",
+            "grounded",
+            "disputed",
+            "retracted"
+          ]
+        },
+        "provenance": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+        },
+        "supporting_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "contradictory_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expires_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "belief_id",
+        "revision",
+        "proposition",
+        "distribution",
+        "confidence",
+        "status",
+        "provenance",
+        "supporting_event_ids",
+        "contradictory_event_ids",
+        "last_update_sim_time_ms",
+        "expires_sim_time_ms"
+      ],
+      "additionalProperties": false
+    },
+    "Predicate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fact"
+            },
+            "subject_ref": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "predicate": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "operator": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "lte",
+                "gt",
+                "gte",
+                "exists"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/Scalar"
+            },
+            "permitted_evidence": {
+              "const": "agent_observation_or_own_receipt"
+            }
+          },
+          "required": [
+            "type",
+            "subject_ref",
+            "predicate",
+            "operator",
+            "value",
+            "permitted_evidence"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "action_status"
+            },
+            "action_id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "required_status": {
+              "enum": [
+                "completed",
+                "failed",
+                "cancelled"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "action_id",
+            "required_status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "time_reached"
+            },
+            "deadline": {
+              "$ref": "#/$defs/Deadline"
+            }
+          },
+          "required": [
+            "type",
+            "deadline"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "milestone_reached"
+            },
+            "milestone_id": {
+              "$ref": "#/$defs/Identifier"
+            }
+          },
+          "required": [
+            "type",
+            "milestone_id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "all"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Predicate"
+              },
+              "minItems": 1,
+              "maxItems": 32
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "any"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Predicate"
+              },
+              "minItems": 1,
+              "maxItems": 32
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "not"
+            },
+            "child": {
+              "$ref": "#/$defs/Predicate"
+            }
+          },
+          "required": [
+            "type",
+            "child"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Milestone": {
+      "type": "object",
+      "properties": {
+        "milestone_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "success": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "reached",
+            "lost",
+            "cancelled"
+          ]
+        },
+        "achievement_credit_issued": {
+          "type": "boolean"
+        },
+        "evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "milestone_id",
+        "success",
+        "depends_on",
+        "weight",
+        "status",
+        "achievement_credit_issued",
+        "evidence_event_ids"
+      ],
+      "additionalProperties": false
+    },
+    "GoalState": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goal_kind": {
+          "enum": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "chosen_by": {
+          "enum": [
+            "core",
+            "user_request",
+            "initial_drive"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "pending",
+            "completed",
+            "cancelled",
+            "blocked"
+          ]
+        },
+        "priority": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Deadline"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "subject_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "dependency_goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Milestone"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "success": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "cancellation_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "motivation_value_axes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "body_balance",
+              "safety",
+              "mastery",
+              "learning_progress",
+              "relationship",
+              "commitment",
+              "agency",
+              "project"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "provenance": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+        },
+        "last_review_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "goal_id",
+        "revision",
+        "goal_kind",
+        "description",
+        "chosen_by",
+        "status",
+        "priority",
+        "progress",
+        "created_sim_time_ms",
+        "deadline",
+        "expected_duration_ms",
+        "subject_refs",
+        "dependency_goal_ids",
+        "milestones",
+        "success",
+        "cancellation_conditions",
+        "motivation_value_axes",
+        "provenance",
+        "last_review_sim_time_ms"
+      ],
+      "additionalProperties": false
+    },
+    "CommitmentState": {
+      "type": "object",
+      "properties": {
+        "commitment_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "promisor_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "counterparty_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "accepted_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "related_goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "success": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Deadline"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "urgency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "completion_probability": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "fulfilled",
+            "cancelled_by_agreement",
+            "missed_confirmed",
+            "unknown",
+            "censored"
+          ]
+        },
+        "outcome_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amendment_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "commitment_id",
+        "revision",
+        "promisor_ref",
+        "counterparty_refs",
+        "accepted_event_ids",
+        "related_goal_ids",
+        "success",
+        "deadline",
+        "expected_duration_ms",
+        "importance",
+        "urgency",
+        "completion_probability",
+        "prediction_confidence",
+        "status",
+        "outcome_id",
+        "amendment_event_ids",
+        "last_update_sim_time_ms"
+      ],
+      "additionalProperties": false
+    },
+    "RelationContext": {
+      "type": "object",
+      "properties": {
+        "context_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "response_kind": {
+          "enum": [
+            "commitment_fulfillment",
+            "information_accuracy",
+            "joint_work_continuation",
+            "help_response"
+          ]
+        },
+        "prior_alpha": {
+          "const": 2
+        },
+        "prior_beta": {
+          "const": 2
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 98
+        },
+        "beta": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 98
+        },
+        "posterior_total_cap": {
+          "const": 100
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_outcome_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        }
+      },
+      "required": [
+        "context_id",
+        "response_kind",
+        "prior_alpha",
+        "prior_beta",
+        "alpha",
+        "beta",
+        "posterior_total_cap",
+        "last_update_sim_time_ms",
+        "last_outcome_id",
+        "evidence_ledger_ref"
+      ],
+      "additionalProperties": false,
+      "description": "実行時にalpha+beta<=100と、outcomeの一度だけの証拠加算を検証する。"
+    },
+    "RelationState": {
+      "type": "object",
+      "properties": {
+        "entity_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "contexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RelationContext"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "learned_relation_value": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "value_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shared_activity_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "commitment_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "last_observed_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        }
+      },
+      "required": [
+        "entity_ref",
+        "contexts",
+        "learned_relation_value",
+        "value_confidence",
+        "shared_activity_ids",
+        "commitment_ids",
+        "last_observed_sim_time_ms",
+        "history_index_ref"
+      ],
+      "additionalProperties": false
+    },
+    "VerbalReportViewItem": {
+      "type": "object",
+      "properties": {
+        "feature_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "estimate": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "observed_at_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source_kind": {
+          "enum": [
+            "body",
+            "interoceptive_summary",
+            "action_feedback",
+            "memory_hint",
+            "latent_projection"
+          ]
+        },
+        "memory_evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 2
+        },
+        "epistemic_status": {
+          "const": "self_estimate"
+        }
+      },
+      "required": [
+        "feature_id",
+        "estimate",
+        "confidence",
+        "observed_at_sim_time_ms",
+        "source_kind",
+        "memory_evidence_ids",
+        "epistemic_status"
+      ],
+      "additionalProperties": false
+    },
+    "VerbalReportView": {
+      "type": "object",
+      "properties": {
+        "verbal_report_view_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "source_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VerbalReportViewItem"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "selected_memory_evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "full_internal_log_access": {
+          "const": false
+        },
+        "observer_annotation_access": {
+          "const": false
+        },
+        "source_workspace_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_self_model_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report_scope": {
+          "const": "limited_language_summary"
+        },
+        "subjective_truth_access": {
+          "const": false
+        }
+      },
+      "required": [
+        "verbal_report_view_id",
+        "source_state",
+        "created_sim_time_ms",
+        "items",
+        "selected_memory_evidence_ids",
+        "full_internal_log_access",
+        "observer_annotation_access",
+        "source_workspace_id",
+        "source_self_model_id",
+        "report_scope",
+        "subjective_truth_access"
+      ],
+      "additionalProperties": false
+    },
+    "CommunicationClaim": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "claim_kind": {
+          "enum": [
+            "world_fact",
+            "reported_claim",
+            "self_estimate",
+            "intention",
+            "question"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "belief_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "epistemic_status": {
+          "enum": [
+            "grounded",
+            "attributed_unverified",
+            "uncertain",
+            "self_estimate",
+            "intended",
+            "question"
+          ]
+        }
+      },
+      "required": [
+        "claim_id",
+        "claim_kind",
+        "content",
+        "evidence_event_ids",
+        "belief_ids",
+        "confidence",
+        "epistemic_status"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "claim_kind": {
+                "const": "world_fact"
+              }
+            },
+            "required": [
+              "claim_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "epistemic_status": {
+                "const": "grounded"
+              },
+              "evidence_event_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CommunicationIntent": {
+      "type": "object",
+      "properties": {
+        "communication_intent_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "source_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "recipient_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "speech_act": {
+          "enum": [
+            "inform",
+            "ask",
+            "offer",
+            "negotiate",
+            "decline",
+            "acknowledge",
+            "apologize",
+            "express_self_estimate"
+          ]
+        },
+        "selected_claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommunicationClaim"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "disclosure_level": {
+          "enum": [
+            "minimal",
+            "ordinary",
+            "detailed"
+          ]
+        },
+        "style_constraints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "selected_memory_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "verbal_report_view_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "expires_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "fact_policy": {
+          "const": "evidence_bound_no_fabrication"
+        },
+        "may_change_core_state": {
+          "const": false
+        }
+      },
+      "required": [
+        "communication_intent_id",
+        "source_state",
+        "recipient_refs",
+        "speech_act",
+        "selected_claims",
+        "disclosure_level",
+        "style_constraints",
+        "selected_memory_ids",
+        "verbal_report_view_id",
+        "expires_sim_time_ms",
+        "fact_policy",
+        "may_change_core_state"
+      ],
+      "additionalProperties": false
+    },
+    "DefenseState": {
+      "type": "object",
+      "properties": {
+        "attention_shift_pressure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "disclosure_delay_pressure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "deliberation_delay_pressure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "selected_adjustment": {
+          "enum": [
+            "none",
+            "shift_attention",
+            "defer_disclosure",
+            "defer_judgment"
+          ]
+        },
+        "source_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "source_verbal_report_view_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fact_rewrite_allowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "attention_shift_pressure",
+        "disclosure_delay_pressure",
+        "deliberation_delay_pressure",
+        "selected_adjustment",
+        "source_state",
+        "source_verbal_report_view_id",
+        "expires_sim_time_ms",
+        "fact_rewrite_allowed"
+      ],
+      "additionalProperties": false
+    },
+    "TemporalPoolState": {
+      "type": "object",
+      "properties": {
+        "pool_state_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "input_dimensions": {
+          "const": 512
+        },
+        "window_start_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "window_end_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expected_sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "missing_sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "accumulator_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "pending_encoded_input_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "missing_mask_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "input_sequence_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "pool_model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "input_schema_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "bin_count": {
+          "const": 4
+        },
+        "bin_boundaries_sim_time_ms": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minItems": 5,
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "pool_state_id",
+        "input_dimensions",
+        "window_start_sim_time_ms",
+        "window_end_sim_time_ms",
+        "sample_count",
+        "expected_sample_count",
+        "missing_sample_count",
+        "accumulator_ref",
+        "pending_encoded_input_refs",
+        "missing_mask_ref",
+        "input_sequence_ref",
+        "pool_model_digest",
+        "input_schema_digest",
+        "bin_count",
+        "bin_boundaries_sim_time_ms"
+      ],
+      "additionalProperties": false,
+      "description": "accumulatorには平均用のsum/count、最大、窓末尾、4小窓の状態を全て含める。時刻・欠測・入力順序も復元対象。"
+    },
+    "LatentGroupRuntime": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "enum": [
+            "fast",
+            "mid",
+            "slow"
+          ]
+        },
+        "dimensions": {
+          "enum": [
+            512,
+            1024
+          ]
+        },
+        "tau_ms": {
+          "enum": [
+            2000,
+            60000,
+            3600000
+          ]
+        },
+        "update_interval_ms": {
+          "enum": [
+            100,
+            1000,
+            60000
+          ]
+        },
+        "last_update_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_since_update_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_due_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "update_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "values_source": {
+          "const": "matching_core_snapshot"
+        },
+        "pool": {
+          "$ref": "#/$defs/TemporalPoolState"
+        },
+        "cross_group_previous_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "cross_group_projection_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 2
+        },
+        "recurrent_extra_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "group",
+        "dimensions",
+        "tau_ms",
+        "update_interval_ms",
+        "last_update_sim_time_ms",
+        "elapsed_since_update_ms",
+        "next_due_sim_time_ms",
+        "update_count",
+        "values_source",
+        "pool",
+        "cross_group_previous_state",
+        "cross_group_projection_refs",
+        "recurrent_extra_state_ref"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "group": {
+                "const": "fast"
+              }
+            },
+            "required": [
+              "group"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "const": 512
+              },
+              "tau_ms": {
+                "const": 2000
+              },
+              "update_interval_ms": {
+                "const": 100
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "group": {
+                "const": "mid"
+              }
+            },
+            "required": [
+              "group"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "const": 1024
+              },
+              "tau_ms": {
+                "const": 60000
+              },
+              "update_interval_ms": {
+                "const": 1000
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "group": {
+                "const": "slow"
+              }
+            },
+            "required": [
+              "group"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dimensions": {
+                "const": 512
+              },
+              "tau_ms": {
+                "const": 3600000
+              },
+              "update_interval_ms": {
+                "const": 60000
+              }
+            }
+          }
+        }
+      ]
+    },
+    "LatentRuntime": {
+      "type": "object",
+      "properties": {
+        "fast": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/LatentGroupRuntime"
+            },
+            {
+              "properties": {
+                "group": {
+                  "const": "fast"
+                }
+              }
+            }
+          ]
+        },
+        "mid": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/LatentGroupRuntime"
+            },
+            {
+              "properties": {
+                "group": {
+                  "const": "mid"
+                }
+              }
+            }
+          ]
+        },
+        "slow": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/LatentGroupRuntime"
+            },
+            {
+              "properties": {
+                "group": {
+                  "const": "slow"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "fast",
+        "mid",
+        "slow"
+      ],
+      "additionalProperties": false
+    },
+    "CalibrationState": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "qualifying",
+            "qualified",
+            "model_unqualified"
+          ]
+        },
+        "start_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "real_observation_elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "minimum_qualifying_ms": {
+          "const": 30000
+        },
+        "input_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source_observation_event_ids_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "learning_excluded_event_ids_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "synthetic_observation_replay_used": {
+          "const": false
+        },
+        "slow_first_update_completed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "start_sim_time_ms",
+        "real_observation_elapsed_ms",
+        "minimum_qualifying_ms",
+        "input_coverage",
+        "source_observation_event_ids_ref",
+        "learning_excluded_event_ids_ref",
+        "synthetic_observation_replay_used",
+        "slow_first_update_completed"
+      ],
+      "additionalProperties": false,
+      "description": "30秒は事前学習完了やslow更新完了を意味しない。観測不足時は延長する。"
+    },
+    "ControlState": {
+      "type": "object",
+      "properties": {
+        "active_goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "current_candidate_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_plan_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_action_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "attention_target_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "attention_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "candidate_budget": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 12
+        },
+        "memory_retrieval_budget": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 12
+        },
+        "last_goal_review_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "next_goal_review_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_verbal_report_view_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_verbal_report_view_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previous_evaluation_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "candidate_set_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "pending_forecast_payload_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "selected_memory_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "recall_cooldown_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "modeled_deliberation_load": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "goal_conflict": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "last_external_event_applied_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "active_goal_ids",
+        "current_candidate_id",
+        "current_plan_id",
+        "current_action_ids",
+        "attention_target_refs",
+        "attention_weights",
+        "candidate_budget",
+        "memory_retrieval_budget",
+        "last_goal_review_sim_time_ms",
+        "next_goal_review_sim_time_ms",
+        "last_verbal_report_view_sim_time_ms",
+        "next_verbal_report_view_sim_time_ms",
+        "previous_evaluation_ref",
+        "candidate_set_ref",
+        "pending_forecast_payload_ids",
+        "selected_memory_ids",
+        "recall_cooldown_state_ref",
+        "modeled_deliberation_load",
+        "goal_conflict",
+        "last_external_event_applied_ref"
+      ],
+      "additionalProperties": false
+    },
+    "LearningState": {
+      "type": "object",
+      "properties": {
+        "parameter_bundle_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "optimizer_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "replay_buffer_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "outcome_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "credit_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "pending_head_update_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "applied_head_update_ids_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "last_learning_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "new_confirmed_outcomes_since_update": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "frozen_encoder_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "frozen_recurrent_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "learning_rng_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        }
+      },
+      "required": [
+        "parameter_bundle_ref",
+        "optimizer_state_ref",
+        "replay_buffer_ref",
+        "outcome_ledger_ref",
+        "credit_ledger_ref",
+        "pending_head_update_ids",
+        "applied_head_update_ids_ref",
+        "last_learning_sim_time_ms",
+        "new_confirmed_outcomes_since_update",
+        "frozen_encoder_digest",
+        "frozen_recurrent_digest",
+        "learning_rng_state_ref"
+      ],
+      "additionalProperties": false
+    },
+    "CoreStructuredState": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "core_structured_state"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "clock": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Clock"
+        },
+        "execution_mode": {
+          "enum": [
+            "REFERENCE_ONLY",
+            "TRAINED_CORE"
+          ]
+        },
+        "calibration": {
+          "$ref": "#/$defs/CalibrationState"
+        },
+        "observed_body": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ObservedBody"
+        },
+        "artificial_body": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ArtificialBody"
+        },
+        "own_inventory": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/InventoryState"
+            },
+            {
+              "properties": {
+                "visibility": {
+                  "const": "own_body"
+                }
+              }
+            }
+          ]
+        },
+        "active_target_appraisals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TargetAppraisalState"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "archived_target_state_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "impulse_dedup_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "beliefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BeliefState"
+          },
+          "minItems": 0,
+          "maxItems": 4096
+        },
+        "belief_archive_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GoalState"
+          },
+          "minItems": 0,
+          "maxItems": 4096
+        },
+        "goal_archive_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "commitments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommitmentState"
+          },
+          "minItems": 0,
+          "maxItems": 4096
+        },
+        "commitment_archive_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RelationState"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "relation_archive_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "context_pressure": {
+          "$ref": "#/$defs/ContextPressure"
+        },
+        "current_value_weights": {
+          "$ref": "#/$defs/ValueWeights"
+        },
+        "habit_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "verbal_report_view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerbalReportView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "defense": {
+          "$ref": "#/$defs/DefenseState"
+        },
+        "communication_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommunicationIntent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "control": {
+          "$ref": "#/$defs/ControlState"
+        },
+        "latent_runtime": {
+          "$ref": "#/$defs/LatentRuntime"
+        },
+        "learning": {
+          "$ref": "#/$defs/LearningState"
+        },
+        "memory_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "memory_access_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "reflection_journal_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "required_runtime_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "rng_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "restoration_requires": {
+          "const": "matching_core_snapshot_and_runtime_state_and_blob_closure"
+        },
+        "blob_closure_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 1000000
+        },
+        "value_formation": {
+          "$ref": "#/$defs/ValueFormationState"
+        },
+        "significance_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignificanceRecord"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "significance_archive_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "workspace": {
+          "$ref": "#/$defs/WorkspaceState"
+        },
+        "minimal_self_model": {
+          "$ref": "#/$defs/MinimalSelfModel"
+        },
+        "subjective_experience_verdict": {
+          "const": "not_determined"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "state",
+        "clock",
+        "execution_mode",
+        "calibration",
+        "observed_body",
+        "artificial_body",
+        "own_inventory",
+        "active_target_appraisals",
+        "archived_target_state_index_ref",
+        "impulse_dedup_ledger_ref",
+        "beliefs",
+        "belief_archive_index_ref",
+        "goals",
+        "goal_archive_index_ref",
+        "commitments",
+        "commitment_archive_index_ref",
+        "relations",
+        "relation_archive_index_ref",
+        "context_pressure",
+        "current_value_weights",
+        "habit_state_ref",
+        "verbal_report_view",
+        "defense",
+        "communication_intent",
+        "control",
+        "latent_runtime",
+        "learning",
+        "memory_index_ref",
+        "memory_access_state_ref",
+        "reflection_journal_ref",
+        "required_runtime_state_ref",
+        "rng_state_ref",
+        "restoration_requires",
+        "blob_closure_refs",
+        "value_formation",
+        "significance_records",
+        "significance_archive_index_ref",
+        "workspace",
+        "minimal_self_model",
+        "subjective_experience_verdict"
+      ],
+      "additionalProperties": false,
+      "description": "CoreSnapshot.structured_stateの参照先。latent値本体は同じstate_revisionのCoreSnapshotにあり、本型は各群の時計・pool窓・索引・学習状態まで保持する。対応するsnapshotとbody等の重複値の一致は実行時に検証する。 v2では長期の経験優先度、対象の生活史、非言語Workspace/自己モデルを保存し、言語用報告viewと分離する。"
+    },
+    "AxisForecast": {
+      "type": "object",
+      "properties": {
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uncertainty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "CORE_PREDICTOR",
+            "CORE_BODY_KERNEL"
+          ]
+        },
+        "used_latent": {
+          "type": "boolean"
+        },
+        "calibration_profile_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "missing_input",
+                "unqualified_head",
+                "out_of_distribution",
+                "not_applicable"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mean",
+        "uncertainty",
+        "available",
+        "source",
+        "used_latent",
+        "calibration_profile_id",
+        "missing_reason"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "available": {
+                "const": false
+              }
+            },
+            "required": [
+              "available"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mean": {
+                "type": "null"
+              },
+              "uncertainty": {
+                "const": 1
+              },
+              "missing_reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "available": {
+                "const": true
+              }
+            },
+            "required": [
+              "available"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mean": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "missing_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "CORE_PREDICTOR"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "used_latent": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "CORE_BODY_KERNEL"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "used_latent": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ForecastAxes": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "safety": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "mastery": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "learning_progress": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "relationship": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "commitment": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "agency": {
+          "$ref": "#/$defs/AxisForecast"
+        },
+        "project": {
+          "$ref": "#/$defs/AxisForecast"
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastOutput": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "forecast_output"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "simulated"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "candidate_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "target_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "horizon_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 86400000
+        },
+        "forecast_step_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "axes": {
+          "$ref": "#/$defs/ForecastAxes"
+        },
+        "input_core_state_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "latent_input_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "simulated_branch_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "trajectory_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction_model_role": {
+          "const": "core_numerical_forecast"
+        },
+        "scoring_authority": {
+          "const": "core_numeric_only"
+        },
+        "outcome_status": {
+          "const": "predicted_not_observed"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "candidate_id",
+        "target_refs",
+        "horizon_ms",
+        "forecast_step_ms",
+        "axes",
+        "input_core_state_digest",
+        "latent_input_digest",
+        "simulated_branch_id",
+        "trajectory_ref",
+        "prediction_model_role",
+        "scoring_authority",
+        "outcome_status"
+      ],
+      "additionalProperties": false,
+      "description": "型にLLM採点を認めない。producerの実際の権限・モデルrole・入力state一致はmanifestと実行時検証で確認する。"
+    },
+    "MemorySearchCandidate": {
+      "type": "object",
+      "properties": {
+        "memory_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "memory_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "existing_record_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "rank_score": {
+          "type": "number"
+        },
+        "selection_slot": {
+          "enum": [
+            "relevance",
+            "counterevidence",
+            "commitment",
+            "recent_or_exploration"
+          ]
+        },
+        "matched_goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "original_provenance_kind": {
+          "enum": [
+            "observed",
+            "asserted",
+            "inferred",
+            "simulated",
+            "recalled",
+            "reflected"
+          ]
+        }
+      },
+      "required": [
+        "memory_id",
+        "memory_revision",
+        "existing_record_ref",
+        "rank_score",
+        "selection_slot",
+        "matched_goal_ids",
+        "original_provenance_kind"
+      ],
+      "additionalProperties": false,
+      "description": "既存記憶への参照候補のみ。新しい出来事や原記録の書換えpayloadは許可しない。"
+    },
+    "MemorySearchOutput": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "memory_search_output"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "recalled"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "query_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "searched_memory_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "index_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemorySearchCandidate"
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "returned_new_episode_records": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "query_id",
+        "searched_memory_index_ref",
+        "index_revision",
+        "candidates",
+        "returned_new_episode_records"
+      ],
+      "additionalProperties": false
+    },
+    "PlanStep": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "command": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ActionCommand"
+        },
+        "depends_on_step_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "completion_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "cancellation_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "expected_duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        }
+      },
+      "required": [
+        "step_id",
+        "command",
+        "depends_on_step_ids",
+        "preconditions",
+        "completion_conditions",
+        "cancellation_conditions",
+        "expected_duration_ms"
+      ],
+      "additionalProperties": false
+    },
+    "PlanCandidate": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "related_goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanStep"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "success": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "unverified_belief_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "required_observation_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "proposed_duration_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "forecast_required": {
+          "const": true
+        }
+      },
+      "required": [
+        "candidate_id",
+        "related_goal_ids",
+        "description",
+        "steps",
+        "preconditions",
+        "success",
+        "unverified_belief_ids",
+        "required_observation_refs",
+        "proposed_duration_ms",
+        "forecast_required"
+      ],
+      "additionalProperties": false
+    },
+    "PlanOutput": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "plan_output"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "inferred"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "proposal_status": {
+          "const": "proposed"
+        },
+        "input_scope": {
+          "const": "selected_beliefs"
+        },
+        "generator_role": {
+          "enum": [
+            "core_planner",
+            "llm_candidate_generator",
+            "reference_fixture"
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanCandidate"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "scoring_authority": {
+          "const": "none"
+        },
+        "direct_dispatch_allowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "proposal_status",
+        "input_scope",
+        "generator_role",
+        "candidates",
+        "scoring_authority",
+        "direct_dispatch_allowed"
+      ],
+      "additionalProperties": false
+    },
+    "UtteranceClaimSpan": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2048
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2048
+        },
+        "claim_kind": {
+          "enum": [
+            "world_fact",
+            "reported_claim",
+            "self_estimate",
+            "intention",
+            "question"
+          ]
+        },
+        "communication_claim_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "grounded_evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "claim_kind",
+        "communication_claim_id",
+        "grounded_evidence_event_ids"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "claim_kind": {
+                "const": "world_fact"
+              }
+            },
+            "required": [
+              "claim_kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "grounded_evidence_event_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UtteranceOutput": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "utterance_output"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "inferred"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "communication_intent_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "input_scope": {
+          "const": "verbal_report_view"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "span_unit": {
+          "const": "unicode_code_point"
+        },
+        "claim_spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UtteranceClaimSpan"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "fact_policy": {
+          "const": "evidence_bound_no_fabrication"
+        },
+        "direct_dispatch_allowed": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "communication_intent_id",
+        "input_scope",
+        "text",
+        "span_unit",
+        "claim_spans",
+        "fact_policy",
+        "direct_dispatch_allowed"
+      ],
+      "additionalProperties": false,
+      "description": "参照したclaimがCommunicationIntentに含まれるか、文章がその意味を越えないかをCoreで再検証する。型検証だけで文章の真実性を保証しない。"
+    },
+    "ReflectionInterpretation": {
+      "type": "object",
+      "properties": {
+        "interpretation_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "target_memory_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "target_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "interpretation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "epistemic_status": {
+          "const": "hypothesis"
+        },
+        "supporting_memory_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "alternative_interpretations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "supersedes_interpretation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "interpretation_id",
+        "target_memory_ids",
+        "target_event_ids",
+        "interpretation",
+        "confidence",
+        "epistemic_status",
+        "supporting_memory_ids",
+        "alternative_interpretations",
+        "supersedes_interpretation_id"
+      ],
+      "additionalProperties": false
+    },
+    "ReflectionOutput": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "reflection_output"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "reflected"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "input_scope": {
+          "const": "verbal_report_view"
+        },
+        "interpretations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReflectionInterpretation"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "questions_for_future_observation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "proposed_goal_review_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "overwrite_existing_records": {
+          "const": false
+        },
+        "new_observed_facts_count": {
+          "const": 0
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "input_scope",
+        "interpretations",
+        "questions_for_future_observation",
+        "proposed_goal_review_ids",
+        "overwrite_existing_records",
+        "new_observed_facts_count"
+      ],
+      "additionalProperties": false
+    },
+    "HeadEvaluationMetric": {
+      "type": "object",
+      "properties": {
+        "metric_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "type": "number"
+        },
+        "direction": {
+          "enum": [
+            "lower_is_better",
+            "higher_is_better",
+            "target_interval"
+          ]
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "holdout_dataset_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        }
+      },
+      "required": [
+        "metric_id",
+        "before",
+        "after",
+        "direction",
+        "sample_count",
+        "holdout_dataset_ref"
+      ],
+      "additionalProperties": false
+    },
+    "HeadUpdateProposal": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "head_update_proposal"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_artifact_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "model_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "read_set": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ReadDependency"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "inferred"
+                }
+              }
+            }
+          ]
+        },
+        "direct_state_write_authority": {
+          "const": false
+        },
+        "new_external_evidence_credit": {
+          "const": false
+        },
+        "input_scope": {
+          "const": "learning_evidence"
+        },
+        "proposal_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "base_parameter_bundle_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "candidate_parameter_bundle_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "optimizer_state_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "updated_components": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "outcome_prediction_heads",
+              "value_heads",
+              "association_heads",
+              "self_action_head"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "frozen_encoder_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "frozen_recurrent_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "writes_frozen_parameters": {
+          "const": false
+        },
+        "training_outcome_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "replay_outcome_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "training_manifest_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "evaluation_report_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "evaluation_metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadEvaluationMetric"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "learning_rate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "gradient_norm_after_clip": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "promotion_status": {
+          "const": "proposed_not_applied"
+        },
+        "apply_boundary": {
+          "const": "core_transaction_boundary"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "task_id",
+        "attempt_id",
+        "based_on",
+        "created_sim_time_ms",
+        "model_artifact_id",
+        "model_digest",
+        "read_set",
+        "provenance",
+        "direct_state_write_authority",
+        "new_external_evidence_credit",
+        "input_scope",
+        "proposal_id",
+        "base_parameter_bundle_ref",
+        "candidate_parameter_bundle_ref",
+        "optimizer_state_ref",
+        "updated_components",
+        "frozen_encoder_digest",
+        "frozen_recurrent_digest",
+        "writes_frozen_parameters",
+        "training_outcome_ids",
+        "replay_outcome_ids",
+        "training_manifest_ref",
+        "evaluation_report_ref",
+        "evaluation_metrics",
+        "learning_rate",
+        "gradient_norm_after_clip",
+        "promotion_status",
+        "apply_boundary"
+      ],
+      "additionalProperties": false,
+      "description": "学習根拠がconfirmedかつ観測済みか、重複creditがないか、frozen digestとbase parameterが現行に一致するかは実行時に確認する。"
+    },
+    "MeasurementValue": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Scalar"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "source_event_ids"
+      ],
+      "additionalProperties": false
+    },
+    "AxisMeasurement": {
+      "type": "object",
+      "properties": {
+        "observed": {
+          "type": "boolean"
+        },
+        "method_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "method_digest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "method_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "observed_delta",
+                "observed_predicate",
+                "heldout_metric"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasurementValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasurementValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "normalized_result": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "input_artifact_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "normalization_profile_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "observed",
+        "method_id",
+        "method_digest",
+        "method_kind",
+        "before",
+        "after",
+        "normalized_result",
+        "confidence",
+        "source_event_ids",
+        "input_artifact_refs",
+        "normalization_profile_id"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "observed": {
+                "const": true
+              }
+            },
+            "required": [
+              "observed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "method_id": {
+                "$ref": "#/$defs/Identifier"
+              },
+              "method_digest": {
+                "$ref": "#/$defs/Digest"
+              },
+              "method_kind": {
+                "enum": [
+                  "observed_delta",
+                  "observed_predicate",
+                  "heldout_metric"
+                ]
+              },
+              "after": {
+                "$ref": "#/$defs/MeasurementValue"
+              },
+              "normalized_result": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "source_event_ids": {
+                "minItems": 1
+              },
+              "normalization_profile_id": {
+                "$ref": "#/$defs/Identifier"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed": {
+                "const": false
+              }
+            },
+            "required": [
+              "observed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "method_id": {
+                "type": "null"
+              },
+              "method_digest": {
+                "type": "null"
+              },
+              "method_kind": {
+                "type": "null"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "type": "null"
+              },
+              "normalized_result": {
+                "type": "null"
+              },
+              "confidence": {
+                "const": 0
+              },
+              "source_event_ids": {
+                "maxItems": 0
+              },
+              "input_artifact_refs": {
+                "maxItems": 0
+              },
+              "normalization_profile_id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "AxisMeasurements": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "safety": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "mastery": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "learning_progress": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "relationship": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "commitment": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "agency": {
+          "$ref": "#/$defs/AxisMeasurement"
+        },
+        "project": {
+          "$ref": "#/$defs/AxisMeasurement"
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "OutcomeMeasurementEvidence": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "outcome_measurement_evidence"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "outcome_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "based_on": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "measurement_start_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "measurement_end_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "action_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "goal_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "observed"
+                }
+              }
+            }
+          ]
+        },
+        "measurements": {
+          "$ref": "#/$defs/AxisMeasurements"
+        },
+        "milestone_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measurement_credit_policy": {
+          "const": "unique_event_milestone_axis_and_branch_outcome_axis_credit"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "outcome_id",
+        "based_on",
+        "measurement_start_sim_time_ms",
+        "measurement_end_sim_time_ms",
+        "action_ids",
+        "goal_ids",
+        "event_ids",
+        "provenance",
+        "measurements",
+        "milestone_id",
+        "measurement_credit_policy"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "body_balance": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "body_balance"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "safety": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "safety"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "mastery": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "mastery"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "learning_progress": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "learning_progress"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "relationship": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "relationship"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "commitment": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "commitment"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "agency": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "agency"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "measurements": {
+                  "properties": {
+                    "project": {
+                      "properties": {
+                        "observed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "observed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "project"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "AxisConfidence": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mastery": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "learning_progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relationship": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "commitment": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "agency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "project": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "AxisEvidenceCounts": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "safety": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "mastery": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "learning_progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "relationship": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "commitment": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "agency": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "project": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "LearnedValueWeights": {
+      "type": "object",
+      "properties": {
+        "body_balance": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "safety": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "mastery": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "learning_progress": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "relationship": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "commitment": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "agency": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        },
+        "project": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.35
+        }
+      },
+      "required": [
+        "body_balance",
+        "safety",
+        "mastery",
+        "learning_progress",
+        "relationship",
+        "commitment",
+        "agency",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "ValueFormationState": {
+      "type": "object",
+      "properties": {
+        "initialization_basis": {
+          "const": "uniform_design_prior"
+        },
+        "prior_weights": {
+          "type": "object",
+          "properties": {
+            "body_balance": {
+              "const": 0.125
+            },
+            "safety": {
+              "const": 0.125
+            },
+            "mastery": {
+              "const": 0.125
+            },
+            "learning_progress": {
+              "const": 0.125
+            },
+            "relationship": {
+              "const": 0.125
+            },
+            "commitment": {
+              "const": 0.125
+            },
+            "agency": {
+              "const": 0.125
+            },
+            "project": {
+              "const": 0.125
+            }
+          },
+          "required": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "learned_weights": {
+          "$ref": "#/$defs/LearnedValueWeights"
+        },
+        "history_salience": {
+          "$ref": "#/$defs/AxisConfidence"
+        },
+        "observed_axis_mask": {
+          "$ref": "#/$defs/AxisMask"
+        },
+        "axis_evidence_counts": {
+          "$ref": "#/$defs/AxisEvidenceCounts"
+        },
+        "confirmed_outcome_count_since_update": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "total_unique_credited_outcomes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "weight_update_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "credit_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "update_journal_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "empirical_status": {
+          "enum": [
+            "uncalibrated",
+            "grounded_history"
+          ]
+        }
+      },
+      "required": [
+        "initialization_basis",
+        "prior_weights",
+        "learned_weights",
+        "history_salience",
+        "observed_axis_mask",
+        "axis_evidence_counts",
+        "confirmed_outcome_count_since_update",
+        "total_unique_credited_outcomes",
+        "last_update_sim_time_ms",
+        "weight_update_count",
+        "credit_ledger_ref",
+        "update_journal_ref",
+        "empirical_status"
+      ],
+      "additionalProperties": false,
+      "description": "learned_weightsは長期優先度、current_value_weightsはcontext補正後の選択優先度。総和1、gate、L1上限、ledgerの一度だけ計上は実行時に検証。初期priorは工学上の規範で、主観的価値の真値ではない。"
+    },
+    "AffordanceSignificancePrediction": {
+      "type": "object",
+      "properties": {
+        "affordance_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "context_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "predicted_availability_delta": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "grounded_outcome_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "epistemic_status": {
+          "const": "predicted_not_observed"
+        },
+        "extra_reward_credit": {
+          "const": false
+        }
+      },
+      "required": [
+        "affordance_id",
+        "context_ref",
+        "predicted_availability_delta",
+        "confidence",
+        "grounded_outcome_ids",
+        "evidence_refs",
+        "epistemic_status",
+        "extra_reward_credit"
+      ],
+      "additionalProperties": false
+    },
+    "SignificanceRecord": {
+      "type": "object",
+      "properties": {
+        "significance_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "target_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "context_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "predicted_outcome": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/ValueVector"
+        },
+        "observed_axis_mask": {
+          "$ref": "#/$defs/AxisMask"
+        },
+        "confidence_by_axis": {
+          "$ref": "#/$defs/AxisConfidence"
+        },
+        "evidence_count_by_axis": {
+          "$ref": "#/$defs/AxisEvidenceCounts"
+        },
+        "grounded_outcome_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "grounded_episode_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "shared_activity_history_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "future_affordance_predictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AffordanceSignificancePrediction"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "credit_ledger_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "interpretation": {
+          "const": "contextual_grounded_outcome_prediction"
+        },
+        "subjective_feeling_verdict": {
+          "const": "not_determined"
+        }
+      },
+      "required": [
+        "significance_id",
+        "target_ref",
+        "context_ref",
+        "predicted_outcome",
+        "observed_axis_mask",
+        "confidence_by_axis",
+        "evidence_count_by_axis",
+        "grounded_outcome_ids",
+        "grounded_episode_refs",
+        "shared_activity_history_ref",
+        "future_affordance_predictions",
+        "last_update_sim_time_ms",
+        "credit_ledger_ref",
+        "interpretation",
+        "subjective_feeling_verdict"
+      ],
+      "additionalProperties": false,
+      "description": "対象とcontextに結び付く生活史。単一好感度や固定の相手bonusではない。予測をutilityへ重複加算しない。未観測軸の0はmask付き未初期化値。eligible新規軸の予測はeta=.05*cでEMA、confidenceは.95*old+.05*cという証拠品質の平滑値であり、校正済み成功確率ではない。20件/600秒gateは長期比重のみに適用する。",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "body_balance": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "body_balance": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "body_balance": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "body_balance": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "body_balance": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "safety": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "safety": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "safety": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "safety": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "safety": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "mastery": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "mastery": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "mastery": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "mastery": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "mastery": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "learning_progress": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "learning_progress": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "learning_progress": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "learning_progress": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "learning_progress": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "relationship": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "relationship": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "relationship": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "relationship": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "relationship": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "commitment": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "commitment": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "commitment": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "commitment": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "commitment": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "agency": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "agency": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "agency": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "agency": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "agency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observed_axis_mask": {
+                "properties": {
+                  "project": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "predicted_outcome": {
+                "properties": {
+                  "project": {
+                    "const": 0
+                  }
+                }
+              },
+              "confidence_by_axis": {
+                "properties": {
+                  "project": {
+                    "const": 0
+                  }
+                }
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "project": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "grounded_outcome_ids": {
+                "minItems": 1
+              },
+              "grounded_episode_refs": {
+                "minItems": 1
+              },
+              "evidence_count_by_axis": {
+                "properties": {
+                  "project": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "WorkspaceSlot": {
+      "type": "object",
+      "properties": {
+        "slot_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "content_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "content_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "content_kind": {
+          "enum": [
+            "body",
+            "percept",
+            "memory",
+            "forecast",
+            "goal",
+            "action_feedback",
+            "self_model"
+          ]
+        },
+        "source_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "salience": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "provenance": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+        },
+        "eligible_consumers": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "perception",
+              "memory",
+              "prediction",
+              "action",
+              "self_model"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "created_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expires_sim_time_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "slot_id",
+        "content_id",
+        "content_ref",
+        "content_kind",
+        "source_state",
+        "confidence",
+        "salience",
+        "provenance",
+        "eligible_consumers",
+        "created_sim_time_ms",
+        "expires_sim_time_ms"
+      ],
+      "additionalProperties": false,
+      "description": "不変blobまたは既存content IDの参照。配信可能であることと実際の利用は別。content_idとblobの一致・有効期限・provenanceは実行時に照合。"
+    },
+    "WorkspaceConsumerUse": {
+      "type": "object",
+      "properties": {
+        "slot_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "consumer": {
+          "enum": [
+            "perception",
+            "memory",
+            "prediction",
+            "action",
+            "self_model"
+          ]
+        },
+        "pass_index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "consumer_model_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "input_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "output_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "used_at_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        }
+      },
+      "required": [
+        "slot_id",
+        "consumer",
+        "pass_index",
+        "consumer_model_id",
+        "input_digest",
+        "output_ref",
+        "used_at_state"
+      ],
+      "additionalProperties": false,
+      "description": "数値処理が実際に消費した入力と出力のtrace。単に配信したことを使用と数えない。slot_id/pass_index/input_digestとconsumer権限をnumeric_pass_trace_ref内の当該passの不変slot内容に照合し、最終slotsで過去passの内容を代用しない。"
+    },
+    "WorkspaceState": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "source_state": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/StateRef"
+        },
+        "logical_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceSlot"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "passes_completed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "consumer_uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceConsumerUse"
+          },
+          "minItems": 0,
+          "maxItems": 160
+        },
+        "numeric_pass_trace_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "time_advancement_policy": {
+          "const": "once_per_commit"
+        },
+        "credit_application_policy": {
+          "const": "once_per_commit_deduplicated"
+        },
+        "waited_for_external_worker": {
+          "const": false
+        }
+      },
+      "required": [
+        "workspace_id",
+        "source_state",
+        "logical_sim_time_ms",
+        "slots",
+        "passes_completed",
+        "consumer_uses",
+        "numeric_pass_trace_ref",
+        "time_advancement_policy",
+        "credit_application_policy",
+        "waited_for_external_worker"
+      ],
+      "additionalProperties": false,
+      "description": "最大2passは同一論理時点。前commitのlatent/elapsedから最終候補を作り、時間更新を一度だけ確定する。slotsはcommit内の安定IDと最終内容を持ち、passごとの内容はnumeric_pass_trace_refに保存。単なる共有busは意識の成立を意味しない。"
+    },
+    "SelfActionObservationPrediction": {
+      "type": "object",
+      "properties": {
+        "prediction_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "candidate_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "action_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "predicted_observation_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "observed_feedback_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction_error_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observation_status": {
+          "enum": [
+            "unknown",
+            "confirmed",
+            "censored"
+          ]
+        },
+        "evidence_event_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "provenance": {
+          "allOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Provenance"
+            },
+            {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "inferred",
+                    "simulated"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "direct_external_evidence_credit": {
+          "const": false
+        }
+      },
+      "required": [
+        "prediction_id",
+        "candidate_id",
+        "action_id",
+        "embodiment_epoch",
+        "predicted_observation_ref",
+        "observed_feedback_ref",
+        "prediction_error_ref",
+        "observation_status",
+        "evidence_event_ids",
+        "confidence",
+        "provenance",
+        "direct_external_evidence_credit"
+      ],
+      "additionalProperties": false,
+      "description": "自己の身体と行為が何を変えるかという予測。予測誤差と経験信用は区別し、後者はOutcomeRecordの帰属契約を通す。",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "observation_status": {
+                "const": "confirmed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "action_id": {
+                "$ref": "#/$defs/Identifier"
+              },
+              "observed_feedback_ref": {
+                "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+              },
+              "prediction_error_ref": {
+                "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+              },
+              "evidence_event_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "observation_status": {
+                "enum": [
+                  "unknown",
+                  "censored"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_feedback_ref": {
+                "type": "null"
+              },
+              "prediction_error_ref": {
+                "type": "null"
+              },
+              "evidence_event_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MinimalSelfModel": {
+      "type": "object",
+      "properties": {
+        "self_model_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "body_ref": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "embodiment_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "model_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calibration_status": {
+          "enum": [
+            "unknown",
+            "uncalibrated",
+            "calibrating",
+            "qualified"
+          ]
+        },
+        "action_observation_predictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelfActionObservationPrediction"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "current_affordances_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agency_estimates_ref": {
+          "anyOf": [
+            {
+              "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "life_history_index_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "last_update_sim_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "correspondence_basis": {
+          "const": "body_action_observation"
+        },
+        "subjective_selfhood_verdict": {
+          "const": "not_determined"
+        }
+      },
+      "required": [
+        "self_model_id",
+        "body_ref",
+        "embodiment_epoch",
+        "model_ref",
+        "calibration_status",
+        "action_observation_predictions",
+        "current_affordances_ref",
+        "agency_estimates_ref",
+        "life_history_index_ref",
+        "last_update_sim_time_ms",
+        "correspondence_basis",
+        "subjective_selfhood_verdict"
+      ],
+      "additionalProperties": false,
+      "description": "非言語の身体・行為・感覚の対応モデル。数値予測と出所を持つ。主観的自己の存在を宣言する型ではない。",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "calibration_status": {
+                "const": "qualified"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "model_ref": {
+                "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "HypothesisAssessment": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "hypothesis_assessment"
+        },
+        "payload_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "identity": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/Identity"
+        },
+        "hypothesis_id": {
+          "enum": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "functional_mechanism",
+            "theory_indicator"
+          ]
+        },
+        "status": {
+          "enum": [
+            "not_run",
+            "supported",
+            "not_supported",
+            "inconclusive"
+          ]
+        },
+        "subjective_experience_verdict": {
+          "const": "not_determined"
+        },
+        "protocol_ref": {
+          "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+        },
+        "comparison_branch_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minItems": 0,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "effect_summary": {
+          "type": "string",
+          "maxLength": 8192
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:emotion-ai:contracts:2026-12-08-v2#/$defs/BlobRef"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        },
+        "falsification_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "alternative_explanations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "inference_limits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "assessed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assessment_is_ground_truth": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "payload_id",
+        "identity",
+        "hypothesis_id",
+        "scope",
+        "status",
+        "subjective_experience_verdict",
+        "protocol_ref",
+        "comparison_branch_ids",
+        "effect_summary",
+        "evidence_refs",
+        "falsification_conditions",
+        "alternative_explanations",
+        "inference_limits",
+        "assessed_at",
+        "assessment_is_ground_truth"
+      ],
+      "additionalProperties": false,
+      "description": "機構の効果または理論由来の指標の評価。supportedでも主観経験はnot_determined。確率やemotion真値は持たない。",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_run"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_refs": {
+                "maxItems": 0
+              },
+              "effect_summary": {
+                "const": "NOT_RUN"
+              },
+              "assessed_at": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "supported",
+                  "not_supported",
+                  "inconclusive"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_refs": {
+                "minItems": 1
+              },
+              "assessed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "comparison_branch_ids": {
+                "minItems": 2
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$comment": "外部refの解決はregistryへ05_contractsを登録して行う。ネットワーク取得やURNの推測を行わない。"
+}

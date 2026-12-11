@@ -1,0 +1,1151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emotion-ai:config:2026-12-08-v2",
+  "title": "感情AI v2 初期設定契約（未実験）",
+  "type": "object",
+  "properties": {
+    "design_id": {
+      "const": "emotion-ai-2026-12-08-v2"
+    },
+    "status": {
+      "const": "design_default_unvalidated"
+    },
+    "schema_version": {
+      "const": 2
+    },
+    "scheduler": {
+      "type": "object",
+      "properties": {
+        "core_dt_ms": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 1000
+        },
+        "goal_review_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "verbal_report_view_interval_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "important_event_interrupt": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "core_dt_ms",
+        "goal_review_ms",
+        "verbal_report_view_interval_ms",
+        "important_event_interrupt"
+      ],
+      "additionalProperties": false
+    },
+    "latent": {
+      "type": "object",
+      "properties": {
+        "group_dims": {
+          "const": [
+            512,
+            1024,
+            512
+          ]
+        },
+        "tau_s": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 1000000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "update_interval_ms": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 3600000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "input_dim": {
+          "const": 512
+        },
+        "frozen_during_life": {
+          "const": true
+        },
+        "calibration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      },
+      "required": [
+        "group_dims",
+        "tau_s",
+        "update_interval_ms",
+        "input_dim",
+        "frozen_during_life",
+        "calibration_s"
+      ],
+      "additionalProperties": false
+    },
+    "appraisal": {
+      "type": "object",
+      "properties": {
+        "active_target_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "components": {
+          "const": [
+            "relevance",
+            "anticipated_gain",
+            "anticipated_loss",
+            "controllability",
+            "uncertainty",
+            "progress_block",
+            "obligation_gap",
+            "self_discrepancy",
+            "approach_pull",
+            "avoidance_pull",
+            "expected_reciprocity",
+            "recent_prediction_error"
+          ]
+        },
+        "tau_s": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 1000000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "impulse_gain": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "event_batch_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        }
+      },
+      "required": [
+        "active_target_capacity",
+        "components",
+        "tau_s",
+        "impulse_gain",
+        "event_batch_capacity"
+      ],
+      "additionalProperties": false
+    },
+    "artificial_body": {
+      "type": "object",
+      "properties": {
+        "initial": {
+          "$ref": "#/$defs/ArtificialBody"
+        },
+        "fatigue_work_denominator_s": {
+          "type": "number",
+          "minimum": 1
+        },
+        "fatigue_rest_denominator_s": {
+          "type": "number",
+          "minimum": 1
+        },
+        "load_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "activity_loads": {
+          "type": "object",
+          "properties": {
+            "stationary": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "walk": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "sprint": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "build": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "mine": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "stationary",
+            "walk",
+            "sprint",
+            "build",
+            "mine"
+          ],
+          "additionalProperties": false
+        },
+        "rest_qualities": {
+          "type": "object",
+          "properties": {
+            "standing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "confirmed_rest": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "standing",
+            "confirmed_rest"
+          ],
+          "additionalProperties": false
+        },
+        "arousal_baseline": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "arousal_pressure_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "arousal_tau_s": {
+          "type": "number",
+          "minimum": 0.001
+        },
+        "load_tau_s": {
+          "type": "number",
+          "minimum": 0.001
+        }
+      },
+      "required": [
+        "initial",
+        "fatigue_work_denominator_s",
+        "fatigue_rest_denominator_s",
+        "load_weights",
+        "activity_loads",
+        "rest_qualities",
+        "arousal_baseline",
+        "arousal_pressure_weights",
+        "arousal_tau_s",
+        "load_tau_s"
+      ],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "const": [
+            "body_balance",
+            "safety",
+            "mastery",
+            "learning_progress",
+            "relationship",
+            "commitment",
+            "agency",
+            "project"
+          ]
+        },
+        "context_pressure_range": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -10,
+            "maximum": 10
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "uncertainty_penalty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interruption_penalty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "action_switch_margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "nutrition_target_fraction": {
+          "type": "number",
+          "minimum": 1e-06,
+          "maximum": 1
+        },
+        "body_deficit_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "prior_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.02,
+            "maximum": 0.35
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "learned_weights_enabled": {
+          "const": true
+        },
+        "measurement_channels_are_exhaustive_emotions": {
+          "const": false
+        },
+        "weight_learning": {
+          "type": "object",
+          "properties": {
+            "min_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "min_new_confirmed_outcomes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "min_update_interval_sim_ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 9007199254740991
+            },
+            "max_l1_change": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "history_salience_ema_alpha": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "history_gain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "trigger_mode": {
+              "const": "count_and_logical_time"
+            },
+            "credit_policy": {
+              "const": "branch_outcome_axis_once"
+            },
+            "outcome_counter_policy": {
+              "const": "branch_outcome_once"
+            },
+            "target_projection": {
+              "const": "bounded_simplex_euclidean"
+            }
+          },
+          "required": [
+            "min_weight",
+            "max_weight",
+            "min_new_confirmed_outcomes",
+            "min_update_interval_sim_ms",
+            "max_l1_change",
+            "history_salience_ema_alpha",
+            "history_gain",
+            "trigger_mode",
+            "credit_policy",
+            "outcome_counter_policy",
+            "target_projection"
+          ],
+          "additionalProperties": false
+        },
+        "significance_learning_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unobserved_axes_update": {
+          "const": false
+        },
+        "emergency_constraints_override_weights": {
+          "const": true
+        }
+      },
+      "required": [
+        "axes",
+        "context_pressure_range",
+        "uncertainty_penalty",
+        "interruption_penalty",
+        "action_switch_margin",
+        "nutrition_target_fraction",
+        "body_deficit_weights",
+        "prior_weights",
+        "learned_weights_enabled",
+        "measurement_channels_are_exhaustive_emotions",
+        "weight_learning",
+        "significance_learning_rate",
+        "unobserved_axes_update",
+        "emergency_constraints_override_weights"
+      ],
+      "additionalProperties": false
+    },
+    "planning": {
+      "type": "object",
+      "properties": {
+        "active_goal_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "candidate_count_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "candidate_count_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "forecast_horizons_s": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "active_goal_capacity",
+        "candidate_count_min",
+        "candidate_count_max",
+        "forecast_horizons_s"
+      ],
+      "additionalProperties": false
+    },
+    "perception": {
+      "type": "object",
+      "properties": {
+        "horizontal_fov_deg": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 360
+        },
+        "vertical_fov_deg": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "visual_range_blocks": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "pathfinding_uses_known_map_only": {
+          "const": true
+        }
+      },
+      "required": [
+        "horizontal_fov_deg",
+        "vertical_fov_deg",
+        "visual_range_blocks",
+        "pathfinding_uses_known_map_only"
+      ],
+      "additionalProperties": false
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "memory_search_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "forecast_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "language_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "background_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "max_language_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "max_forecast_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "max_background_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "max_catchup_cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "resync_if_lag_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "action_lease_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "checkpoint_interval_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "parquet_chunk_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "max_compute_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "memory_search_budget_ms",
+        "forecast_budget_ms",
+        "language_budget_ms",
+        "background_budget_ms",
+        "max_language_jobs",
+        "max_forecast_jobs",
+        "max_background_jobs",
+        "max_catchup_cycles",
+        "resync_if_lag_ms",
+        "action_lease_ms",
+        "checkpoint_interval_s",
+        "parquet_chunk_s",
+        "max_compute_retries"
+      ],
+      "additionalProperties": false
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "retrieval_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "retrieval_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "full_slot_allocation": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 256
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "recall_impulse_multiplier": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "spontaneous_recall_min_interval_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "observer_annotations_used_for_learning": {
+          "const": false
+        }
+      },
+      "required": [
+        "retrieval_min",
+        "retrieval_max",
+        "full_slot_allocation",
+        "recall_impulse_multiplier",
+        "spontaneous_recall_min_interval_s",
+        "observer_annotations_used_for_learning"
+      ],
+      "additionalProperties": false
+    },
+    "relationship": {
+      "type": "object",
+      "properties": {
+        "beta_prior": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1e-06,
+            "maximum": 1000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "posterior_total_cap": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "evidence_cap": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "beta_prior",
+        "posterior_total_cap",
+        "evidence_cap"
+      ],
+      "additionalProperties": false
+    },
+    "learning": {
+      "type": "object",
+      "properties": {
+        "online_head_lr": {
+          "type": "number",
+          "minimum": 1e-09,
+          "maximum": 0.1
+        },
+        "gradient_norm_max": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "trigger_new_outcomes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "trigger_s": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 86400
+        },
+        "new_old_ratio": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "pretrain_initial_episodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "pretrain_episode_s": {
+          "type": "number",
+          "minimum": 1
+        },
+        "pretrain_split": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "pretrain_long_stream_count": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 9007199254740991
+        },
+        "pretrain_long_stream_s": {
+          "type": "number",
+          "minimum": 1
+        },
+        "tbptt_updates": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "slow_future_target_s": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "pretrain_loss_weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 6,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "online_head_lr",
+        "gradient_norm_max",
+        "batch_size",
+        "trigger_new_outcomes",
+        "trigger_s",
+        "new_old_ratio",
+        "pretrain_initial_episodes",
+        "pretrain_episode_s",
+        "pretrain_split",
+        "pretrain_long_stream_count",
+        "pretrain_long_stream_s",
+        "tbptt_updates",
+        "slow_future_target_s",
+        "pretrain_loss_weights"
+      ],
+      "additionalProperties": false
+    },
+    "lifecycle": {
+      "type": "object",
+      "properties": {
+        "automatic_terminal_age": {
+          "const": false
+        },
+        "pause_logical_time_during_technical_stop": {
+          "const": true
+        },
+        "preserve_identity_after_body_death": {
+          "const": true
+        },
+        "body_respawn_mode": {
+          "const": "normal_client_request"
+        },
+        "auto_rollback_shared_world": {
+          "const": false
+        },
+        "experiments_require_distinct_branch": {
+          "const": true
+        }
+      },
+      "required": [
+        "automatic_terminal_age",
+        "pause_logical_time_during_technical_stop",
+        "preserve_identity_after_body_death",
+        "body_respawn_mode",
+        "auto_rollback_shared_world",
+        "experiments_require_distinct_branch"
+      ],
+      "additionalProperties": false
+    },
+    "logging": {
+      "type": "object",
+      "properties": {
+        "full_core_numeric_each_commit": {
+          "const": true
+        },
+        "durable_before_commit": {
+          "const": true
+        },
+        "parquet_is_rebuildable_projection": {
+          "const": true
+        },
+        "automatic_log_deletion": {
+          "const": false
+        },
+        "llm_hidden_activations_required": {
+          "const": false
+        },
+        "pause_on_unrecoverable_logging_failure": {
+          "const": true
+        },
+        "full_workspace_and_consumer_usage_each_commit": {
+          "const": true
+        },
+        "full_value_learning_credit": {
+          "const": true
+        },
+        "full_minimal_self_model": {
+          "const": true
+        },
+        "candidate_valence_is_subjective_truth": {
+          "const": false
+        }
+      },
+      "required": [
+        "full_core_numeric_each_commit",
+        "durable_before_commit",
+        "parquet_is_rebuildable_projection",
+        "automatic_log_deletion",
+        "llm_hidden_activations_required",
+        "pause_on_unrecoverable_logging_failure",
+        "full_workspace_and_consumer_usage_each_commit",
+        "full_value_learning_credit",
+        "full_minimal_self_model",
+        "candidate_valence_is_subjective_truth"
+      ],
+      "additionalProperties": false
+    },
+    "bindings": {
+      "type": "object",
+      "properties": {
+        "minecraft_server": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "bot_driver": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "server_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minecraft_protocol": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_bundle_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "qualification_report": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "minecraft_server",
+        "bot_driver",
+        "server_revision",
+        "minecraft_protocol",
+        "model_bundle_id",
+        "qualification_report"
+      ],
+      "additionalProperties": false
+    },
+    "performance_targets": {
+      "type": "object",
+      "properties": {
+        "core_p99_ms": {
+          "type": "number",
+          "minimum": 1
+        },
+        "core_deadline_ms": {
+          "type": "number",
+          "minimum": 1
+        },
+        "core_deadline_miss_ratio_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hardware_profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "core_p99_ms",
+        "core_deadline_ms",
+        "core_deadline_miss_ratio_max",
+        "hardware_profile"
+      ],
+      "additionalProperties": false
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "slot_capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "max_recurrent_passes_per_commit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "consumers": {
+          "const": [
+            "perception",
+            "memory",
+            "prediction",
+            "action",
+            "self_model"
+          ]
+        },
+        "time_advance_per_commit": {
+          "const": 1
+        },
+        "event_impulse_applications_per_commit": {
+          "const": 1
+        },
+        "evidence_credit_applications_per_commit": {
+          "const": 1
+        },
+        "wait_for_external_workers": {
+          "const": false
+        },
+        "consumer_usage_trace_required": {
+          "const": true
+        },
+        "adds_latent_dimensions": {
+          "const": false
+        }
+      },
+      "required": [
+        "slot_capacity",
+        "max_recurrent_passes_per_commit",
+        "consumers",
+        "time_advance_per_commit",
+        "event_impulse_applications_per_commit",
+        "evidence_credit_applications_per_commit",
+        "wait_for_external_workers",
+        "consumer_usage_trace_required",
+        "adds_latent_dimensions"
+      ],
+      "additionalProperties": false
+    },
+    "minimal_self_model": {
+      "type": "object",
+      "properties": {
+        "qualification_status": {
+          "const": "unbound"
+        },
+        "correspondence_basis": {
+          "const": "body_action_observation"
+        },
+        "grounding_required": {
+          "const": true
+        },
+        "language_report_is_required": {
+          "const": false
+        },
+        "subjective_selfhood_verdict": {
+          "const": "not_determined"
+        }
+      },
+      "required": [
+        "qualification_status",
+        "correspondence_basis",
+        "grounding_required",
+        "language_report_is_required",
+        "subjective_selfhood_verdict"
+      ],
+      "additionalProperties": false
+    },
+    "verbal_report_view": {
+      "type": "object",
+      "properties": {
+        "items_max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "memory_evidence_max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "full_internal_log_access": {
+          "const": false
+        },
+        "limits_define_conscious_capacity": {
+          "const": false
+        }
+      },
+      "required": [
+        "items_max",
+        "memory_evidence_max",
+        "full_internal_log_access",
+        "limits_define_conscious_capacity"
+      ],
+      "additionalProperties": false
+    },
+    "research": {
+      "type": "object",
+      "properties": {
+        "primary_fixture": {
+          "const": "F-HOME-02"
+        },
+        "hypotheses": {
+          "const": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04"
+          ]
+        },
+        "subjective_experience_verdict": {
+          "const": "not_determined"
+        },
+        "computational_sufficiency": {
+          "const": "open_hypothesis"
+        },
+        "suffering_amplification_required": {
+          "const": false
+        }
+      },
+      "required": [
+        "primary_fixture",
+        "hypotheses",
+        "subjective_experience_verdict",
+        "computational_sufficiency",
+        "suffering_amplification_required"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "design_id",
+    "status",
+    "schema_version",
+    "scheduler",
+    "latent",
+    "appraisal",
+    "artificial_body",
+    "values",
+    "planning",
+    "perception",
+    "runtime",
+    "memory",
+    "relationship",
+    "learning",
+    "lifecycle",
+    "logging",
+    "bindings",
+    "performance_targets",
+    "workspace",
+    "minimal_self_model",
+    "verbal_report_view",
+    "research"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ArtificialBody": {
+      "type": "object",
+      "properties": {
+        "fatigue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "load_trace": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "arousal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rest_quality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "fatigue",
+        "load_trace",
+        "arousal",
+        "rest_quality"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
