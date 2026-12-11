@@ -17,7 +17,7 @@ C15	VAL-007/VAL-005	GR-D02	observer/persistence/training-model/post-reflection	P
 C16	VAL-007/VAL-006	GR-D02	observer/training-model	複数版のモデル・ブラウザ	復元したlatent間の未確認の座標対応を画面で識別	schema・正規化・モデル移行の全時系列表示とexportを検査	NOT_RUN
 C17	VAL-007/C-035	GR-D06	workspace-core/worker-rpc	1pass・2pass・遅延worker・PostgreSQL	参照Workspaceのpass別履歴と復旧・共有先を記録	遅延と再起動を組み合わせて各commitの時間・身体・impulse・信用を照合	NOT_RUN
 C18	VAL-007/C-057	GR-D07/08	value-formation/reference-run/online-head	合成列・PostgreSQL	比重の件数かつ時間条件とheadの独立した開始条件を検証	全入力種・有効cycle・根拠を同じ統合個体で境界比較	NOT_RUN
-G01	VAL-008/R-007	GR-D05	minecraft-probe	Minecraftの通路と障害物	移動・視線・再接続を個別に確認	遮られた歩行と通過可能な歩行を同じ個体で観測し再接続後も照合	NOT_RUN
+G01	VAL-008/R-007	GR-D05	minecraft-probe	Minecraftの通路と障害物	REFERENCE_ONLYの私有3世界で通常歩行・前後の目印の視認・壁面での停止・再接続後の本人観測をサーバーと照合	登録した形状・版での機能試験（実測・再読は acceptance-runs/G01-reference.json）	PASS
 G02	VAL-008/R-007	GR-D05	minecraft-probe/body-life	食料・受領者・Minecraft	通常の食事・譲渡・収納枠の再観測に専用世界で成功した例あり	取得から接続断後の絶対在庫まで版とサーバー量を比較	NOT_RUN
 G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・建築資材・共同作業者	設置・採掘・工作の個別操作が可能	自宅建築途中で停止し世界と目的と元の共同作業歴を突合	NOT_RUN
 G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN

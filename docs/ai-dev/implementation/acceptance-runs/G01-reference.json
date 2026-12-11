@@ -1,0 +1,410 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "G01",
+  "specification": [
+    "VAL-008",
+    "R-007"
+  ],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "source": {
+    "task": "T05l",
+    "candidate_revision": 4,
+    "formal_gate_invocation": 3,
+    "implementation_commit": "cb1fdeecf19c119820323afa2c34ac3f94347baa",
+    "tree": "ba79b29b224c799b8480c3bcea8fee44974187d3",
+    "gate_base": "5fe945d40463f40ccfd60e9d8e838f91e17826ee",
+    "workflow_task_sha256": "c9bf135a28ec35dd6b87bb9cc53db7bd59d5c214c4f55263607fb15dd8a2b22e",
+    "workflow_source_sha256": "bb4a6b9febf334fd3ab18c0e302381c3e1727cc812eb8a9b7642a7df66e6accd",
+    "gated_source_files": 344,
+    "tester_evidence_sha256": "194b87f6cc8320d7312b61ab102c2bddceb49916970a9477d0c2dd946c56517a",
+    "reviewer_evidence_sha256": "63ba8291bfa5a167efdc245f46811cb3c8e7617a19521fcfe9e154a0ddae215d"
+  },
+  "environment": {
+    "platform": "Linux 6.18.66 x86_64; same boot and time namespace for the server controller and client processes",
+    "server": "Pumpkin 0.2.2+26.3-26.70, Rust 1.100.1, no default features",
+    "pumpkin_revision": "78a398a077bf4dbc74e42f718a9b042478a47a65",
+    "pumpkin_sha256": "220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9",
+    "client": "Azalea with Rust nightly-2026-12-09",
+    "azalea_revision": "d9735f79bb9837503eb4e72af2090d8c1ed2aee7",
+    "java_version": "26.3",
+    "protocol": 777,
+    "world": "Single private loopback server per run, fixed seed 1798626643491924375, peaceful survival and offline account MoveResident. A setup login precedes two ordinary measured connections in one overworld."
+  },
+  "protocol": {
+    "geometry_registration_sha256": "dacf0b4de2396bf62099e87642f66924e063dfc2c319b0ab22213c27ec35ebd8",
+    "correction_and_clock_registration_sha256": "3ca5dd3d410712db7bd882aaf3bc7dbb4d96ffb46ad68729e3840e0b7def88f0",
+    "window": "Eight held-forward samples in the clear and the final eight of 32 approaching the full-cube wall. Elapsed 550–1050 ms per window; clear progress >2 blocks, contact displacement ≤0.001 block, client center z=11−width/2 ±0.001. All sampled centers stay within this lane.",
+    "own_observations": "46 walking and rejoin samples per world. Player-side standing body, forward intent and last sent input, horizontal collision, received HUD health, bounded first-surface rays in the received lit chunk, packet ordinal and clock. Each measured connection has one all-absolute initial pose and no later motion correction through completion.",
+    "checkpoints": [
+      "start",
+      "turned",
+      "free_stop",
+      "held",
+      "stopped",
+      "rejoined"
+    ],
+    "oracle": "Seven read-only server replies at each stationary measured checkpoint, plus seven during setup. Match the raw log at ordered byte offsets against position, rotation, health, UUID, world clock and both fixture blocks. Controller releases each checkpoint without sending the results to the player. The stopped and rejoined checks occur on the same continuing server.",
+    "sight": "Pairs below count rays hitting the central glowstone at [8,201,11] and the rear shroomlight at [8,201,1], in that order. The five pairs are taken at start, turned, free_stop, stopped, rejoined. The turned yaw is 180 degrees. Other samples face forward with yaw 0 degrees. Each world independently observes the marker switch and its reversal."
+  },
+  "replay_archive": {
+    "file": "G01-r4-captures.tar.gz",
+    "sha256": "f8f8a8f1de5b808f15a40513c781c7d57b8be3c0206436883c688dc356f80f6a",
+    "runs": 3,
+    "receipt_members_per_run": 14,
+    "description": "Exact original bytes of each receipt and its covered files. The per-run receipt hashes were recorded separately at acquisition."
+  },
+  "physical_runs": [
+    {
+      "directory": "formal",
+      "origin": "T05l formal gate, combined candidate",
+      "receipt_sha256": "20f5e49c4af0f0d121714372817cf0f92344a863206d8566f58ff02e55cc2c3d",
+      "cold_read": {
+        "scope": "g01-1797016145351827329",
+        "g01_qualified": true,
+        "motion_attribution": "ordinary_uncorrected",
+        "mode": "REFERENCE_ONLY",
+        "physical_protocol": 777,
+        "actor": "MoveResident",
+        "uuid": "dff05613-0e2c-3329-9b3c-8b4ba4d1723c",
+        "sessions": [
+          "azalea.3197849.1797016154328745255",
+          "azalea.3197939.1797016163580438175"
+        ],
+        "ordinary_samples": 46,
+        "clear_window_ms": 698,
+        "clear_progress_blocks": 2.9446517739788414,
+        "contact_window_ms": 700,
+        "contact_progress_blocks": 0.0,
+        "contact_center_z": 10.699999988079071,
+        "start": [
+          8.5,
+          200.0,
+          3.5
+        ],
+        "free_stop": [
+          8.5,
+          200.0,
+          6.949989930114065
+        ],
+        "stopped": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "reconnected": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "server_ticks": [
+          225,
+          232,
+          272,
+          340,
+          352,
+          405
+        ],
+        "model_digest": null
+      },
+      "player_entity_id_walk_and_rejoin": [
+        51,
+        73
+      ],
+      "checkpoint_ray_hits": [
+        [
+          9,
+          0
+        ],
+        [
+          0,
+          342
+        ],
+        [
+          49,
+          0
+        ],
+        [
+          1836,
+          0
+        ],
+        [
+          1836,
+          0
+        ]
+      ]
+    },
+    {
+      "directory": "tester-movement",
+      "origin": "Independent tester, movement candidate before C06 integration",
+      "receipt_sha256": "30c8d7795c7b768e327f8830c5417826edd5be1d60ade9837d1a0d6e040ec863",
+      "cold_read": {
+        "scope": "g01-1797015571799835120",
+        "g01_qualified": true,
+        "motion_attribution": "ordinary_uncorrected",
+        "mode": "REFERENCE_ONLY",
+        "physical_protocol": 777,
+        "actor": "MoveResident",
+        "uuid": "dff05613-0e2c-3329-9b3c-8b4ba4d1723c",
+        "sessions": [
+          "azalea.3162735.1797015581444553706",
+          "azalea.3162830.1797015590649728965"
+        ],
+        "ordinary_samples": 46,
+        "clear_window_ms": 699,
+        "clear_progress_blocks": 2.9446517739788414,
+        "contact_window_ms": 701,
+        "contact_progress_blocks": 0.0,
+        "contact_center_z": 10.699999988079071,
+        "start": [
+          8.5,
+          200.0,
+          3.5
+        ],
+        "free_stop": [
+          8.5,
+          200.0,
+          6.949989930114065
+        ],
+        "stopped": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "reconnected": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "server_ticks": [
+          238,
+          245,
+          284,
+          353,
+          365,
+          417
+        ],
+        "model_digest": null
+      },
+      "player_entity_id_walk_and_rejoin": [
+        15,
+        16
+      ],
+      "checkpoint_ray_hits": [
+        [
+          9,
+          0
+        ],
+        [
+          0,
+          342
+        ],
+        [
+          49,
+          0
+        ],
+        [
+          1836,
+          0
+        ],
+        [
+          1836,
+          0
+        ]
+      ]
+    },
+    {
+      "directory": "tester-combined",
+      "origin": "Independent tester, 344-file combined candidate byte-identical to the gate",
+      "receipt_sha256": "c5d42aee8ec2a26600a1390b032c498f97c1e19e62f58a9b5fdc14f909c6b475",
+      "cold_read": {
+        "scope": "g01-1797015920955268618",
+        "g01_qualified": true,
+        "motion_attribution": "ordinary_uncorrected",
+        "mode": "REFERENCE_ONLY",
+        "physical_protocol": 777,
+        "actor": "MoveResident",
+        "uuid": "dff05613-0e2c-3329-9b3c-8b4ba4d1723c",
+        "sessions": [
+          "azalea.3190819.1797015930568020647",
+          "azalea.3191497.1797015939889856191"
+        ],
+        "ordinary_samples": 46,
+        "clear_window_ms": 723,
+        "clear_progress_blocks": 2.9446517739788414,
+        "contact_window_ms": 686,
+        "contact_progress_blocks": 0.0,
+        "contact_center_z": 10.699999988079071,
+        "start": [
+          8.5,
+          200.0,
+          3.5
+        ],
+        "free_stop": [
+          8.5,
+          200.0,
+          6.949989930114065
+        ],
+        "stopped": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "reconnected": [
+          8.5,
+          200.0,
+          10.699999988079071
+        ],
+        "server_ticks": [
+          238,
+          245,
+          285,
+          354,
+          366,
+          419
+        ],
+        "model_digest": null
+      },
+      "player_entity_id_walk_and_rejoin": [
+        13,
+        14
+      ],
+      "checkpoint_ray_hits": [
+        [
+          9,
+          0
+        ],
+        [
+          0,
+          342
+        ],
+        [
+          49,
+          0
+        ],
+        [
+          1836,
+          0
+        ],
+        [
+          1836,
+          0
+        ]
+      ]
+    }
+  ],
+  "earlier_evidence": {
+    "legacy_physical_receipts": [
+      {
+        "revision": 1,
+        "receipt_sha256": "b9c95482ed4b9f6b5c640874361021ecc33a30035c6163cce223a9e44c7c2eda",
+        "attribution": "legacy_corrections_unmeasured",
+        "g01_qualified": false
+      },
+      {
+        "revision": 2,
+        "receipt_sha256": "46318c3abcb9700d40f8b4c34d5fd995ca003dbe4ba46e146417f9b8f7f4f089",
+        "attribution": "legacy_partial_correction_coverage",
+        "g01_qualified": false
+      },
+      {
+        "revision": 3,
+        "receipt_sha256": "8b2061524a1fe021b2d87786a7d5902456ec4220bbb26f09431b5bfd865d5062",
+        "attribution": "legacy_handover_unbounded",
+        "g01_qualified": false
+      }
+    ],
+    "earlier_physical_failures": [
+      "A development run never confirmed the wall placement and ended before obtaining a receipt.",
+      "A loaded-host run advanced 1.900658 blocks in 615 ms, below the preregistered clear threshold.",
+      "A separate setup resulted in an ungrounded start. Both the threshold failure and ungrounded capture remain failures."
+    ],
+    "archived_counterexamples": [
+      {
+        "control": "labeled-position-correction-fixture",
+        "receipt_sha256": "34e22cf90964756e0f5081cd2bad1ed40c13da0cdcf266ca256bde061302488c",
+        "r4_exit": 1,
+        "reason": "a new absolute correction occurred during the measured walk"
+      },
+      {
+        "control": "initial-mixed-relative-velocity",
+        "receipt_sha256": "ddb8e08ebb30725dafe65c5d49e10df6c00f534d9c89f0a4e0a3ce45aa2f264f",
+        "r4_exit": 1,
+        "reason": "mixed or unknown initial login pose"
+      },
+      {
+        "control": "old-end-after-rejoin-login",
+        "receipt_sha256": "6f2bf50aa372d4619e114a4a1f5972a456a53fb6a2107e755a76126d7f9ef546",
+        "r4_exit": 1,
+        "reason": "overlapping or reversed process handover"
+      },
+      {
+        "control": "rejoin-login-from-prior-life",
+        "receipt_sha256": "32c3e5a0e2986ff19c47cc9b5496fc3ffcf5f776d8b03b18081edbf623c11521",
+        "r4_exit": 1,
+        "reason": "overlapping or reversed process handover"
+      }
+    ],
+    "controls": "The examples are deliberately altered copies with their own correct receipts. The older readers accepted them. R4 rejects the added absolute position, mixed initial velocity, and both cross-session histories. The earlier native ECS decoder control showed a local compact rotation can affect the own gaze. The R4 archive tests cover rotation, velocity and clock boundaries including equal milliseconds and 1 ms overlap."
+  },
+  "publication_replication": {
+    "role": "Additional source-build reproduction in a fresh private world, separate from the three original T05l runs.",
+    "implementation_commit": "cb1fdeecf19c119820323afa2c34ac3f94347baa",
+    "receipt_sha256": "b75d15af4f5df0fd33e8ceec36d835aa1a5babe05d145505f93ec1b47bbcda17",
+    "measurements": {
+      "scope": "g01-1797016669367564587",
+      "g01_qualified": true,
+      "motion_attribution": "ordinary_uncorrected",
+      "mode": "REFERENCE_ONLY",
+      "physical_protocol": 777,
+      "actor": "MoveResident",
+      "uuid": "dff05613-0e2c-3329-9b3c-8b4ba4d1723c",
+      "sessions": [
+        "azalea.3215715.1797016678551513469",
+        "azalea.3215806.1797016687810736930"
+      ],
+      "ordinary_samples": 46,
+      "clear_window_ms": 699,
+      "clear_progress_blocks": 2.9446517739788414,
+      "contact_window_ms": 702,
+      "contact_progress_blocks": 0.0,
+      "contact_center_z": 10.699999988079071,
+      "start": [
+        8.5,
+        200.0,
+        3.5
+      ],
+      "free_stop": [
+        8.5,
+        200.0,
+        6.949989930114065
+      ],
+      "stopped": [
+        8.5,
+        200.0,
+        10.699999988079071
+      ],
+      "reconnected": [
+        8.5,
+        200.0,
+        10.699999988079071
+      ],
+      "server_ticks": [
+        229,
+        236,
+        276,
+        343,
+        356,
+        409
+      ],
+      "model_digest": null
+    }
+  },
+  "limits": [
+    "One seeded private survival fixture with one full-cube wall and one reconnect per run. The server samples six stationary gameplay checkpoints, while the client samples the route. No continuous server trajectory was measured.",
+    "The two sight targets are registered illuminated surfaces in a headless geometry and light observation. Other shapes, terrain or visual modalities need their own measurements.",
+    "Offline UUID and the local operator’s separately retained receipt define this experiment’s identity and archive trust. This functional result measures no learned model, simulated life, human shared-world LIVE operation or subjective experience."
+  ]
+}

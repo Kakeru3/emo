@@ -31,24 +31,70 @@ cd "$fixture/server"
 
 コンソールに Java Edition が 127.0.0.1:25579 で起動したことを確認する。専用世界は `$fixture/server/world` に保存される。既存の同一世界を再開する際は同じ `$fixture/server` で同じ binary を起動する。
 
-## G01 私有世界の歩行、壁との衝突、視線と再接続
+## G01 私有世界の歩行、視線、壁との衝突と再接続
 
-Linux で固定済み Pumpkin、Azalea と offline survival の本人 MoveResident を使う。各回は新規世界・新規出力先・空き loopback port を指定する。形状、観測区間、閾値は `fixture/movement-g01.md` に登録している。研究者が最初のログイン前にサーバーの対象chunkをロードし、足場・発光壁・背後の目印の配置応答を確認する。準備プレイヤーは地形を受け取り、新しい絶対位置通知と接地を確認する。実験者がサーバーでも開始姿勢を照合してから測定用ログインへ進む。測定セッションでは通常プレイヤーのキーと視線だけを動かす。設定用ログイン、歩行、再接続はそれぞれ別プロセスで、同じ専用サーバーが動き続ける。
+G01 は固定した Minecraft Java 26.3（protocol 777）の通常プレイヤーで **PASS / REFERENCE_ONLY**。新規の私有世界3個で、同じサバイバル個体 MoveResident の歩行・視線変更・衝突・切断と再接続を測定した。研究者は準備ログインで通路と目印を設置し、測定時は独立したサーバー照会で位置・向き・体力・UUID・時刻・目印を照合した。プレイヤーは各観測点で次へ進む合図だけを受け取る。[試験条件](fixture/movement-g01.md)・[補正と時計の登録](fixture/movement-g01-corrections.md)・[3試行の測定値と以前の失敗例](../../docs/ai-dev/implementation/acceptance-runs/G01-reference.json)
+
+3世界とも幅0.600000024の身体が同じ前進入力で空いた通路を2.944652ブロック進み、壁面 z=11 の手前で中心が z=10.699999988 に止まった。登録した各8標本の区間は通路698〜723 ms、接触686〜701 msで、接触区間の変位は全て0だった。開始時は前方の発光壁に9本の視線が当たり、背後の目印は見えなかった。180度向くと壁は視野から外れ、背後の目印に342本の視線が当たった。停止時と新しい接続で前方の壁に当たった視線は各1836本で、UUID・位置・向き・体力もサーバーと一致した。各試行の証拠は本人の46標本、測定中の6定点×7応答と準備時の7応答。試験器は学習モデルを使わず、実参加者との生活は M6-LIVE で扱う。
+
+### 原本3試行を再読する
+
+公開した3試行の圧縮ファイルには、各回の `receipt.json` とそれに束縛された14ファイルの原文を収めた。Linux、Git、Rustup、Cリンカー、tar/gzip、sha256sum、jq を使用する。次のコマンドをリポジトリ直下から実行すると、受入時のソースと独立した lockfile で通常プレイヤーと測定器をビルドし、保存済みの各試行を別プロセスで検証できる。依存の初回取得にはネットワークか事前に用意した Cargo キャッシュが必要。
 
 ```sh
-cargo +nightly-2026-12-09 build --locked --bins --manifest-path crates/minecraft-probe/Cargo.toml
-"$CARGO_TARGET_DIR/debug/gateway-trial" movement "$PUMPKIN" "$NEW_DIR" "$PORT"
-"$CARGO_TARGET_DIR/debug/gateway-trial" movement-read "$NEW_DIR" "$RECEIPT_SHA256"
-"$CARGO_TARGET_DIR/debug/gateway-trial" movement-timeline "$NEW_DIR"
-EMO_G01_ARCHIVE="$NEW_DIR" cargo +nightly-2026-12-09 test --locked \
-  --manifest-path crates/minecraft-probe/Cargo.toml independent_recorded_controls -- --ignored
+set -eu
+g01_runs=$(realpath docs/ai-dev/implementation/acceptance-runs)
+g01_report="$g01_runs/G01-reference.json"
+g01_tmp=$(mktemp -d)
+mkdir "$g01_tmp/src" "$g01_tmp/captures"
+git archive cb1fdeecf19c119820323afa2c34ac3f94347baa -o "$g01_tmp/source.tar"
+tar -xf "$g01_tmp/source.tar" -C "$g01_tmp/src"
+g01_manifest="$g01_tmp/src/crates/minecraft-probe/Cargo.toml"
+export CARGO_TARGET_DIR="${G01_TARGET_DIR:-$g01_tmp/build}"
+cargo +nightly-2026-12-09 build --locked --bins --manifest-path "$g01_manifest"
+g01_runner="$CARGO_TARGET_DIR/debug/gateway-trial"
+
+g01_capture="$g01_runs/G01-r4-captures.tar.gz"
+printf '%s  %s\n' "$(jq -er .replay_archive.sha256 "$g01_report")" "$g01_capture" | sha256sum -c -
+tar -xzf "$g01_capture" -C "$g01_tmp/captures"
+for name in formal tester-movement tester-combined; do
+    receipt=$(jq -er --arg name "$name" '.physical_runs[] | select(.directory == $name).receipt_sha256' "$g01_report")
+    "$g01_runner" movement-read "$g01_tmp/captures/$name" "$receipt" > "$g01_tmp/$name.json"
+    jq -e --arg name "$name" --slurpfile actual "$g01_tmp/$name.json" \
+        '.physical_runs[] | select(.directory == $name).cold_read == $actual[0]' "$g01_report"
+done
 ```
 
-`movement` が出した `receipt_sha256` を出力先とは別に保持して読取コマンドに渡す。検査は本人の実測46行（自分の姿勢、通常の前進キー状態・最後に送った入力、水平衝突、SetHealthと視覚の受信順、照明付き初回表面ray）と研究者専用の42読取を突合する。試験中、プレイヤーに届くIPCは観測点を進める固定の合図だけである。実際の演算に使った2個のbinaryのhash、サーバーartifact、版、準備コマンドとサーバーの生ログを同じreceiptに束縛する。接続の順序と停止前後のPos・Rotation・Health・UUID、サーバー時刻・壁と目印を生ログ中のoffsetから照合する。読取はサーバーを起動しない。途中終了例の実測時刻・座標・入力状態・サーバー原文は movement-timeline でも読める。これは原記録の診断表示で、合格を返さない。ファイル群と外部に保管したdigestの一致はこの私有実験者の保管範囲で確認できる。
+3回とも `true` なら当時の測定値を再計算できた。履歴の改変に対する検査も同じ原本から実行できる。次は検査用コピーの入力・衝突・視覚・再接続・サーバーログの参照先を変更し、正しい原本との差を検出する Rust の検査である。包み直した記録に正しいダイジェストを付けて行う補正・時計対照も含め、各コマンドで1テストが実行される。
 
-開発時の新規世界では前進区間706msに2.944652ブロック進み、壁では同じ前進キーを保持した698msで変位0だった。幅0.600000024の本人が止まったz=10.699999988は壁面z=11から幅の半分だけ手前にある。視線を反転すると見える発光目印も入れ替わった。通常切断後の新しい接続でも同じUUID、座標・視線・壁を読み、各接続の本人HPとサーバーHPが一致した。停止点と再接続点のサーバーtickは635、691だった。これは固定された歩行試験器による標本で、予測モデルや自律操作は使っていない。経路上の任意の瞬間のサーバー位置、栄養の永続性、他の衝突形状、実参加者との生活は測定対象外。
+```sh
+export EMO_G01_ARCHIVE="$g01_tmp/captures/formal"
+export EMO_G01_CONTROL_DIR="$g01_tmp/motion-controls"
+export EMO_G01_CLOCK_CONTROLS="$g01_tmp/clock-controls"
+for check in independent_recorded_controls rejects_interval_and_pre_sample_corrections host_clock_controls; do
+    cargo +nightly-2026-12-09 test --locked --manifest-path "$g01_manifest" \
+        --bin gateway-trial "$check" -- --ignored
+done
+```
 
-G01の現行試行は開始前に `fixture/movement-g01-corrections.md` と実行ファイルを固定する。protocol 777 の受領順について、歩行・再接続それぞれで、ログインと最初の絶対同期を同一の本人に結び付ける。初期位置・向き・速度に関する9フラグ、ゼロ速度、姿勢を検査し、最後の観測まで各フレームの処理水位を照合する。本人宛ての回転のみの更新も含め、姿勢・速度への追加入力、不明な経路、受領欠落を観測した区間は採用しない。`movement-read` は旧試行の原本に対しても実行できる。原本の測定値を再計算し、旧版で未計測の帰属について `g01_qualified:false` を返す。v1 の記録は `legacy_corrections_unmeasured`、v2 は `legacy_partial_correction_coverage` と表示する。既に記録された訂正と矛盾する場合は失敗する。
+### 新しい私有世界で測定する
+
+上記のビルド済み測定器に加え、登録済みの Pumpkin 実行ファイルを `PUMPKIN` に指定する。上流のソースは commit `78a398a077bf4dbc74e42f718a9b042478a47a65`、Rust 1.100.1、`--no-default-features`。取得とビルド例は本書冒頭にある。原本と同じ登録で起動するには下記のバイナリ SHA-256 が一致する必要がある。同じ commit の別ビルドでもリンカーや環境でバイト列は変わり得る。サーバーバイナリは外部依存で、上記の保存原本の再読はビルドした測定器だけで行える。
+
+```sh
+: "${PUMPKIN:?登録済みの Pumpkin 実行ファイルを指定してください}"
+printf '%s  %s\n' 220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9 "$PUMPKIN" | sha256sum -c -
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+g01_new=$(mktemp -d)
+"$g01_runner" movement "$PUMPKIN" "$g01_new/world" "$port" > "$g01_new/result.json"
+receipt=$(jq -er .receipt_sha256 "$g01_new/result.json")
+"$g01_runner" movement-read "$g01_new/world" "$receipt" > "$g01_new/read.json"
+jq -es '.[0].measurements == .[1] and .[1].g01_qualified and
+    .[1].motion_attribution == "ordinary_uncorrected" and .[1].ordinary_samples == 46' \
+    "$g01_new/result.json" "$g01_new/read.json"
+```
+
+この手順は Python 3 で空き loopback port を選ぶ。測定器とプレイヤーは同一Linuxホスト・時刻名前空間で動かし、試行の receipt を観測ファイルと別に保管する。タイミング、ゲームtick、接続ID、receiptは新しい世界ごとに変わる。中断時は `"$g01_runner" movement-timeline "$g01_new/world"` で残った標本を診断できる。サーバーで照合したのは停止した定点で、途中の身体は標本ごとに観測した。ほかの衝突形状や連続的なサーバー軌跡の測定は別の試験を要する。
 
 ## 実行と保存確認
 
