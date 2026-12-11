@@ -30,3 +30,11 @@ cargo run --locked -p emo-contracts -- smoke
 ```
 
 単一のrecord、設定ファイル、受信バイト列を検査する手順は[契約検査CLI](crates/contracts/README.md)に記載した。
+
+## 経験から選択までを追う
+
+```sh
+cargo run --locked -p value-formation --example history-choice
+```
+
+同じ候補・予測・費用で、八軸の履歴から変わった長期比重がどのcommitの選択に作用するかを表示する。引数に `0` を渡すと、観測結果がゼロの対照を実行する。入力と解釈の範囲は[参照選択の手順](crates/value-formation/README.md)を参照。

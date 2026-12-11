@@ -1,6 +1,8 @@
 //! C-057 long-term weight arithmetic over caller-supplied, credited history.
 
+pub mod choice;
 pub mod ledger;
+pub mod meaning;
 
 use std::fmt::{self, Display};
 
