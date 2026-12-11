@@ -21,6 +21,8 @@ cargo test --workspace --locked
 
 各タスクは初回を含め必須チェック最大4回。同一原因が2回なら分類し直す。設計基準はv2とGR-D01〜08。タスク別の範囲と業務試験IDはplan.md、可変の実行状態と対象digestは外部台帳を見る。CLIの入力例はルートREADMEに記載する。
 
+保存した実装、試験の対象、モデル資格、継続条件は[実装と資格の引き継ぎ](implementation-status.md)で確認できる。
+
 ## 実機候補の調査
 
 2026-12-11、この機器でNVIDIA GeForce GTX 1650とVulkanのdiscrete GPUを検出した。GPUの列挙だけで学習済みモデルを資格認定しない。
