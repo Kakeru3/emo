@@ -110,7 +110,7 @@ pub fn view(eye: [f64; 3], yaw: f32, pitch: f32, s: &Surface) -> Vec<Cell> {
                 let name = id.strip_prefix("minecraft:").unwrap_or(id);
                 let emits = matches!(name, "glowstone" | "sea_lantern" | "shroomlight");
                 if !emits
-                    && (!matches!(name, "stone" | "gold_block" | "diamond_block")
+                    && (!matches!(name, "stone" | "gold_block" | "diamond_block" | "oak_log")
                         || block_light(s.light, last).is_none_or(|l| l < 8))
                 {
                     return None;

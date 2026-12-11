@@ -26,6 +26,7 @@ use tokio::{
 };
 #[derive(Default, Resource)]
 struct Receiver {
+    resource_trace: Option<resource_player::DropTrace>,
     body: respawn_player::Body,
     absolute_pos: Option<(u64, [f64; 3])>,
     absolute_inventory: Option<u64>,
@@ -77,6 +78,8 @@ struct Capture;
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
         app.init_resource::<Receiver>()
+            .init_resource::<resource_player::Outgoing>()
+            .add_observer(resource_player::count_outgoing)
             .init_resource::<respawn_player::Outgoing>()
             .add_observer(respawn_player::count_outgoing)
             .add_systems(Update, receive);
@@ -103,6 +106,9 @@ fn receive(mut packets: MessageReader<ReceiveGamePacketEvent>, mut c: ResMut<Rec
 fn ingest(c: &mut Receiver, packet: &P) {
     c.seq += 1;
     let seq = c.seq;
+    if let Some(trace) = &mut c.resource_trace {
+        trace.ingest(packet, seq, c.actor);
+    }
     match packet {
         P::Login(p) => {
             let mut body = c.body.clone();
@@ -329,6 +335,10 @@ fn frame_from_ecs(
 }
 #[path = "ordinary_actions.rs"]
 mod ordinary_actions;
+#[path = "resource_player.rs"]
+mod resource_player;
+#[path = "respawn_permit.rs"]
+mod respawn_permit;
 #[path = "respawn_player.rs"]
 mod respawn_player;
 pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
@@ -395,6 +405,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 return Ok(
                     json!({"source_session":source_session,"before":before,"restricted":first,"during":during,"restored":restored}),
                 );
+            }
+            if mode.starts_with("_resource-") {
+                return resource_player::run(&bot, account, mode, &source_session).await;
             }
             if mode != "gateway" {
                 return ordinary_actions::perform(&bot, account, mode, &source_session).await;

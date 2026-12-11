@@ -128,8 +128,18 @@ async fn main() -> Result<()> {
             println!("{}", serde_json::to_string(&result)?);
         }
         [
-            "gateway" | "_sight-switch" | "fixture-hold" | "_place" | "_drop" | "_drop-lost"
-            | "_receiver" | "_inventory" | "_respawn-live",
+            "gateway"
+            | "_sight-switch"
+            | "fixture-hold"
+            | "_place"
+            | "_drop"
+            | "_drop-lost"
+            | "_receiver"
+            | "_inventory"
+            | "_respawn-live"
+            | "_resource-break"
+            | "_resource-craft"
+            | "_resource-interrupt",
             port,
             account,
         ] => {

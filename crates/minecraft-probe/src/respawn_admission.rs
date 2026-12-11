@@ -16,6 +16,7 @@ pub(super) fn spawn(
     actor: &'static str,
     branch: String,
     epoch: i64,
+    id_field: &'static str,
 ) -> Result<OwnedChild> {
     let connection = std::env::var("EMO_DATABASE_URL")?;
     let (authority, child_end) = UnixDatagram::pair()?;
@@ -50,7 +51,7 @@ pub(super) fn spawn(
                 },
                 epoch,
             };
-            let result = serve(&mut store, writer, &authority, &pidfd);
+            let result = serve(&mut store, writer, &authority, &pidfd, id_field);
             if let Err(error) = result {
                 eprintln!("local enqueue service closed: {error}");
             }
@@ -63,6 +64,7 @@ fn serve(
     writer: Writer,
     socket: &UnixDatagram,
     pidfd: &OwnedFd,
+    id_field: &str,
 ) -> Result<()> {
     let mut buf = [0; 65537];
     loop {
@@ -92,7 +94,7 @@ fn serve(
         let n = socket.recv(&mut buf)?;
         ensure!(n > 0 && n < buf.len(), "invalid admission request size");
         let intent: Value = serde_json::from_slice(&buf[..n])?;
-        let id = intent["action_id"]
+        let id = intent[id_field]
             .as_str()
             .ok_or_else(|| eyre!("missing action ID"))?;
         let guard = match store.begin(writer, id, &buf[..n]) {
@@ -195,7 +197,7 @@ mod tests {
         let (service, peer) = UnixDatagram::pair()?;
         let now = Instant::now();
         thread::scope(|threads| -> Result<()> {
-            let task = threads.spawn(|| serve(&mut auth, writer, &service, &pidfd));
+            let task = threads.spawn(|| serve(&mut auth, writer, &service, &pidfd, "action_id"));
             peer.send(payload)?;
             let mut buf = [0; 128];
             let n = peer.recv(&mut buf)?;

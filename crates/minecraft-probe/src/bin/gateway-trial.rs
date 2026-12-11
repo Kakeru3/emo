@@ -138,6 +138,10 @@ impl Trial {
         )
     }
 }
+#[path = "../lifecycle_clock.rs"]
+mod lifecycle_clock;
+#[path = "../resource_trial.rs"]
+mod resource_trial;
 #[path = "../respawn_admission.rs"]
 mod respawn_admission;
 #[path = "../respawn_trial.rs"]
@@ -146,6 +150,26 @@ mod respawn_trial;
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [mode, pumpkin, store, root, port] = args.as_slice()
+        && (mode == "resources" || mode == "resources-interrupt")
+    {
+        return resource_trial::run(
+            Path::new(pumpkin),
+            Path::new(store),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+            mode == "resources-interrupt",
+        );
+    }
+    if let [mode, scope] = args.as_slice()
+        && mode == "resources-read"
+    {
+        println!(
+            "{}",
+            resource_trial::inspect(scope.to_str().ok_or_else(|| eyre!("scope"))?)?
+        );
+        return Ok(());
+    }
     if let [mode, pumpkin, store, contracts, root, port] = args.as_slice()
         && mode == "respawn"
     {

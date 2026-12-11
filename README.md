@@ -136,3 +136,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 イベント・身体・目標・想起・行為の512成分について、観測元と欠測をたどり、イベントや想起を外した場合の予測を比較できる。保留系列の誤差、現在値を維持する対照、保存モデルの再実行方法を[入力encoderの実験手順](crates/cycle-encoder/README.md)に示す。
 
 [死亡と通常の再出現を試す](crates/minecraft-probe/RESPAWN.md)。専用世界で本人の死亡観測を保存し、通常クライアントによる再出現要求と、次の身体世代の位置・体力・所持品の再同期を追跡できる。
+
+[通常の採掘・取得・クラフトを試す](crates/minecraft-probe/RESOURCES.md)。専用世界のプレイヤーが視認した原木から板材4個を得る過程と、途中で切断したときの所持品・未解決の操作を再読取りできる。

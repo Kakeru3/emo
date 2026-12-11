@@ -24,6 +24,7 @@ impl Authority {
     }
     pub(super) fn execute<T>(
         &mut self,
+        id_field: &str,
         intent: &Value,
         local_enqueue: impl FnOnce(u64) -> Result<T>,
     ) -> Result<T> {
@@ -32,7 +33,7 @@ impl Authority {
             .take()
             .ok_or_else(|| eyre!("current writer authority unavailable"))?;
         let deadline = crate::lifecycle_clock::millis()? + 600;
-        let id = intent["action_id"]
+        let id = intent[id_field]
             .as_str()
             .ok_or_else(|| eyre!("missing action id"))?;
         socket.send(&serde_json::to_vec(intent)?)?;

@@ -330,6 +330,7 @@ pub(super) fn run(
         ACTOR,
         scope.clone(),
         j.writer.parse()?,
+        "action_id",
     )?;
     let lines = BufReader::new(child.child.stdout.take().unwrap());
     let mut p = Player {

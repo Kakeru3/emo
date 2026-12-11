@@ -1,7 +1,5 @@
 //! Normal player commands and packet-local body generations.
 use super::*;
-#[path = "respawn_permit.rs"]
-mod respawn_permit;
 use azalea::respawn::PerformRespawnEvent;
 use serde::Deserialize;
 use std::io::{BufRead, Write};
@@ -335,7 +333,7 @@ pub(super) async fn run(
             raw=input.recv()=>{let Some(raw)=raw else{break;};let req:Request=serde_json::from_str(&raw)?;
                 if matches!(req,Request::Quit){break;}
                 let result=match &req {
-                    Request::Dispatch { intent, .. } => authority.execute(intent, |until| dispatch(bot,account,session,&branch,writer,&req,Some(until))),
+                    Request::Dispatch { intent, .. } => authority.execute("action_id",intent, |until| dispatch(bot,account,session,&branch,writer,&req,Some(until))),
                     _ => dispatch(bot,account,session,&branch,writer,&req,None),
                 };
                 match result {Ok(v)=>output(&json!({"ok":v}))?,Err(e)=>output(&json!({"rejected":e.to_string()}))?}
