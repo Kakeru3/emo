@@ -96,3 +96,22 @@ Rust は訓練再開と同じ手順で source.json の CycleStream、グルー�
 input24 と resident512 を同時に開くと、各々の値と入力仕様の差を表示する。resident の resume と continuous はモデルファイルの格納 bytes が異なっていても、双方のパラメータを復元・照合し、forward と source の bytes、時刻、設定、モデルと投影の意味的 digest まで一致した場合、同じ保存座標として差を確認できる。
 
 既存の Firefox 実機試験に `--resident "$RESIDENT"` を付けると、同一プロセスで両形式を検証する。`cargo build --release --locked -p observer --bin emo-latent-observer --example verify_latent` でビルドし、上記の実機試験コマンドの `debug` を `release` に置き換える。証跡は `resident/evidence.json` と二つの新規 Firefox プロファイルの実ダウンロードに保存される。
+
+### 振り返りと研究者注釈を個体の履歴から読む
+
+通常の `emo-observer` で個体・ブランチを選んで起動し、任意の版を開いて「振り返りと注釈」を選ぶ。T11r の履歴ビューと既存の注釈ビューを導入した同一 PostgreSQL 17 データベースを使う。元資料用の `EMO_DATABASE_URL` は単一の接続先とデータベース名を明示する。運用者は、T11r でその個体・ブランチ・runに登録した観測専用 login を `EMO_REFLECTION_READER`、その認証情報を `EMO_REFLECTION_PASSWORD`、登録済みrun IDを `EMO_REFLECTION_RUN` として環境で渡す。これらはURLや画面に載せない。追加の接続は元資料と同じ設定を使い、loginとパスワードだけを置き換える。読取専用トランザクション内で実際の認証とT11r観測者の権限を確認する。追加設定やスキーマ、読取権限がない場合も「履歴」「現在」から元フレームを読める。
+
+`/reflections?rev=203` の版番号は個体の時計に対応する。振り返った版が上限を超える解釈は表示しない。UTC欄には「その時点までに発行された追記」という別の上限を、マイクロ秒付きの `YYYY-MM-DDTHH:MM:SS.ffffffZ` で指定する。省略時は読取トランザクションの開始時刻を採用し、決定した版・UTC付きURLで開く。再読込・ブラウザの「戻る」でも上限を保ち、一覧・詳細・ページ移動・訂正元リンクに引き継ぐ。振り返り画面から受領原文・版履歴・比較に進んでも、URLに個体の版上限とUTC上限を保持する。主メニューから振り返りに戻ると同じ時点が開く。別の時点はフォームで指定し、「最新の版と追記を表示」で両方の上限を更新できる。たとえば元の版3を後から開くと、その版を対象に後日付けられた研究者注釈を各発行時刻付きで読める。個体が版3時点でその注釈を知っていたことを表すものではない。限定報告には登録済みの自己モデル項目と記憶根拠だけが入り、研究者注釈は専用欄に表示される。
+
+振り返りの詳細には選択した行為とその時刻、観測された結果、対応する限定報告、後日の仮説・別の説明・次の照会がある。操作・受領証・適用入力と選択時、結果時、振り返り時のフレームの原文へ移動できる。リンク先の元バイトのSHA-256を登録時の原資料と照合する。限定報告・解釈は保存時の原文とSHA-256を開ける。画面は既存記録を読み、モデルを再実行する処理や注釈を投稿する操作は持たない。表示例のモデルは合成参照生活を対象とした未校正テンプレートである。
+
+Rust の実機確認は停止済みT11r実験の PGDATA、同じツリーからビルドしたバイナリ、未作成の出力先を使う。PostgreSQL 17 の `pg_ctl` と `psql`、Firefox、geckodriver を PATH に用意する。実行ユーザーは専用コピーの所有者としてpeer認証できる環境を使う。
+
+```sh
+cargo build --locked --offline --bin emo-observer --bin emo-local-runner \
+  --bin emo-workspace-core --bin emo-post-reflection --example verify_reflections
+"$CARGO_TARGET_DIR/debug/examples/verify_reflections" \
+  "$STOPPED_T11R_PGDATA" "$CARGO_TARGET_DIR/debug/emo-observer" "$NEW_OUTPUT"
+```
+
+検査は新規コピーに専用DBを作り、Firefoxで保存済み100件の一覧、原文、注釈と訂正元を照合する。PGと観測プロセスを再起動して固定時点のHTMLを比較し、20表のバイナリCOPYを照合する。その後別の個体履歴を通常のlocal-runnerで作り、対応する振り返りを用意して同じrunを再開し、local-runner自身が案内したURLからFirefoxで後日の解釈を開く。証拠の取得は元のPGDATAに書き込まない。

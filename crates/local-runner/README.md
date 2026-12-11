@@ -57,3 +57,5 @@ cargo test --locked -p emo-local-runner --test process -- --ignored
 This profile covers a dedicated local reference life, including the synthetic action, recorded outcome, and read-only observation. Learned-model execution, Minecraft, multi-host failover, and LIVE birth require their own profiles.
 
 The reference base identifies the source revision used to start development of this profile. The source fingerprint identifies the built runner and the reference-run, persistence and value-formation sources, including the SQL migrations, package manifests, workspace lockfile and pinned toolchain. Paths and original bytes are hashed in deterministic order. The runtime also records the SHA-256 of each running executable. Keep the original build to resume a life if its recorded fingerprint differs.
+
+同じ個体のT11r反省履歴・研究者注釈をブラウザー内で読む場合は、既存の `EMO_OBSERVER_DATABASE_URL` に加えて `EMO_REFLECTION_READER`、`EMO_REFLECTION_PASSWORD`、`EMO_REFLECTION_RUN` を起動またはresume時に設定する。観測子プロセスが同じDBの登録済み読取loginで問い合わせる。通常の「履歴」で版を開き、「振り返りと注釈」を選ぶ。これらの環境変数はlife.json・runtime.json・個体の入力には保存されない。スキーマ、権限、時点指定の詳細は `crates/observer/README.md` に記載した。

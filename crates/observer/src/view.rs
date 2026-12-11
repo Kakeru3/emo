@@ -1,3 +1,4 @@
+use crate::navigation::Links;
 use std::fmt::Write;
 
 use crate::db::{Frame, Kind, Object, PREVIEW, Source};
@@ -7,15 +8,36 @@ mod html;
 pub use html::escape;
 
 pub fn page(source: Option<&Source>, active: &str, title: &str, body: &str) -> String {
+    page_at(source, active, title, body, None, Links::default())
+}
+pub fn page_at(
+    source: Option<&Source>,
+    active: &str,
+    title: &str,
+    body: &str,
+    revision: Option<i64>,
+    links: Links,
+) -> String {
     let mut nav = String::new();
-    for (path, label) in [("/", "現在"), ("/history", "履歴"), ("/compare", "比較")] {
+    for (path, label) in [
+        ("/", "現在"),
+        ("/history", "履歴"),
+        ("/compare", "比較"),
+        ("/reflections", "振り返りと注釈"),
+    ] {
         let selected = if active == path {
             " aria-current=\"page\""
         } else {
             ""
         };
-        write!(nav, r#"<a href="{path}"{selected}>{label}</a>"#).unwrap();
+        let target = if path == "/reflections" {
+            links.reflection(revision)
+        } else {
+            format!("{path}{}", links.query(false))
+        };
+        write!(nav, r#"<a href="{target}"{selected}>{label}</a>"#).unwrap();
     }
+    let home = links.query(false);
     let scope = source.map_or_else(String::new, |s| {
         format!(
             r#"<span class="scope">個体 <b>{}</b><span> / </span>ブランチ <b>{}</b></span>"#,
@@ -24,7 +46,7 @@ pub fn page(source: Option<&Source>, active: &str, title: &str, body: &str) -> S
         )
     });
     format!(
-        r#"<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · 個体観測</title><link rel="stylesheet" href="/style.css"></head><body><header><div class="bar"><a class="brand" href="/">個体観測</a>{scope}</div></header><main><nav aria-label="主メニュー">{nav}</nav><h1>{title}</h1>{body}</main></body></html>"#
+        r#"<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · 個体観測</title><link rel="stylesheet" href="/style.css"></head><body><header><div class="bar"><a class="brand" href="/{home}">個体観測</a>{scope}</div></header><main><nav aria-label="主メニュー">{nav}</nav><h1>{title}</h1>{body}</main></body></html>"#
     )
 }
 
@@ -37,8 +59,9 @@ pub fn frame_meta(f: &Frame) -> String {
     )
 }
 
-pub fn object_view(kind: Kind, id: &str, obj: &Object, offset: i32) -> String {
+pub fn object_view(kind: Kind, id: &str, obj: &Object, offset: i32, links: Links) -> String {
     let slug = kind.slug();
+    let extra = links.query(true);
     // IDs and revision strings have already passed the storage identifier grammar.
     let mut out = format!(
         r#"<p class="hash"><b>SHA-256</b> <code>{}</code></p><p><a class="export" href="/export/{slug}/{id}" download>元バイト列を保存（{} B）</a></p>"#,
@@ -87,7 +110,7 @@ pub fn object_view(kind: Kind, id: &str, obj: &Object, offset: i32) -> String {
     if offset > 0 {
         write!(
             out,
-            r#"<a href="/data/{slug}/{id}?offset={}">前のバイト範囲</a> "#,
+            r#"<a href="/data/{slug}/{id}?offset={}{extra}">前のバイト範囲</a> "#,
             (offset - PREVIEW).max(0)
         )
         .unwrap();
@@ -95,7 +118,7 @@ pub fn object_view(kind: Kind, id: &str, obj: &Object, offset: i32) -> String {
     if end < obj.size {
         write!(
             out,
-            r#"<a href="/data/{slug}/{id}?offset={end}">次のバイト範囲</a>"#
+            r#"<a href="/data/{slug}/{id}?offset={end}{extra}">次のバイト範囲</a>"#
         )
         .unwrap();
     }
@@ -113,7 +136,7 @@ mod tests {
             hash: "a".repeat(64),
             bytes,
         };
-        let html = object_view(Kind::Input, "rec", &obj, 0);
+        let html = object_view(Kind::Input, "rec", &obj, 0, Links::default());
         assert!(html.contains("JSON 原文"));
         assert_eq!(html.matches("&quot;n&quot;").count(), 2);
         assert!(html.contains("&lt;script&gt;"));
@@ -127,7 +150,7 @@ mod tests {
             hash: "b".repeat(64),
             bytes: vec![0xff, 0],
         };
-        let html = object_view(Kind::State, "1", &obj, 0);
+        let html = object_view(Kind::State, "1", &obj, 0, Links::default());
         assert!(html.contains("ff 00"));
         assert!(html.contains("/export/state/1"));
         assert!(html.contains("offset=2"));

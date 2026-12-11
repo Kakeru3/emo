@@ -47,6 +47,16 @@ impl Observer {
                     .custom_flags(libc::O_NOFOLLOW)
                     .open(dir.join("observer.log"))?,
             );
+        // Only the observer child receives the three optional scoped profile fields.
+        for key in [
+            "EMO_REFLECTION_READER",
+            "EMO_REFLECTION_PASSWORD",
+            "EMO_REFLECTION_RUN",
+        ] {
+            if let Some(value) = std::env::var_os(key) {
+                cmd.env(key, value);
+            }
+        }
         let parent = std::process::id();
         unsafe {
             cmd.pre_exec(move || {

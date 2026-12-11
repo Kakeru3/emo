@@ -35,3 +35,10 @@ input,button{font:inherit;border-radius:5px;padding:6px 12px}input{border:1px so
 button{border:1px solid #1d5641;background:#225e48;color:#fff;cursor:pointer}
 .pager{display:flex;flex-wrap:wrap;gap:18px;margin:15px 0}
 @media(max-width:700px){.duo{grid-template-columns:1fr}.bar,main{width:calc(100% - 24px)}section,.panel{padding:16px}.bar{flex-wrap:wrap;gap:0;padding:10px 0}.scope{width:100%}}
+.utc-cutoff{width:min(30ch,100%);font-variant-numeric:tabular-nums}
+.source-links{list-style:none;padding:0;margin:1rem 0}
+.source-links li{display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;padding:.3rem 0}
+.source-links code{color:#52635b;font-size:.79rem}
+.annotation+.annotation{border-top:1px solid #d1dcd4;margin-top:1rem;padding-top:1rem}
+#reviews time, #notes time{font-variant-numeric:tabular-nums}
+#limited p,.annotation code{overflow-wrap:anywhere}

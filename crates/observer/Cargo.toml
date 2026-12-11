@@ -11,6 +11,7 @@ name = "emo-observer"
 path = "src/main.rs"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 base64 = "0.23"
 emo-training-data = { path = "../training-data" }
 uuid = { version = "1", features = ["v4"] }

@@ -148,7 +148,13 @@ pub struct Input {
     pub ingest: i64,
 }
 
+// Both connections must identify the same live postmaster and physical database.
+pub const DATABASE_INSTANCE: &str = "SELECT json_build_array(current_database(),(SELECT oid::bigint FROM pg_database WHERE datname=current_database()),extract(epoch FROM pg_postmaster_start_time()))::text";
 impl Reader {
+    pub async fn database_instance(&self) -> Result<String> {
+        Ok(self.client.query_one(DATABASE_INSTANCE, &[]).await?.get(0))
+    }
+
     pub async fn latest(&self) -> Result<Option<i64>> {
         Ok(self
             .client
