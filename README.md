@@ -140,3 +140,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 [通常の採掘・取得・クラフトを試す](crates/minecraft-probe/RESOURCES.md)。専用世界のプレイヤーが視認した原木から板材4個を得る過程と、途中で切断したときの所持品・未解決の操作を再読取りできる。
 
 学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。
+
+合成世界の同一個体を継続運転するには[ローカル生活runnerの起動・停止・復旧手順](crates/local-runner/README.md)を使う。状態と操作結果をPostgreSQLに確定し、観察用のブラウザ画面を開く。対象は `REFERENCE_ONLY`。

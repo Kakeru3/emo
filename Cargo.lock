@@ -2812,6 +2812,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-local-runner"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "libc",
+ "persistence",
+ "postgres",
+ "reference-run",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "emo-training-data"
 version = "0.1.0"
 dependencies = [
