@@ -1,0 +1,17 @@
+[package]
+name = "decision-witness"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+json-event-parser = "0.3"
+clap = {version = "4",features=["derive"]}
+hex = "0.4"
+ring = "0.17"
+serde = {version = "1",features=["derive"]}
+serde_json = {version = "1",features=["raw_value"]}
+sha2 = "0.10"
+
