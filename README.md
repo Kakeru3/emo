@@ -110,3 +110,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 食事・作業・休息と次の選択を再生する
 
 実験用PostgreSQLに、合成環境での身体・行動予測・受け取った結果を別々に保存する。疲労、食料、相手の過去の応答が変わったときの選択を参照個体で比較できる。[実行と再開の手順](crates/body-life/README.md)
+
+## 三つの時間尺度のモデルを訓練する
+
+[学習・再開・評価の手順](crates/training-model/README.md)から、合成生活史を使ったBurnのCPU学習を実行できる。標準形状は512/1024/512次元。小規模profileでは三つの段階と復元後の更新を短時間で試せる。保留した生活史での予測と対照の評価結果、重み・optimizerの保存先を記録する。

@@ -1,0 +1,88 @@
+# C-040 合成観測による R/T/P の学習
+
+`emo-training-model` は Burn 0.22.1 で T09d の観測から encoder・3群GRU（R）、行為条件付き1秒予測（T）、観測予測head（P）を訓練する。既定の実行装置は Flex CPU/f32、形状profileは明示する。成果物の `qualification_status` は `candidate`。出生manifestへの自動登録、生活branchへの経験移入は行わない。
+
+| profile | 入力射影幅 | fast / mid / slow | TBPTT窓（各群の更新回数） |
+|---|---:|---|---|
+| full | 512 | 512 / 1024 / 512 | 200 / 600 / 360 |
+| smoke | 8 | 4 / 8 / 4 | 20 / 3 / 2 |
+
+両profileともcommitは100ms、群ごとの更新周期は100ms/1秒/60秒。時定数2/60/3600秒で前回状態と今回のGRU出力のtanhを補間する。他群からの入力には今回の更新前の値を射影して使い、群をまたぐ勾配を切る。mid/slowでは平均・最大・末尾・4小区間の平均を連結し、学習済み線形射影に通す。fast→mid→slowを段階的に訓練し、段階移行では同じ生活史の先頭から現在のモデルで再計算する。段階内の窓境界では他の群、pool、hiddenの値を維持する。encoderへの勾配はfast段階の経路に限定し、mid/slowのpoolへは確定したencoder値を使う。
+
+## 操作
+
+次の例は順に、2窓のfast訓練、保存点からの再開、mid・slow段階、validation履歴8の先頭120秒での評価を行う。各出力先に新しいディレクトリ名を指定する。
+
+```sh
+cargo run --locked -p emo-training-model -- train smoke 2 fast
+cargo run --locked -p emo-training-model -- resume fast 1 fast-next
+cargo run --locked -p emo-training-model -- next-stage fast 1 mid
+cargo run --locked -p emo-training-model -- next-stage mid 1 slow
+cargo run --locked -p emo-training-model -- evaluate slow 8 1200
+cargo run --locked -p emo-training-model -- next-history fast short 31 1 alternate
+cargo run --locked -p emo-training-model -- probe full 600
+cargo test --locked -p emo-training-model
+```
+
+初期の訓練ストリームはT09dのseed 713、長期history 7。`next-history` は指定のtrain履歴へ切り替え、身体・hidden・poolを新たに初期化し、モデルとoptimizerを引き継ぐ。validation/test履歴は指定できない。`evaluate` はvalidation履歴専用で、保存された訓練状態には書き戻さない。optimizerはAdamW、学習率0.001は本試作の設定。T09dの全履歴を網羅する学習スケジュールやオンラインhead更新周期はこのCLIの実行1回では検証できない。
+
+各学習窓の末尾でのチェックポイントはモデル・AdamW・3群のhidden・途中のpool（各区間の件数/合計・最大・末尾）・T09dの全生成cursor・乱数を含む。出力manifestは全ファイルのSHA-256、重みの内容digest、装置、段階、profile、入力仕様と設定のdigestを束縛する。モデルの確率的な処理は初期化のみで、更新時にdropout・無作為batch抽出は行わない。再開は同一backend・optimizer境界に限る。manifest未確定・破損・異なる時計の組合せをロード時に拒否する。
+
+## 特徴・教師と検証範囲
+
+現在観測の24項目だけを入力射影に渡す。receiptは現在の観測で再構成するため入力に含めない。モデル入力へ将来の実際の行為・発話、履歴ID、seed、splitを入れない。八軸目標、イベントtoken、Workspace16slotの実利用、MinimalSelfModelの全特徴を束縛する実運用encoderは未実装。[入力順・正規化・欠測の定義](profiles/input24-v1.json)
+
+Tは現在のlatentと既知の行為から1秒先を予測する。短期の1/5/30秒はこの結果から直接headで予測し、将来の各秒の行為系列は与えない。長期の10/60分は現在のlatentから直接予測する。T訓練では実際に次の観測を受けた1秒後のR出力をstop-gradient教師に使う。同じTBPTT窓に揃った対だけを計上する。各項の観測件数を出し、カテゴリー内の有効要素数で平均してC-040の係数1/1/0.5/0.5/0.5/0.25で合計する。
+
+| 目的 | この試作で実際に使う教師 |
+|---|---|
+| future_body | 将来観測したnutrition・fatigue、Huber |
+| observed_task_outcome | 観測した作業成否と約束の履行/不履行。待機・不明はmask、binary log loss |
+| goal_progress | 観測された作業進捗、Huber |
+| partner_observed_response | 本人が観測した相手の応答。無応答を負例にせずmask、binary log loss |
+| evidence_reconstruction | 入力から除いた本人の行為receipt、binary log loss |
+| latent_transition | 行為条件付きTと次の実観測で得たRの状態。Huber、教師側stop-gradient |
+
+完全欠測の窓ではAdamWを呼ばず、減衰による重み更新も起こらないことをテストする。正常な新規データでは全項に観測があるとは限らない。失敗・少数例・学習未完了を `qualified` へ昇格させない。
+
+## 実測
+
+Flex CPU、smoke、train履歴7。fast 2窓40tick、mid 1窓30tick、slow 1窓1200tickを段階順に実行。最終重みのSHA-256は `212d9c661005c138236b110d4fcda8f0bf387aada318bc8e90cea3ed1051619c`。fastの第三窓では新プロセスへ復元した場合と連続実行で次の損失1.1577172、全重みdigestが一致した。
+
+validation履歴8の先頭1200tickでは、全予測horizonを合わせ、両側が観測済みの身体10477要素でMAE約0.4391、現在値を維持する対照は約0.1469。二値結果168件のBrier scoreは約0.2306、全件が0.4〜0.6の一つの予測確率帯に入り、陽性は143件だった。この候補は身体の対照を下回る。固定済み本試験に必要な精度・3群の寄与・ベースライン超過・生活上の汎化は未確認。test履歴は使用していない。
+
+fullを実際に初期化してFlex CPU上で600tickのforwardを行った。17,931,295パラメータ、600/60/1回の更新、群別hidden L2は5.4566572/1.7667102/0.0314694。debug buildで起動・初期化込み12.47秒、最大RSS 115076 KiB。これは学習なしの一試行で、6時間のfull backwardの時間・メモリや100msの全システム期限を示さない。標準のfull窓一つはfast 200tick、mid 6000tick、slow 216000tickを処理する。
+
+対応Vulkan装置では `cargo run --features wgpu --locked -p emo-training-model -- --wgpu train smoke 1 gpu` でDiscreteGpu(0)の実学習を再現できる。NixではVulkan loaderとドライバのライブラリが動的検索パスに必要。GTX 1650の20tick smoke更新は損失1.2699704、重みdigestが変化した。CPUとGPUではseedが同じでも初期重みが異なる。同一重みの数値比較と標準形状の実測は後掲「標準形状のGPU実行」に記す。GR-D06の独立1pass資格は未取得。
+
+### 自動微分の範囲、保存と標準形状の実測
+
+一つの勾配窓につき固定モデルを一度作る。更新対象の群は自群の過去状態への勾配を保持し、他群の前状態は切り離す。非対象の群は通常の tensor device で進める。fast 段階の encoder は学習対象、mid/slow 段階では固定する。検証・初期 forward は自動微分を付けず、検証時には新しい履歴とゼロ状態から開始する。欠測 loss は引き続き該当チャネルの分母に入れない。
+
+チェックポイントは同じ親の隠し一時ディレクトリに作成し、各ファイルとディレクトリを fsync して Linux の renameat2(NOREPLACE) で公開、親を fsync する。公開前の強制停止で残った一時ディレクトリは再開先として選ばない。元の出力名で再試行できる。公開済み保存点は上書きできない。既存形式と digest 検証は維持する。
+
+Flex CPU の標準形状で seed 713、train 履歴 7 の fast 1窓（200 tick）の後の重み SHA-256 は `a2cdfa9cf22b5537e103ba42465852e2f5f38fefb606f669b5f49b61909cdeef`、mid 1窓（6000 tick）の後は `7b4df24b047f0c8431fe044fb208ec42fef5b85fd8f0faa84737163207144246`。この mid 保存点から修正版の release バイナリで slow 1窓（216000 tick、6論理時間、360 slow 更新）を学習し、AdamW の1更新で `25f72cb2d0ca3ea5965fa45fcc11247b725c3944a27f0267952ee7a616ebccb4` になった。損失 1.2316899、有効要素は future body 3250、task outcome 445、goal progress 771、partner response 0、receipt 183、latent transition 737280。実測は 190.86 秒、最大 RSS 292416 KiB。先行診断バイナリの 126.10 秒、292760 KiB と最終 digest が一致した。実行時の同時負荷とビルド条件により時間は変わる。
+
+同じ重みを使う CPU 診断で validation 履歴 8 の全 216000 tick を評価した。身体 1,822,996 対の MAE は 1.4857429840、現在値維持は 0.1025602891。二値 32,030 対の Brier は 0.1692071753。低確率側の最初の 2 区間に標本がなく、残り 3 区間は順に 5059、20337、6634 件。計測は 469.51 秒、109144 KiB。身体の対照を大幅に下回り、相手応答チャネルのこの訓練窓での観測数はゼロだった。回帰出力を事後に丸めたり制限したりせず評価した。候補扱いを維持し、本試験 split、汎化、校正および GR-D06 の運用資格は未検証である。
+
+修正版の GTX 1650 / WGPU smoke では、20 tick の学習を二回続けた場合と、独立プロセスで復元して二回目を学習した場合で重み SHA-256 `8bb7508ee31100d5f5c9a3aa9395413e7a485890900249dd61f8100566562f32` が一致した。GPU の bare-device 検証（40 tick）でも同じ重みを確認した。この測定の範囲は20 tickのsmoke更新とその再開である。
+
+### 標準形状での学習
+
+Flex CPUで `train full 1` を実行し、100ms刻みの200行によるfastの1更新で重みのSHA-256が `918cc5ad5a2cae9f97be9f6624f8adea22c0fe021092ca63e63ae27f2f042981` から `a2cdfa9cf22b5537e103ba42465852e2f5f38fefb606f669b5f49b61909cdeef` に変化した。起動・保存を含めて53.51秒、最大RSS 262896 KiB。validation履歴8の最初の1200 tickで身体MAEは約0.2570（10477組）、現在値維持の対照は約0.1469だった。学習済みの候補はこの指標で対照を上回らなかった。
+
+同じ保存点から別プロセスで `next-stage` を実行し、midの600更新分（6000 tick）を含む1勾配窓でAdamWを1回適用した。385.52秒、最大RSS 790856 KiB、重みのSHA-256は `7b4df24b047f0c8431fe044fb208ec42fef5b85fd8f0faa84737163207144246`。専用保存先は `~/.local/state/emo-development/T09n-full-latest` が示す。これらは合成入力profileの記録である。モデル版と実効設定を束縛した1パスLIVEの資格は引き続き未取得である。
+
+### 複数の生活史を使った学習候補
+
+別の試行では、開始前に `protocol.json`（SHA-256 `d9b0b2ee61e95863b8ab1e053d46bac76dd54d2d1ee99e185f421032ed2ec90c`）で学習順と保留評価を固定した。seed 713、fastは長期7、短期1・72・123・164・185、長期16を各6窓、midは長期16・7を各2窓、slowは長期7・16を各1窓。標準形状で実行し、計48窓の学習後に重みSHA-256 `eb0e44987f56ad2082f7380b7f627bf5cf7e0ca4ce0aadf4af7a450ecf1c4da2` を保存した。コマンド、各窓の教師数と損失、保存点は `~/.local/state/emo-development/T09n-curriculum-latest` が指す試行先にある。
+
+事前に選んだvalidation履歴18の全6時間を新規状態からforwardした。身体1,821,261組でモデルMAE 0.893104、現在値維持0.103549。二値結果30,729件のBrier scoreは0.172451。評価は389.87秒・最大108664 KiB。候補はこの比較で採用基準に届かなかった。test splitは使用していない。履歴8で評価した別候補とは訓練条件と評価履歴が違うので、2数値の差を改善効果の推定には使わない。
+
+### 標準形状のGPU実行
+
+従来のsmoke実行に加え、GTX 1650（Vulkan、4 GiB）で入力24の標準形状512/1024/512を実際に学習した。履歴7の最初のfast窓200tickで六つの損失の観測数は順に1,896・35・416・6・99・389,120。損失1.5588974でAdamWを1回適用し、重みのSHA-256は `565ff044ef4428d7e3dd3baaa855499bf7375c95a42eb13fed457a229995e372` から `3c8c58b848dfb88c9b3be3bfd786c10208a2d05cc9035209ef4367c139efc262` に変化した。この機器の原記録は `~/.local/state/emo-development/T09n-full-gpu-latest` が示す。CPUとGPUの種だけを揃えて開始した場合、初期パラメータが一致しないため、異なる初期点からの損失の差をbackend間誤差には用いない。
+
+このGPUチェックポイントを別プロセスで復元して次の200tickを学習した場合と、新規起動から二窓を連続学習した場合の重みは `ceb381dd70a0e93991e6a026bc8583f5c210c464b4a07807766573f12ccbfc1e` で一致した。一窓後の候補をvalidation履歴8の最初の1,200 tickで測ると、身体10,477組でMAEは0.287230、現在値維持は0.146943、二値168例のBrier scoreは0.145847だった。
+
+同じGPU保存重みを検証してFlex CPUへ読み込み、両装置の実パラメータのdigestが一致してから比較した。validation履歴8の1,200 tick、各tick 30出力、合計36,000組で最大絶対差は9.54×10⁻⁷。これは同じ重み・同じ観測列のforward数値差で、教師に対する精度は直前のMAEで調べた。実行例は `cargo run --locked -p emo-training-model --features wgpu --example compare-devices -- GPU_CHECKPOINT`。比較器はGPU訓練を再開せず、両装置の再帰状態をゼロから独立に進める。

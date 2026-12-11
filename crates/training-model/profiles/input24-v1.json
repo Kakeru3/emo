@@ -1,0 +1,22 @@
+{
+  "id": "emo-c040-synthetic-v1/input24-v1",
+  "format": "f32",
+  "current_observation_only": true,
+  "columns": [
+    "nutrition/1000", "nutrition.present", "fatigue/1000", "fatigue.present",
+    "project_progress/1000", "project_progress.present",
+    "scene.work", "scene.shared", "scene.uncertain", "scene.explore", "scene.recovery",
+    "action.work", "action.cooperate", "action.ask", "action.explore", "action.eat", "action.rest",
+    "known_promise.awaiting", "known_promise.kept", "known_promise.missed",
+    "partner_response", "partner_response.present",
+    "ln(1+observed_shared_completions)/16", "ln(1+observed_replies)/16"
+  ],
+  "unobserved_numeric_value": 0,
+  "unobserved_promise": [0, 0, 0],
+  "withheld_reconstruction_target": "receipt",
+  "outcome_order_per_horizon": [
+    "nutrition", "fatigue", "goal_progress", "task_succeeded", "promise_kept", "partner_observed_response"
+  ],
+  "horizon_seconds": [1, 5, 30, 600, 3600],
+  "target_missing": "excluded_from_loss_and_denominator"
+}

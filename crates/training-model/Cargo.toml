@@ -1,0 +1,21 @@
+[package]
+name = "emo-training-model"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+[dependencies]
+burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
+emo-training-data = { path = "../training-data" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "=3.27.0"
+rustix = { version = "=1.1.6", features = ["fs"] }
+
+[features]
+wgpu = ["burn/wgpu"]
+
+[[example]]
+name = "compare-devices"
+required-features = ["wgpu"]
