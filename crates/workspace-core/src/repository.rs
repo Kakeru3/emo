@@ -175,6 +175,38 @@ impl Repository {
             .ok_or("missing report source")?;
         crate::report::project(&frame, &dest, u64::try_from(stored.writer_epoch)?)
     }
+    /// Replay the complete committed prefix first, then project its immutable
+    /// settled frames. The consumer never needs to derive or write a frame.
+    pub fn settled_reports(
+        &mut self,
+        s: Scope,
+        profile: Profile,
+        end: u64,
+        mut consume: impl FnMut(&Frame, Value) -> Result<()>,
+    ) -> Result<()> {
+        self.verify(s, profile, None, end)?;
+        let dest = Self::destination(s, profile, None)?;
+        let scope = Scope {
+            agent_id: s.agent_id,
+            branch_id: &dest,
+        };
+        for revision in 1..=end {
+            let stored = self
+                .store
+                .frame(scope, Some(i64::try_from(revision)?))?
+                .ok_or("missing verified frame")?;
+            let frame: Frame = serde_json::from_slice(&stored.state)?;
+            if frame.source.phase == "settled" {
+                let view = crate::report::project_settled_action(
+                    &frame,
+                    &dest,
+                    u64::try_from(stored.writer_epoch)?,
+                )?;
+                consume(&frame, view)?;
+            }
+        }
+        Ok(())
+    }
     pub fn verify(
         &mut self,
         s: Scope,

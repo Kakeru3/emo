@@ -150,3 +150,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 受け取った行為結果を使い、固定した特徴から次の身体変化を予測する局所headを訓練できる。入力の根拠・保留評価・採用したrevisionを記録する。[オンラインheadの学習と再開](crates/online-head/README.md)
 
 判断時に本人が受領済みだった各当事者の意思表示と、成立時刻の候補を読み直すには、[署名済み判断と過去記録の照会手順](crates/decision-witness/README.md)を使う。異なる発生順で答えが変わる場合は、根拠の組合せを個別に確認できる。
+
+合成世界の参照個体が後で自分の行為を振り返った記録を、当時の限定報告・実際の結果・後日の実験者注釈と照合できる。[反省記録の作成と閲覧](crates/post-reflection/README.md)

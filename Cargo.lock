@@ -2863,6 +2863,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-post-reflection"
+version = "0.1.0"
+dependencies = [
+ "emo-contracts",
+ "emo-workspace-core",
+ "persistence",
+ "postgres",
+ "reference-run",
+ "serde_json",
+]
+
+[[package]]
 name = "emo-training-data"
 version = "0.1.0"
 dependencies = [

@@ -3,6 +3,14 @@ use crate::{FORMAT, Frame, Result, hash};
 use serde_json::{Value, json};
 
 pub(crate) fn project(frame: &Frame, branch: &str, writer: u64) -> Result<Value> {
+    project_view(frame, branch, writer, false)
+}
+
+pub(crate) fn project_settled_action(frame: &Frame, branch: &str, writer: u64) -> Result<Value> {
+    project_view(frame, branch, writer, true)
+}
+
+fn project_view(frame: &Frame, branch: &str, writer: u64, include_action: bool) -> Result<Value> {
     let source = &frame.source;
     if [source.revision, source.sim_ms, writer]
         .iter()
@@ -69,6 +77,21 @@ pub(crate) fn project(frame: &Frame, branch: &str, writer: u64) -> Result<Value>
                             continue;
                         }
                         evidence.push(event.clone());
+                    }
+                    // A reflection can cite the kind of its selected and received
+                    // action. The ordinary v1 language projection remains byte-stable.
+                    if include_action && items.len() + 1 < 8 {
+                        let selected = data["receipt"]["intent"]["selected"]
+                            .as_str()
+                            .ok_or("missing selected action in consumed receipt slot")?;
+                        let feature = match selected {
+                            "recover" => "own_action.recover",
+                            "avoid-loss" => "own_action.avoid-loss",
+                            _ => return Err("unrecognized reference receipt action".into()),
+                        };
+                        items.push(json!({"feature_id":feature,"estimate":1,"confidence":f64::from(confidence)/1000.,
+                            "observed_at_sim_time_ms":slot.source_time_ms,"source_kind":"action_feedback",
+                            "memory_evidence_ids":[event],"epistemic_status":"self_estimate"}));
                     }
                     (
                         "own_action_energy_change",
