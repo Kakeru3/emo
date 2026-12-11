@@ -1,0 +1,12 @@
+[package]
+name = "bias-study"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+value-formation = { path = "../value-formation", features = ["reference-snapshot"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

@@ -142,3 +142,5 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。
 
 合成世界の同一個体を継続運転するには[ローカル生活runnerの起動・停止・復旧手順](crates/local-runner/README.md)を使う。状態と操作結果をPostgreSQLに確定し、観察用のブラウザ画面を開く。対象は `REFERENCE_ONLY`。
+
+長期比重の影響を参照試験するには [bias-study のpilot・事前登録・確認手順](crates/bias-study/README.md) を使う。合成世界1,497対の持続効果は+13.03ポイント、95%同時区間は+5.03〜+21.02ポイント。登録した10ポイントの許容幅について未決着で、初回LIVEの資格は未検証。
