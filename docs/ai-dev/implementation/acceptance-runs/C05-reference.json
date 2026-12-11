@@ -1,0 +1,296 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "C05",
+  "specification": [
+    "VAL-007",
+    "C-080",
+    "R-004",
+    "R-005",
+    "INT-005",
+    "INT-011"
+  ],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "environment": "One local PostgreSQL 17.12 server and three separately initialized databases; signed synthetic own damage and block observations; Rust 1.100.1 on Linux 6.18.66 x86_64.",
+  "source": {
+    "task": "T06o",
+    "attempt": 3,
+    "implementation_commit": "c77bd11d665064f8852ae9fe980c36f2fe6dd9b7",
+    "tree": "d0228fb4f11b45fe5924cd41a3a9b5a9079d89da",
+    "base": "d556168bad9d033511b47b04ee1f9391230aacd8",
+    "workflow_source_sha256": "8300214a1e667e977025576f1a8a19bf65f1d1b194e2d83ce5f77f758c5a9f32",
+    "workflow_task_sha256": "2decee9dbe6af5ed143cf869e6dd17b728436b73873a3693cec72889dffd9e88",
+    "started_utc": "2026-12-11T17:46:36.081251+00:00",
+    "finished_utc": "2026-12-11T17:47:52.817369+00:00"
+  },
+  "protocol": {
+    "native_profile": "emo.reference.observation-cycle.v1",
+    "agent": "resident",
+    "branch": "life",
+    "run": "c05",
+    "world": "lab",
+    "world_epoch": 1,
+    "world_boot": "lab-1",
+    "policy_digest": "sha256:1567034e733d4f5a1880012f56b1518529bcc497e5ff36b37944b98989342e6e",
+    "sources": {
+      "eyes": {
+        "boot": "eyes-1",
+        "ed25519_public_key": "e34818f87fe6452235af6b649e3e4a827fa20a58f6ecd7bd77ce9df80b9c90dd"
+      },
+      "skin": {
+        "boot": "skin-1",
+        "ed25519_public_key": "4d828338b4ab234870d372e9d89d85d1d4d0d0bbf448251952ba764c3c8662bc"
+      }
+    },
+    "seed_handling": "no sampled choices; shared generated public-key registration and identical signed source bytes",
+    "reproduction_identity": "Fresh generation makes new key pairs and receipt times. Use the same generated packet set in all three comparisons. For the exact historical digests use the archived public registration, signed reports, captures and database.",
+    "logical_step_ms": 100,
+    "admission_limit": 32,
+    "maximum_valid_actor_step": 90071992547409,
+    "maximum_valid_actor_time_ms": 9007199254740900,
+    "clock": "The exact nonnegative JSON integers must satisfy sim_time_ms=100*core_step. World tick, world simulation milliseconds and receipt order are stored independently.",
+    "order": "Own damage first, then actor sim_time_ms, then immutable record ID. Overflow, future events and events received after the durable cutoff stay queued.",
+    "positives": [
+      "forward",
+      "reverse",
+      "changed"
+    ],
+    "changed_condition": "Only impact.2 arrives after the first durable cutoff. late.obs arrives after that cutoff in every database. future.obs (actor step 3, 300 ms) is already received in each first batch."
+  },
+  "observations": {
+    "distinct_signed_reports_per_db": 37,
+    "primary_captures_per_db": 37,
+    "applied_once_per_db": 37,
+    "quarantined_conflicts_per_db": 2,
+    "outbox_messages_per_db": 0,
+    "first_cut_by_arm": {
+      "forward": 36,
+      "reverse": 36,
+      "changed": 35
+    },
+    "applied_per_cycle": [
+      32,
+      4,
+      1,
+      0
+    ],
+    "first_forward_normalized": [
+      "impact.1",
+      "impact.2",
+      "cell.01",
+      "cell.02",
+      "cell.03",
+      "cell.04",
+      "cell.05",
+      "cell.06",
+      "cell.07",
+      "cell.08",
+      "cell.09",
+      "cell.10",
+      "cell.11",
+      "cell.12",
+      "cell.13",
+      "cell.14",
+      "cell.15",
+      "cell.16",
+      "cell.17",
+      "cell.18",
+      "cell.19",
+      "cell.20",
+      "cell.21",
+      "cell.22",
+      "cell.23",
+      "cell.24",
+      "cell.25",
+      "cell.26",
+      "cell.27",
+      "cell.28",
+      "cell.29",
+      "cell.30"
+    ],
+    "second_forward_normalized": [
+      "late",
+      "cell.31",
+      "cell.32",
+      "cell.33"
+    ],
+    "third_forward_normalized": [
+      "future"
+    ],
+    "equal_chain_sha256": [
+      "sha256:0f5b790191ca0abe7c94ffb3c0e4af0f62a766212eeeb35d1a24fcabfe8f9645",
+      "sha256:d36f44e96a423f04d0a96dca62ac071285f63709de9bce51122a2c154e50f490",
+      "sha256:13912362d7589da8f35e13d96fc645df52da79c0da7e5ff7ba62e046148a6f5b",
+      "sha256:1da0c5406c1b41d5580ced89aa7b30da52a12ea007f802d66252db13f36c0074",
+      "sha256:8c10807f65c5075e9313fbc58b05cb614efbb029905e4a8710b230f320dee961"
+    ],
+    "identical_frames": 5,
+    "cold_replayed_frames": 15,
+    "distinct_first_cycle_damage": {
+      "fixed": {
+        "event": "impact.2",
+        "game_tick": 70,
+        "health_change_fraction": -0.25,
+        "source": "skin",
+        "source_ms": 100,
+        "world_ms": 3500
+      },
+      "delayed": {
+        "event": "impact.1",
+        "game_tick": 70,
+        "health_change_fraction": -0.125,
+        "source": "skin",
+        "source_ms": 100,
+        "world_ms": 3500
+      }
+    },
+    "last_block": {
+      "event": "future",
+      "game_tick": 250,
+      "linked_observations": 34,
+      "material": "minecraft:diamond_block",
+      "previous_report_disagreed": false,
+      "source": "eyes",
+      "source_ms": 300,
+      "world_ms": 12500
+    },
+    "outcome_learning_updates": 0,
+    "model_calls": 0
+  },
+  "rejected_attempts": [
+    {
+      "attempt": 1,
+      "decision": "changes_requested",
+      "role": "tester",
+      "workflow_source_sha256": "53b0dfa1e6060cca803ce689249eb721c36073481247113ff7048436b486cacf",
+      "evidence": "T06o-r1-source.CrUpPD/T06o-tester.json",
+      "reason": "Unresolved evidence for a damage report was published as an ordinary applied reference."
+    },
+    {
+      "attempt": 2,
+      "decision": "changes_requested",
+      "role": "reviewer",
+      "workflow_source_sha256": "cb3184e82b53db970b284df9640dfb03e0e828dc18d671751d6ecb26319831c2",
+      "evidence": "T06o-r2-source.CODpCz/T06o-reviewer-r2.json",
+      "reason": "A signed source at step 2 and 0 ms was accepted at the first cycle. Rejected old records retain their original bytes and frame; new replay rejects their contradictory actor clock."
+    }
+  ],
+  "evidence": {
+    "state_root": "~/.local/state/emo-development",
+    "registered_run": "T06o-r3-joined.b09DIq/run",
+    "driver": "cycle-clock-r3/check-cycle-clock-r3",
+    "tester": "T06o-tester-r3.json",
+    "reviewer": "T06o-reviewer-r3.json",
+    "independent_source_oracle": "independent-cycle-r3.sQCc6M/all-revisions.json",
+    "independent_replay": "review-cycle-r3.0ky9ss/results.log",
+    "archive_sha256": {
+      "T06o-r3-joined.b09DIq/run/source.sha256": "13b6f87ff0ef7f73b1fda55b79cef2ffae11741d9f5ec2826f9db746f21c0adb",
+      "T06o-r3-joined.b09DIq/run/source-code.sha256": "931413b4673bd7b68a507fe9dfb44d590298309c642bba7964cb1a6c7ecad77b",
+      "T06o-r3-joined.b09DIq/run/binaries.sha256": "b066b7a7b32b793d0b305862d2d02b609e13566c7da4e787585d8c46c6f82d20",
+      "T06o-r3-joined.b09DIq/run/observations.json": "06ac078ec9798106844d23dfcc9fa19f284059e6eb9c27514df956b70ee1752f",
+      "T06o-r3-joined.b09DIq/run/packets/registry.json": "56cfa78eff76f98605c7020fae920ffc557e5b8b9854d48a2e7fdb68dfe3c34d",
+      "T06o-r3-joined.b09DIq/run/platform.txt": "cdb97d236e12090a4acf8fa3cfdf1c0eea765df9ce2744656191b7c8a53418d2",
+      "T06o-r3-joined.b09DIq/run/forward/commits.tsv": "3ace55d34ad496272dd5a331b076727d4e72db9305d77f654f22e90fab4265b4",
+      "T06o-r3-joined.b09DIq/run/forward/counts.tsv": "50c3e7c01ad66520b04787d483741c03e8d5bc408c2ebcd87b365ebf3b64e99f",
+      "T06o-r3-joined.b09DIq/run/forward/history.json": "b72a85953332874754745c723668b179bcffc46b298c34770cdf40e0e72f2bf3",
+      "T06o-r3-joined.b09DIq/run/reverse/commits.tsv": "3ace55d34ad496272dd5a331b076727d4e72db9305d77f654f22e90fab4265b4",
+      "T06o-r3-joined.b09DIq/run/reverse/counts.tsv": "50c3e7c01ad66520b04787d483741c03e8d5bc408c2ebcd87b365ebf3b64e99f",
+      "T06o-r3-joined.b09DIq/run/reverse/history.json": "3506fae938891ab6c0454ba4ea24c59b07688e4b455aed9a8519ea4cd0a50614",
+      "T06o-r3-joined.b09DIq/run/changed/commits.tsv": "a6b7d14d8b48d8c407c94b1ba0e9c9b133f284efabb5f431e23882df7d04ec55",
+      "T06o-r3-joined.b09DIq/run/changed/counts.tsv": "50c3e7c01ad66520b04787d483741c03e8d5bc408c2ebcd87b365ebf3b64e99f",
+      "T06o-r3-joined.b09DIq/run/changed/history.json": "6cad4d63a8f25f0b610bc22bcc18ee8fded5a48953d62f449dcbbc3859d5ad29",
+      "T06o-r3-joined.b09DIq/run/clock-controls/archived-bytes.tsv": "e3f4c53ddc383fc172d037cbeb2bb3d7ea1291f1c7f25b076dc9eba7dd8c43f6",
+      "T06o-r3-joined.b09DIq/run/clock-controls/legacy-replay.log": "7d5396ef007d8fd5ea8261764dee0c797ff09fb5fa1f2d40b1279398b2567039",
+      "T06o-r3-joined.b09DIq/run/clock-controls/max-pending.json": "4cb30e32ce4aff09daa3ca1712dc29fee6798b33345daeba92198fb2a9e6147b",
+      "T06o-r3-joined.b09DIq/run/evidence-only/missing.log": "97d7f95fef44bd2710bce97b37266fe1857008280bb34d2a92e6869dc0743eda",
+      "T06o-checks-r3.json": "240dabe819bd9940b7e284e418fda6508e8baf67a16e98e039203c361b7c0235",
+      "T06o-tester-r3.json": "e433badab117ac900b56d40d1beaca848674ccceebbb8f7b3f2340ad746fab95",
+      "T06o-reviewer-r3.json": "808e8f998363bad3ad44756e8a584ca2b31743de5a7ce4612b055ecf6170842b",
+      "T06o-gate.json": "75ea8069931990fef34d61f69d817b3a0ac4acd01585345deb80a4284cf27f0f",
+      "T06o-finish.json": "0652df2ef7d2a0ec6a85fe3f3c1c5cd01a86fb74ac82ced75606f7f6081020cb",
+      "independent-cycle-r3.sQCc6M/all-revisions.json": "784d33e48d7992ad692b6f136c029ee1b066a39b10bd6d888f82d372283aa9dc",
+      "review-cycle-r3.0ky9ss/results.log": "801959610523f07d5fc566147025ef7e22d6b697206c8ebf5fa91deb12a3ec35",
+      "T06o-r1-source.CrUpPD/T06o-tester.json": "c823fdfa49f47333e0d358668d761b5459dceb1a32b34d22d32c7b9e24b4242e",
+      "T06o-r2-source.CODpCz/T06o-reviewer-r2.json": "e819e9a0842d0d15557d08f9d0045954690837d8975ab9b53a96ff15b22b80a6",
+      "cycle-clock-r3/check-cycle-clock-r3": "c9d63d07e2efabaab4401b7eeb3356301c88034d636fc81d046bcb8fbbb183af"
+    }
+  },
+  "machine": {
+    "cpu": "Intel Core i9-9900K",
+    "logical_cpus": "0-15",
+    "mem_total_kib": 32798216,
+    "layout": "Isolated local Unix socket, independent Rust client processes and a real PostgreSQL restart. No GPU, model inference or shared Minecraft world."
+  },
+  "budget": {
+    "check": "registered-cycle-delivery-order",
+    "started_utc": "2026-12-11T17:47:26.440714+00:00",
+    "finished_utc": "2026-12-11T17:47:52.706761+00:00",
+    "actual_wall_seconds": 26.266,
+    "deadline_seconds": 900,
+    "scope": "Fresh compilation/checks as needed, signed fixture generation, PostgreSQL and regression cases. This is not a per-cycle latency benchmark."
+  },
+  "replication": {
+    "source_guide": "crates/cycle-intake/README.md",
+    "setup": "Read this record from the checkout containing the result. Set C05_SOURCE to a separate clean checkout at source.implementation_commit (the source checkout predates this report). Bash, jq, pinned Rust/Cargo, PostgreSQL 17 initdb/pg_ctl/createdb and a non-root cluster owner are required. Use a short absolute temporary path for the local Unix socket.",
+    "execution": "The bash_lines below run the fixed-membership and delayed-membership scenarios, plus all cold comparisons. This smaller reproduction omits the two conflict injections and supporting negative controls measured by the archived full driver.",
+    "extract_command": "jq -er '.replication.bash_lines[]' docs/ai-dev/implementation/acceptance-runs/C05-reference.json | (cd \"$C05_SOURCE\" && bash -e)",
+    "bash_lines": [
+      "set -euo pipefail",
+      "cargo build --release --locked -p emo-cycle-intake --all-targets",
+      "bin=$(realpath \"${CARGO_TARGET_DIR:-target}/release\")",
+      "trial=$(mktemp -d)",
+      "p=\"$trial/packets\"",
+      "\"$bin/examples/c05_trial\" prepare \"$p\"",
+      "initdb -D \"$trial/db\" -A peer --auth-host=scram-sha-256 --no-locale > \"$trial/init.log\"",
+      "export PGHOST=\"$trial\" PGPORT=55631",
+      "start_db() { pg_ctl -D \"$trial/db\" -l \"$trial/postgres.log\" -o \"-k $trial -p $PGPORT -c listen_addresses=''\" -w start > /dev/null; }",
+      "stop_db() { pg_ctl -D \"$trial/db\" -m fast -w stop > /dev/null; }",
+      "start_db",
+      "trap stop_db EXIT",
+      "op() { \"$bin/emo-cycle-intake\" --registry \"$p/registry.json\" \"$@\"; }",
+      "all=(\"$p\"/cell.{01..33}.obs \"$p\"/impact.{1,2}.obs \"$p/future.obs\")",
+      "for name in forward reverse changed; do",
+      "  export EMO_DATABASE_URL=\"host=$PGHOST port=$PGPORT dbname=$name\"",
+      "  createdb \"$name\"",
+      "  op init > \"$trial/$name.0\"",
+      "  files=()",
+      "  for f in \"${all[@]}\" \"$p/late.obs\"; do op register-evidence \"${f%.obs}.capture\" >/dev/null; done",
+      "  for f in \"${all[@]}\"; do",
+      "    case \"$name\" in",
+      "      reverse) files=(\"$f\" \"${files[@]}\") ;;",
+      "      changed) [[ \"$f\" == \"$p/impact.2.obs\" ]] || files+=(\"$f\") ;;",
+      "      forward) files+=(\"$f\") ;;",
+      "    esac",
+      "  done",
+      "  op deliver \"${files[@]}\" > \"$trial/$name.arrived\"",
+      "  op deliver \"$p/cell.01.obs\" >> \"$trial/$name.arrived\"",
+      "  op tick 1 --stop-after-seal > \"$trial/$name.cut\"",
+      "  op deliver \"$p/late.obs\" >> \"$trial/$name.arrived\"",
+      "  if [[ \"$name\" == changed ]]; then op deliver \"$p/impact.2.obs\" >> \"$trial/$name.arrived\"; fi",
+      "done",
+      "stop_db",
+      "start_db",
+      "for name in forward reverse changed; do",
+      "  export EMO_DATABASE_URL=\"host=$PGHOST port=$PGPORT dbname=$name\"",
+      "  op resume > \"$trial/$name.1\"",
+      "  for n in 2 3 4; do op tick \"$n\" > \"$trial/$name.$n\"; done",
+      "done",
+      "stop_db",
+      "start_db",
+      "for name in forward reverse changed; do",
+      "  export EMO_DATABASE_URL=\"host=$PGHOST port=$PGPORT dbname=$name options='-c default_transaction_read_only=on'\"",
+      "  for n in {0..4}; do op replay \"$n\" | cmp - \"$trial/$name.$n\"; done",
+      "done",
+      "for n in {0..4}; do cmp \"$trial/forward.$n\" \"$trial/reverse.$n\"; done",
+      "if cmp -s \"$trial/forward.1\" \"$trial/changed.1\"; then exit 1; fi",
+      "printf '15 frames replayed; 5 matched across deliveries. Trial retained at %s\\n' \"$trial\""
+    ]
+  },
+  "limits": [
+    "Fixed admission in a local deterministic reference. Different real-time admission is expected to change state.",
+    "Verified participant source signatures, artifact availability and clock consistency within a synthetic controlled world. Physical sensor truth, live play, trained-model effects, distributed throughput and 10 Hz for one hour are outside this trial."
+  ],
+  "subjective_experience_verdict": "not_determined"
+}

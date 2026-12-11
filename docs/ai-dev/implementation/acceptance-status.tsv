@@ -3,7 +3,7 @@ C01	VAL-007/R-007	GR-D02	minecraft-probe/workspace-core/language-worker	Minecraf
 C02	VAL-007/C-010	GR-D02	persistence/worker-rpc	PostgreSQL・worker	単一writerが確定しworkerは提案を返す	対象5種への直接変更要求を同じ版で照合	NOT_RUN
 C03	VAL-007/C-057	GR-D07	reference-run/persistence/value-formation	PostgreSQL・Minecraft	合成身体結果を1・2・100回配送して同じ確定列を復元	資源の実消費と譲渡まで含む重複ケースを比較	NOT_RUN
 C04	VAL-007/C-080	GR-D04	worker-rpc/workspace-core/minecraft-probe	PostgreSQL・worker・Minecraft	read_setと期限を持つ提案及び実行直前の前提検査	身体・危険・所持品を個別に変化させ古い計画の処分を記録	NOT_RUN
-C05	VAL-007/C-080	GR-D02	persistence/reference-run	PostgreSQL・決定的再生	合成個体の確定列を保存・再計算できる	複数入力を異なる順で送り同一採用cycleで全版を比較	NOT_RUN
+C05	VAL-007/C-080	GR-D02	cycle-intake/persistence	PostgreSQL・決定的再生	REFERENCE_ONLYで37件を別順に届け、固定した採用集合で5版の確定列・状態が一致。3 DBの全15版を再起動後に再計算	採用集合を変えた対照を併記。学習個体へ適用時は当該版で再試験（参照試行は acceptance-runs/C05-reference.json）	PASS
 C06	VAL-007/C-060	GR-D01	value-formation/interests/observer	PostgreSQL・記憶入力	対象別の根拠・原記録と実験者注釈を区別	想像・他者の主張・直接観測・反省・注釈を同時に供給して信用を照合	NOT_RUN
 C07	VAL-007/C-070	GR-D02	post-reflection/workspace-core/observer/persistence	PostgreSQL・反省の生成器・観察者	REFERENCE_ONLYで100件の反省と訂正を追記し、元13表・全406フレーム・結果信用101件の不変性を冷起動後に照合	学習個体に適用する際は当該版で再試験（参照試行は acceptance-runs/C07-reference.json）	PASS
 C08	VAL-007/C-070	GR-D06	workspace-core/language-worker	実言語worker・履歴	確定済みWorkspaceから限定した言語viewを作れる	各状態の識別値を使い入力・発言・非言語共有の境界を追う	NOT_RUN
