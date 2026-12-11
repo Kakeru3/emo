@@ -51,4 +51,6 @@ cargo test --locked -p observer --test postgres -- --ignored
 
 実 DB 試験は一意の agent に合成履歴を保存する。その HTTP 画面を通じて別 branch の隔離、照合不能・確認済みの区別、入力の原文、異なる 2 版の比較、複数 chunk の export を検証する。
 
-現在の対象は persistence の full frame・適用入力・配送記録である。スキーマと単位を束縛した全 latent 表示、介入実験の branch 横断比較、観察者の注釈、C15/C16 全体の受入、主観性の評価は後続の統合範囲にある。
+現在の対象は persistence の full frame・適用入力・配送記録である。スキーマと単位を束縛した全 latent 表示、介入実験の branch 横断比較、C15/C16 全体の受入、主観性の評価は後続の統合範囲にある。
+
+実験者が保存済みフレームに解釈を追記する場合は、専用ログインで [注釈画面](annotation/README.md) を起動する。

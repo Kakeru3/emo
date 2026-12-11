@@ -1,0 +1,8 @@
+.scope b,pre{overflow-wrap:anywhere}
+.note-entry{display:grid;align-items:start;max-width:58rem}
+.note-entry textarea,.note-entry input{width:100%;font:inherit;padding:.5rem;border:1px solid #93a49c;border-radius:5px;background:white;color:inherit}
+.note-entry button{justify-self:start}
+.note-entry textarea{resize:vertical;min-height:5rem}
+article{border-top:1px solid #d1dcd4;padding:1rem 0}
+article h3,article p{overflow-wrap:anywhere;white-space:pre-wrap}
+details{margin-bottom:1rem}

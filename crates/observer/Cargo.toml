@@ -4,12 +4,14 @@ version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 publish = false
+default-run = "emo-observer"
 
 [[bin]]
 name = "emo-observer"
 path = "src/main.rs"
 
 [dependencies]
+emo-contracts = { path = "../contracts" }
 axum = "0.8"
 clap = { version = "4", features = ["derive"] }
 futures-util = "0.3"
@@ -19,4 +21,9 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"]
 tokio-postgres = "0.7"
 
 [dev-dependencies]
+anyhow = "1"
 persistence = { path = "../persistence" }
+base64 = "0.23"
+postgres = "0.19"
+tempfile = "3"
+ureq = { version = "3.6", default-features = false }

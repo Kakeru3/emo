@@ -4993,14 +4993,20 @@ dependencies = [
 name = "observer"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "axum",
+ "base64 0.23.1",
  "clap",
+ "emo-contracts",
  "futures-util",
  "persistence",
+ "postgres",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-postgres",
+ "ureq 3.6.0",
 ]
 
 [[package]]
