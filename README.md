@@ -122,3 +122,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 選別済みの自己報告から発話候補を生成する
 
 [言語workerの手順](crates/language-worker/README.md)に従って、固定したGGUFとローカルのllama.cppを指定する。CLI は合成の発話意図と限定された自己報告を受け取り、提案文と根拠を返す。期限切れや取消しは別の結果として確認できる。
+
+## 同じ生活史で非言語の想起と自己予測を調べる
+
+実験用PostgreSQLの記録から、1パス、2パス、想起の共有を遮断した2パスを別branchで再生できる。決定論的な参照系で、行為前の予測・後着した観測・処理が読んだslotをたどる。[校正と再生の手順](crates/workspace-core/README.md)

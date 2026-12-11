@@ -1,0 +1,13 @@
+[package]
+name = "emo-workspace-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+[dependencies]
+reference-run = {path="../reference-run"}
+persistence = {path="../persistence"}
+serde = {version="1",features=["derive"]}
+serde_json = {version="1",features=["float_roundtrip"]}
+hex="0.4"
+clap={version="4",features=["derive"]}
