@@ -142,6 +142,12 @@ impl Trial {
 mod continuous_trial;
 #[path = "../g02_trial.rs"]
 mod g02_trial;
+#[path = "../home_build_archive.rs"]
+mod home_build_archive;
+#[path = "../home_build_state.rs"]
+mod home_build_state;
+#[path = "../home_build_trial.rs"]
+mod home_build_trial;
 #[path = "../hud_trial.rs"]
 mod hud_trial;
 #[path = "../lifecycle_clock.rs"]
@@ -158,6 +164,41 @@ mod respawn_trial;
 mod world_actions_trial;
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [mode, root, receipt] = args.as_slice()
+        && mode == "home-build-check"
+    {
+        println!(
+            "{}",
+            home_build_archive::check(
+                Path::new(root),
+                receipt.to_str().ok_or_else(|| eyre!("receipt"))?
+            )?
+        );
+        return Ok(());
+    }
+    if let [mode, scope] = args.as_slice()
+        && mode == "home-build-read"
+    {
+        println!(
+            "{}",
+            home_build_state::audit(scope.to_str().ok_or_else(|| eyre!("scope"))?, false)?
+        );
+        return Ok(());
+    }
+    if let [mode, pumpkin, root, port] = args.as_slice()
+        && mode == "home-build"
+    {
+        return home_build_trial::run(
+            Path::new(pumpkin),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+        );
+    }
+    if let [mode, root] = args.as_slice()
+        && mode == "_home-build-resume"
+    {
+        return home_build_trial::resume(Path::new(root));
+    }
     if let [mode, pumpkin, root, port, model, checkpoint] = args.as_slice()
         && mode == "continuous-hud"
     {

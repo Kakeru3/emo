@@ -26,6 +26,7 @@ use tokio::{
 };
 #[derive(Default, Resource)]
 struct Receiver {
+    home_watch: Option<home_player::Watch>,
     continuous_receipts: VecDeque<(u64, u64, f32, u32, f32)>,
     lost_through: u64,
     hud_login: Option<u64>,
@@ -93,9 +94,14 @@ mod motion_packets;
 use motion_packets::MotionPackets;
 struct Capture {
     record_motion: bool,
+    record_home: bool,
 }
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
+        if self.record_home {
+            app.init_resource::<home_player::Placements>()
+                .add_observer(home_player::sent);
+        }
         if self.record_motion {
             app.init_resource::<MotionPackets>();
         }
@@ -312,6 +318,15 @@ fn ingest(c: &mut Receiver, packet: &P) {
             );
         }
         P::BlockUpdate(p) => {
+            if let Some(watch) = &mut c.home_watch
+                && watch.target == [p.pos.x, p.pos.y, p.pos.z]
+            {
+                watch.updates.push((
+                    seq,
+                    p.block_state.to_trait().id().to_owned(),
+                    crate::lifecycle_clock::millis().ok(),
+                ));
+            }
             c.chunks
                 .remove(&(p.pos.x.div_euclid(16), p.pos.z.div_euclid(16)));
         }
@@ -413,6 +428,8 @@ fn frame_from_ecs(
 }
 #[path = "g02_player.rs"]
 mod g02_player;
+#[path = "home_player.rs"]
+mod home_player;
 #[path = "hud_player.rs"]
 mod hud_player;
 #[path = "movement_player.rs"]
@@ -426,14 +443,15 @@ mod respawn_permit;
 #[path = "respawn_player.rs"]
 mod respawn_player;
 pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
-    if mode.starts_with("_g01-") {
+    if mode.starts_with("_g01-") || mode.starts_with("_home-") {
         motion_packets::monitor_connection()?;
     }
     let (tx, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let client = crate::manual_client()
         .add_plugins(Capture {
-            record_motion: mode.starts_with("_g01-"),
+            record_motion: mode.starts_with("_g01-") || mode.starts_with("_home-"),
+            record_home: mode.starts_with("_home-"),
         })
         .set_handler(handle)
         .set_state(Handle(Some(tx)))
@@ -476,6 +494,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
             sleep(Duration::from_secs(2)).await;
             bot.set_direction(0., 0.)?;
             sleep(Duration::from_millis(250)).await;
+            if mode.starts_with("_home-") {
+                return home_player::run(&bot, account, mode, &source_session).await;
+            }
             if mode == "_sight-switch" {
                 let before = frame(&bot, account)?;
                 eprintln!("vision baseline sampled");

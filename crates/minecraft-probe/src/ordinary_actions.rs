@@ -262,6 +262,30 @@ pub(super) async fn perform(
     )
 }
 
+// Reuse the same final body, inventory and crosshair validation as a normal fixture placement.
+pub(super) fn place_claimed(
+    bot: &Client,
+    account: &str,
+    intent: &Value,
+    index: u8,
+    deadline: Instant,
+) -> Result<()> {
+    let mut ecs = bot.ecs.write();
+    submit(&mut ecs, bot.entity, deadline, |world| {
+        ensure!(
+            emo_minecraft_probe::construction_motion::continuous(
+                &intent["motion"],
+                &world.resource::<MotionPackets>().snapshot(),
+                &intent["origin_packet"],
+                &json!(world.resource::<Receiver>().seq),
+                &json!(world.resource::<Receiver>().actor)
+            ),
+            "body correction before place"
+        );
+        validate_current(world, bot.entity, account, intent, index, true)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

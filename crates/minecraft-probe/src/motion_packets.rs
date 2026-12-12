@@ -4,6 +4,10 @@ use azalea::protocol::packets::ProtocolPacket;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tracing_subscriber::{Layer, layer::SubscriberExt};
 
+static MONITORED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(super) fn monitored() -> bool {
+    MONITORED.load(Ordering::Acquire)
+}
 static READ_ERRORS: AtomicUsize = AtomicUsize::new(0);
 struct ReadErrors(&'static AtomicUsize);
 impl<S: tracing::Subscriber> Layer<S> for ReadErrors {
@@ -23,6 +27,7 @@ pub(super) fn monitor_connection() -> Result<()> {
     tracing::subscriber::set_global_default(
         tracing_subscriber::registry().with(ReadErrors(&READ_ERRORS)),
     )?;
+    MONITORED.store(true, Ordering::Release);
     Ok(())
 }
 
