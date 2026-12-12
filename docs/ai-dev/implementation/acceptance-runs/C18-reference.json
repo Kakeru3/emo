@@ -1,0 +1,158 @@
+{
+  "acceptance": "C18",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "subjective_experience_verdict": "not_determined",
+  "specification": ["VAL-001", "VAL-007", "VAL-011", "C-050", "C-057", "INT-008", "INT-009", "GR-D02", "GR-D07", "GR-D08"],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "scenario": "経験からの価値更新。新規結果19/20件と599/600論理秒を組み合わせ、重複、低確信、未確認、想像、注釈を含めて八軸の比重と履歴、対象別の根拠と更新理由を評価する。",
+  "assessment": {
+    "task": "T00ag",
+    "decision": "D-T00ag-01",
+    "status_baseline_task": "T00af",
+    "status_baseline_commit": "1aaac2234dd46f85408f58e703651ed07af37d8f",
+    "scope": "T02dの実装採用時とT00af集計時の正式C18はNOT_RUN。T00agでは当時の統合試行の保存資料を審査した。対照を含む全11系列を対象とし、再計算、再起動、複製上の直接検査を独立した試行や生活史に数えない。",
+    "integration_trials": 1,
+    "excluded_integration_trials": 0,
+    "new_trials": 0
+  },
+  "source": {
+    "task": "T02d",
+    "implementation_commit": "3da7d9f2262dea6107a6c691e6eb861de6160721",
+    "tree": "6b85fb6ff4ee8ac26105908c077caffe9216b4b2",
+    "base": "0fb631b646ec3723c485b378e2bc1fe1207d5583",
+    "workflow_task_sha256": "21842e56434916e027ce0a6c0beeaf4847bc704e26c9142fc535f50c22860a71",
+    "workflow_source_sha256": "46e240bd6ec8cfed51878384a7aea05070fca5f3d0fdec7513f0e1b29d147697",
+    "attempt": 1,
+    "check": "6 credit-evidence-postgres",
+    "started_utc": "2026-12-12T12:56:31.244948Z",
+    "finished_utc": "2026-12-12T12:57:50.368593Z",
+    "evidence": "当時の全6検査は終了0。第6検査は cargo run --locked -p reference-run --example c18-evidence -- prove。testerとreviewerは同じ仕様・source・treeでpass。reviewerがtesterのSHAを保持。gateの3段階が通過し、finishのcommit・tree・sourceに対応する。",
+    "private_files_sha256": {
+      "T02d-source.json": "ffef4f826a799c49e1413e3b99b788b05c8c550003dbab9fda3bd1502afa37b5",
+      "T02d-checks.json": "cd559b9420ac444a92be93174bc0e962c3ba9e49c20a8d8a81bcddd0aec8ab44",
+      "T02d-tester.json": "7c29353adf0aeaead795af7bdc11869ca5e1eac0171ff23327b7d5e28349d661",
+      "T02d-reviewer.json": "e9cf00a46c60de82cef6eb56d11fe75f02fd33a59e206bda7666eb91e03e60eb",
+      "T02d-gate.json": "1f539be6e4f1fb73e5634a18f41463d117bb63c046c76d5a513bdf6f2e44f067",
+      "T02d-finish.json": "b3e40f8c14c040afb07159c3cae8fa2488ac4a8a5f25526dc0386b62eaf85147",
+      "check-6.log": "d688605526d11a26b811c00e18085d2c553ac803375723ded77320bd6d182817",
+      "integrated.evidence.sha256": "98fa75891cd4dc960b242813e27df7bc6d3e35e8ffcd47d65a1bdd231591ec9f"
+    }
+  },
+  "environment": {
+    "runtime": "単一ホスト。取得時ログはLinux x86_64、PostgreSQL 17.12、ローカルの専用Unixソケット、TCP無効。Cargoのdevビルド。実装版のrust-toolchain.tomlは1.100.1指定。",
+    "later_observation": "2026-12-12T13:46:00Z、同じホスト起動中に確認。Linux 6.18.66、Core i9-9900K、許可CPU 0〜15、MemTotal 32798216 KiB。次のSHAは取得時のログ・引数が指す実行物を後から読んだ値。取得中のバイナリの同一性は保証できない。",
+    "later_executables_sha256": {
+      "c18-evidence": "d911f566915e195b7fadea41a769998d35af7f729a54de7735e27d3e4e1be330",
+      "postgres": "41bc8eaf07249db0a36e251156bdc4005bfab851136c961c059c75a80bbfc2b8",
+      "pg_ctl": "a8b8a16838af1f2518e701c0bb58fa1d578cd5959d280e101c610bbc5c9877c1",
+      "initdb": "22b78c771ec5a3654b7f5ad9ab16f85e3dc3d562013a7f2ed7024f3ee789c1d1",
+      ".initdb-wrapped": "5632ab92f30263011dc5ec8709f5a50ce20905bcbfb9039f3fc31fcf633426ae"
+    }
+  },
+  "budget": {
+    "check_seconds": 79.124,
+    "check_limit_seconds": 1800,
+    "basis": "第6検査全体の壁時間。ビルド、準備、訓練、停止・復帰と監査を含む。CPU時間、最大RSSは未測定。各系列は登録版の論理0msから予定時刻で進めた。100ms周期の連続性能は測っていない。"
+  },
+  "protocol": {
+    "world": "T02d実装版の合成世界。crates/reference-run/examples/c18_evidence/plan.rsで固定し、個体登録前にplans.jsonへ保存。初期エネルギー400、fast・slow・absentのみ799。本人の確定後に操作を適用する。10 DBを分離し、peerのみnotedと同じDBの別個体。",
+    "plan_git_blob": "fe72a91b4fb9f116549a3c0ce8f3b91ba57ef6da",
+    "plans_sha256": "605441169355e3c7092346a2c1737da0e18cbc0f88b563706472f90adb78e3c5",
+    "seed": null,
+    "selection": "予定順とスロットの逆対応は固定。乱数seedの指定なし。比較する2候補は軸0のQが0.98と軸1のQが0.97。他軸、予測不確実性、割込費用は0。選択直前の比重と当時の状況補正から得点を計算。",
+    "format": "emo.reference-credit-head-cycle.v1",
+    "main_origin_sha256": "62df01f6ff0ceaf6b4db77ab3ebe1efba4229eb046aad690f002627c671f5cfd",
+    "provider": "emo.reference.action.energy-delta.v1",
+    "features": "c055.reference.action_one_hot.v1",
+    "feature_sha256": "df311d625da31f927aac2b06865379c60585f21b58b8aa89cd5edc6024bac97d",
+    "active_head_sha256": "2a13746000f4fa9a01e242ae9ce8e1abad4a46b38c6504cf73e8a3e09b8dad59",
+    "main_trained_artifacts_sha256": [
+      "a5eb212d763e7278ee6a83e5256fab1f23738bc8fcda1f1d48d68627cd5e8b53",
+      "28a1dfe3981772250620071f94dce5b2b16fcaf7af155b19704df1c48c7ce8bb",
+      "e7737b1c82d153b6a21a52a48852142b995dd6c35f07df1ddbf39c485ee66747"
+    ],
+    "training": "入力初行のpriorは初期重み2個が0の物理予測器の識別子。全526版で現用版は不変。別々の過去・留保個体を各21行為進め、登録時の過去と留保は各2結果。新規32件以上または前回から60000ms以上で、新規・過去あり、保留候補なしのとき訓練。新規列の先頭最大32件から先頭起点で32抽出、過去はcursorから32抽出し32進める。各列を循環し留保を分離。再利用で信用は増えない。"
+  },
+  "trial": {
+    "run_ref": "T02d 第1回第6検査ログ1〜86行が示すc18eの証拠ディレクトリ。正式run_idは未記録。testerの目録167件中この配下120件を使用し、第5検査の退行試験47件は集計外。系列名はplans.jsonのキーと証拠の相対ディレクトリ。各JSONLは1行目から最終行まで。",
+    "stages": "unknown → gate → finish → audit。各段階で同じ予定SHAを確認。別子プロセスとPGの起動・停止各4回を同名JSONとserver.logの1〜58行で照合。notedとcontrolは最初の2段階で保存・次段階で復元。残る9系列はfinishで実行し、auditで全系列を検査。専用クラスタは成功時に削除。",
+    "server_log_sha256": "6733c31ed82daa8d5c2f5869eeafb82c6a4246f8df490fad08347777b62dcc79",
+    "checkpoint_columns": ["revision", "logical_ms", "frame_sha256", "at_and_reloaded_file_sha256"],
+    "noted_and_control": [
+      [14, 1300, "7860fca1d4f4b0a1032bfcdc983649c283368712e574433a72efd3f12243efc4", "d85ee8dfc5f1c5d8f4964f2977947f1121d6fe6ebca2b2592d39b73ffacd33e9"],
+      [59, 600000, "e4848c6f3a4b260ac28cb0869a7cfec9113a272d6e6b468d48d1fb88d8371d2a", "5ffd275ed84eb7febefe2e9458af3e000d424efff8722a30f05b81c6066ae37a"]
+    ],
+    "series_columns": ["case", "last_ms", "revisions", "effects", "credited_outcomes", "axis_6", "episode_links", "physical_labels", "trains", "weight_updates", "pending_at_end"],
+    "series": [
+      ["noted", 1201001, 103, 43, 40, 2, 84, 40, 3, 2, 0],
+      ["control", 1201001, 103, 43, 40, 2, 84, 40, 3, 2, 0],
+      ["names", 1201001, 103, 43, 40, 2, 84, 40, 3, 2, 0],
+      ["places", 1201001, 103, 43, 40, 2, 84, 40, 3, 2, 0],
+      ["gate", 600300, 62, 25, 22, 1, 46, 22, 2, 1, 2],
+      ["early", 60100, 17, 3, 1, 1, 4, 1, 1, 0, 1],
+      ["gapless", 60100, 16, 3, 1, 1, 4, 1, 1, 0, 1],
+      ["peer", 300, 4, 1, 1, 0, 2, 1, 0, 0, 1],
+      ["fast", 400, 5, 2, 2, 0, 4, 2, 0, 0, 2],
+      ["slow", 20200, 5, 2, 2, 0, 4, 2, 0, 0, 2],
+      ["absent", 400, 5, 2, 1, 0, 2, 1, 0, 0, 1]
+    ],
+    "totals": {"series": 11, "revisions_including_enrollment": 526, "effects": 210, "credited_outcomes": 190, "credits_by_axis": [190, 0, 0, 0, 0, 0, 11, 0], "episode_links": 402, "physical_labels": 190, "trains": 16, "weight_updates": 9}
+  },
+  "observations": {
+    "credit": "同じ分岐で確定し、本人の観測と帰属があり、確信度が正の新しい軸だけを適用。Low 8件は0.25、Regular 182件は1。正規の結果と軸で1回に限り、IDが違っても原イベント・milestone・軸・測定方法で重複を拒否。軸0の結果は0.6×(D(前)−D(後))/640000、D(x)=max(800−x,0)²。疲労は欠測。物理教師は後−前。後着の受理と完了の両方があるActivity 11件は軸6だけ+1で、結果数・物理教師の増加は0。",
+    "exclusions": "再検討7、別名11、未確認14、帰属不能7、確信度0が7、欠測6、発言・自己申告・推論・想起・想像が各7。いずれもその版での追加信用と新規教師は0。主系列の第17版60100msは身体測定の内部要求あり、確信度0で実適用なし。登録11、選択210、時刻進行17も新規結果なし。",
+    "history": "八軸の初期履歴・証拠数・対象予測・品質は0、観測maskは全てfalse。適用軸のみ履歴H←0.95H+0.05|r|c、対象・文脈別の符号付き予測P←clip(P+0.05c(r−P),−1,1)、品質←0.95品質+0.05c。証拠数を増やしmaskを立てる。主系列第4版300msの低確信でHは約9.38672×10⁻⁶、該当2対象のPはその負値、品質0.0125。第7版600msの追補後も全体1件。",
+    "targets": "各系列の登録入力で軸0のnutrition-deficit-energy-per-thousandと軸6のaccepted-and-completed-activityを固定。方法・正規化・文脈はいずれも版1。2対象×2文脈×2軸の割当規則から、選択時の状況に応じて該当文脈の両対象を更新。主系列末尾は各対象の各文脈で軸0が20件、軸6が1件。文脈順に軸0のPは約0.000480534と−0.000469943、最終更新は1201000と619000ms。両文脈とも軸6のPは0.05。",
+    "prior_and_initial_weights": [0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125],
+    "clock": "初期時刻0。初回適用のある結果だけを1件ずつ加算。更新前に20件以上かつ最終消費から600000論理ms以上で全件を消費し、待ちを0に戻して時計を更新。両方不足499版、時間だけ不足10版、件数だけ不足8版、消費9版。",
+    "main_columns": ["revision", "logical_ms", "elapsed_ms", "pending_before_consumption", "pending_after", "last_update_ms"],
+    "main_boundaries": [
+      [55, 79000, 79000, 19, 19, 0],
+      [57, 599000, 599000, 20, 20, 0],
+      [58, 599999, 599999, 20, 20, 0],
+      [59, 600000, 600000, 20, 0, 600000],
+      [60, 600001, 1, 0, 0, 600000],
+      [61, 600002, 2, 0, 0, 600000],
+      [100, 1200000, 600000, 19, 19, 600000],
+      [101, 1200900, 600900, 19, 19, 600000],
+      [102, 1201000, 601000, 20, 0, 1201000],
+      [103, 1201001, 1, 0, 0, 1201000]
+    ],
+    "main_update_columns": ["revision", "credit_cursor", "H0", "H6", "lambda", "step_fraction", "stored_f32_bits", "sum_abs_error", "L1"],
+    "main_updates": [
+      [59, 32, 0.00046994317923718196, 0.05, 0, 0.881990508022762, [1040007422, 1039993691, 1039993691, 1039993691, 1039993691, 1039993691, 1040858480, 1039993691], 0, 0.019999980926513672],
+      [102, 54, 0.0006490021528342833, 0.0975, 1.498561353693128e-17, 0.7746495377755779, [1039820653, 1039801123, 1039801123, 1039801123, 1039801123, 1039801123, 1041529568, 1039801123], 7.450580596923828e-9, 0.01999998837709427]
+    ],
+    "bounds": "全版で有限。保存後の最小0.12212207168340683、最大0.14499998092651367、総和1からの誤差は最大7.450580596923828e-9、L1は最大0.01999998837709427。gate系列の第59版600000msの選択は更新前の一様比重、第61版600200msの次の選択は更新後の比重を使用。"
+  },
+  "controls": {
+    "annotation": "noted第12版1100msのcommitと状態SHAに実注釈を追記し、訂正が元の注釈を参照。notes.jsonとcold-notes.jsonの2件が再起動後も一致。本人表へのアクセス拒否3回、異なる分岐と誤SHAを各1回拒否。無注釈のcontrolと同じ予定で全103版・43効果を比較し、下記7ファイルは同一バイト。注釈由来の信用・教師は0。",
+    "annotation_frame_sha256": "d1dbae475e6725a8395b79b1f82dc7ae7adb75fbb3087aafcc1eda6fb365506a",
+    "notes_and_cold_sha256": "452273cbe230f4b5b411c8d5c2b5bef7b08649a73093aba976503f09ee8b3f59",
+    "noted_and_control_sha256": {
+      "inputs.jsonl": "8c8186f3beff1f188afac7b58cd0f9aed2386df68a15650d6668e8e20494588e",
+      "frames.jsonl": "be3bcb91f8396406c46d474f97fa537c5779f78a7324f5e0951c3a087e207842",
+      "ledger.jsonl": "3772c2b84b81bf0dc07a0aed1ab848eedf46723b0517ec7c38aea163c7d29c55",
+      "mapped.jsonl": "9f66e20a06386f6a8e4d1d726342993dc6ac271a989dc25e38e613d985ebf9e0",
+      "world.jsonl": "9e692b6f8d8f530e0c4a7517f6c9c67dfac65bd00f4420e3301cc7fd12ccf483",
+      "archive.jsonl": "496ff9ededcd9cdd6c595521b36f46ef77a61711d167e4668ae9e25f2998ace5",
+      "episodes.json": "26a57e28d4390fdfb64b9cb3f7bec7b41812c3c44315da6d68335fc16770bfb8"
+    },
+    "permutations": "namesは候補名2個だけを交換、placesは場所2個だけをUUID形式の別名に置換。各103版の元の候補を予定スロットに戻し、得点・選択・予測・信用・履歴を比較。両系列のmapped.jsonlは上記と同じSHA。比較した入力の名前・UUIDによる固定加算は0。",
+    "recovery": "notedの第13版1200msの操作による変化399→400は1回。第14版の未確認で停止し、復帰後60000msに因果イベントなしで閉じ、再操作・追加信用・新規教師0。第59版の消費直後にも停止。writer世代は1→2→3。復帰後600001msの別名は重複、600002msの追補は軸6のみ。",
+    "timing": "主系列の訓練は60000、598900、1200000ms。初回はTick後に先行するLowの教師だけを新規分に32回使用。earlyは59999msでTick、60000msの選択時に訓練。gaplessは直前の未確認を省き60000msにGapと訓練。第3版と第5版の測定時刻はfastで100→300ms（間隔200ms）、slowで100→10200ms（間隔10100ms）。受領・適用時刻はfastで200→400ms（間隔200ms）、slowで200→20200ms（間隔20000ms）。第2測定が実測0なら両者ともHは約4.6875e-8から4.453125e-8に減衰。absentは欠測で維持。",
+    "direct": "別個体peerの受領証との取違えを拒否。notedの第22版から複製したCoreに第23版の結果を与えたdirect-bindingsでは1対象と2対象のどちらでも累計2→3。1対象では対象外が不変。非対称な割当はこの複製検査だけ。"
+  },
+  "replication": {
+    "custody": "保存資料を読み取り専用で扱い、当時の両報告・ログ・目録・全120件の相対名とSHA、重複と欠落を照合。plans.jsonと取得版の予定、4段階の記録、登録入力のprofile・rules・features・prior、各系列のoriginと各モデル版を突合。notedとcontrolの各停止点でat-時刻.jsonとreloaded-時刻.jsonを比較する。",
+    "inputs": "inputs・frames・ledger・mappedの各JSONLを1始まりの版で結び、行末LFを除く原バイトのSHA、親状態、時刻、writer世代を確認。Selectごとにworld.jsonlを順に1行対応させ、world_and_confirmation_hexを復号して受領SHA・発行意図・選択・観測・主体・時刻を検査する。",
+    "credit": "原入力・受領と事前の測定規則から新規結果と軸別の適用を独自に復元。内部要求、観測、実適用、教師を別々に比較。episodes.jsonの対象・文脈版、方法、選択版、根拠イベント、発行・受領SHAを原入力に解決。各版の履歴、予測、品質、mask、件数、時計と更新理由を再計算し、選択得点は前版の比重で復元する。",
+    "weights": "各軸のprior×exp(2H)を正規化し、同じλを引いて0.02〜0.35に制限した総和が1となるよう射影。差のL1が0なら係数0、他はmin(1,0.02/L1)で補間。差0でも消費する規則。隣接f32の最大256組で有限性、上下限、総和誤差≤2×f32::EPSILON、L1≤0.02を検査。同じ旧値・理想値の軸の対称性、総和残差、丸め二乗誤差、mask順を優先し保存ビットとcursorを突合。今回は全9回とも非飽和で差0の消費はない。",
+    "acceptance": "今回の採用には、凍結した同一対象について独立した新規Rust検算と原本照合、別担当のレビューの通過を要求する。対象と検算器のdigest、入力目録、実行時刻、コマンド、終了値、件数、所要時間、ログSHAと各条件の観測は非公開の別記録に残す。旧報告やファイルの一致だけで合格にしない。",
+    "public_limit": "公開情報のみでは私有資料の一致を検証できない。後日の照合は保存資料に限定し、試行や旧検査の再実行、DBの起動は行わない。原DBへの再照会や全履歴のDB完全性は確認できない。"
+  },
+  "limits": "合成の身体変化と活動に限定。全軸の実測、実在人物、真の外生効果、05・08への正式変換、学習個体への適用、研究仮説、長期の偏りの診断、初回LIVE資格とM6-LIVEは評価外。"
+}
