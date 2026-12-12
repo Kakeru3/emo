@@ -17,9 +17,21 @@ cargo test --locked -p language-worker --test inference -- --ignored --test-thre
 
 モデルは Qwen/Qwen2.5-0.5B-Instruct-GGUF、repo revision `9217f5db79a29953eb74d5343926648285ec7e67`、ファイル `qwen2.5-0.5b-instruct-q4_k_m.gguf`（491400032 bytes、SHA-256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`）。モデルはリポジトリ外に置く。推論前にバイト列を非公開・unlink 済みの一時ファイルへコピーしながら照合し、その同じファイルを /proc の descriptor 経由で llama.cpp に渡す。作業用の領域にモデル 1 個分の空きが必要。デコーダーは CPU、greedy、最大 64 トークン、seed は予約値を除く 32 ビット範囲への剰余で実行する。ネットワーク取得は無効で、子プロセスの環境変数と作業場所は分ける。
 
+## 発話ごとの記憶選択
+
+この `REFERENCE_ONLY` worker では、発話で開示する記憶を次のローカル方針で絞る。v2 の schema と受入条件は維持する。
+
+1. 除外する項目も含め、元の依頼全体を検証する。view の上限は状態推定 8 件、記憶根拠 2 件で、view 外の記憶を指す推定や intent は拒否する。
+2. `view.selected_memory_evidence_ids` のうち `intent.selected_memory_ids` にある ID を view の順で一度ずつ採る。プロンプトの `selected_memory_ids` と結果の `lineage.allowed_memory_ids` は同じ一覧になる。task・view・intent の digest は元の入力バイト列に対応する。
+3. 推定に未選択の記憶根拠が一つでもあれば、その推定全体をプロンプトから除く。残す推定とその根拠は元の順で渡す。記憶の選択が空なら、記憶根拠を持たない推定だけが残る。
+
+汎用 worker は未選択の記憶を含む有効な依頼も受け付ける。発行側は登録した内容との一致を別途確認する。主張の `evidence_event_ids` と `belief_ids` は記憶選択の対象外である。`selected_claims` と `style_constraints` は発行側の選択をそのまま使う。推定・主張・表現条件の自由文に開示対象外の情報が含まれないことは、信頼する発行側が確認する。
+
+`cargo test --locked --offline -p language-worker --lib --test verbal_subset` は合成入力でプロンプトのバイト列、結果の由来、入力の検証を確認する。実モデルの発話、非言語 Workspace の共有経路、全 Core を対象とする C08 の判定、学習済みモデルの資格確認はこの検査の範囲外である。
+
 ## 入出力と採用判定
 
-依頼に記載した二つの BlobRef の型・schema 文書 digest・byte_length・値の SHA-256 を照合する。言語 worker は選別済みの二つの内部型を受ける。全 CoreStructuredState を入力にしてから抽出する操作は用意しない。正本 schema に従い、状態推定は最大 8 件、記憶根拠は最大 2 件。item と intent が参照する記憶はこの集合内でなければならない。項目由来・時刻・同一 source_state と branch・報告 view の対応を検査する。監査アクセス・全体ログアクセス・主観への真値アクセスはすべて false。`estimate` の自由文の出所や主張の真実性は、選別済み artifact を発行する側が検証する。
+依頼に記載した二つの BlobRef の型・schema 文書 digest・byte_length・値の SHA-256 を照合する。言語 worker は選別済みの二つの内部型を受ける。全 CoreStructuredState を入力にしてから抽出する操作は用意しない。項目由来・時刻・同一 source_state と branch・報告 view の対応を検査する。監査アクセス・全体ログアクセス・主観への真値アクセスはすべて false。`estimate` の自由文の出所や主張の真実性は、選別済み artifact を発行する側が検証する。
 
 プロンプトは選別済みの項目、確信度、由来、意図の選択済み主張と表現条件から作る。source_workspace_id、source_self_model_id と各 blob digest は出力 lineage に保持する。候補は v2 UtteranceOutput、WorkerResult の status は proposed。候補を返す場合、`candidate_utf8_json` の UTF-8 bytes が WorkerResult.outputs[0] の長さと digest に対応する。claim_spans は許可済み claim の文言と逐語一致した箇所を Unicode code point で記録する。生成文全体の事実性・適切さの確認は別途必要である。REFERENCE_ONLY・未 qualification として記録し、本モデルを learned Core の checkpoint として登録しない。
 

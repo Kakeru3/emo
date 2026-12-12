@@ -31,6 +31,7 @@ pub struct Job {
     task: Value,
     view: Value,
     intent: Value,
+    allowed_memory_ids: Vec<Value>,
     pub view_digest: String,
     pub intent_digest: String,
     task_digest: String,
@@ -86,10 +87,8 @@ impl Job {
             return Err("view is from the future".into());
         }
         let memory = array(&view["selected_memory_evidence_ids"])?;
-        if !array(&intent["selected_memory_ids"])?
-            .iter()
-            .all(|m| memory.contains(m))
-        {
+        let selected = array(&intent["selected_memory_ids"])?;
+        if !selected.iter().all(|m| memory.contains(m)) {
             return Err("intent references memory outside the selected view".into());
         }
         let mut features = BTreeSet::new();
@@ -109,10 +108,18 @@ impl Job {
                 return Err("ambiguous communication claim ID".into());
             }
         }
+        // The v2 view has unique IDs. Its order governs both prompt and lineage,
+        // even when the intent repeats IDs or lists them in a different order.
+        let allowed_memory_ids = memory
+            .iter()
+            .filter(|id| selected.contains(id))
+            .cloned()
+            .collect();
         Ok(Self {
             task,
             view,
             intent,
+            allowed_memory_ids,
             view_digest: sha256(view_bytes),
             intent_digest: sha256(intent_bytes),
             task_digest: sha256(task_bytes),
@@ -132,11 +139,25 @@ impl Job {
     /// Render only selected language inputs. Artifact IDs, read dependencies,
     /// source workspace IDs and blob details remain out of the model prompt.
     pub fn prompt(&self) -> Result<String> {
-        let items:Vec<_>=array(&self.view["items"])?.iter().map(|i|json!({"feature":i["feature_id"],"self_estimate":i["estimate"],
-            "confidence":i["confidence"],"source_kind":i["source_kind"],"evidence_ids":i["memory_evidence_ids"]})).collect();
+        let mut items = Vec::new();
+        for item in array(&self.view["items"])? {
+            let evidence = array(&item["memory_evidence_ids"])?;
+            if evidence
+                .iter()
+                .all(|id| self.allowed_memory_ids.contains(id))
+            {
+                items.push(json!({
+                    "feature": item["feature_id"],
+                    "self_estimate": item["estimate"],
+                    "confidence": item["confidence"],
+                    "source_kind": item["source_kind"],
+                    "evidence_ids": evidence
+                }));
+            }
+        }
         let claims:Vec<_>=array(&self.intent["selected_claims"])?.iter().map(|c|json!({"kind":c["claim_kind"],"content":c["content"],"epistemic_status":c["epistemic_status"]})).collect();
         let data = json!({"speech_act":self.intent["speech_act"],"selected_claims":claims,"disclosure_level":self.intent["disclosure_level"],
-            "style_constraints":self.intent["style_constraints"],"self_estimates":items,"selected_memory_ids":self.view["selected_memory_evidence_ids"]});
+            "style_constraints":self.intent["style_constraints"],"self_estimates":items,"selected_memory_ids":self.allowed_memory_ids});
         let json = serde_json::to_string(&data)?
             .replace('<', "\\u003c")
             .replace('>', "\\u003e");
@@ -245,7 +266,7 @@ impl Job {
             json!({"worker_result":result,"candidate_utf8_json":proposed.as_ref().map(serde_json::to_string).transpose()?,"candidate":proposed,"mode":"REFERENCE_ONLY","qualification":"unqualified_local_inference",
             "lineage":{"task_sha256":self.task_digest,"view_sha256":self.view_digest,"intent_sha256":self.intent_digest,"model_sha256":MODEL_SHA256,
             "source_workspace_id":self.view["source_workspace_id"],"source_self_model_id":self.view["source_self_model_id"],
-            "verbal_report_view_id":self.view["verbal_report_view_id"],"allowed_memory_ids":self.view["selected_memory_evidence_ids"]}}),
+            "verbal_report_view_id":self.view["verbal_report_view_id"],"allowed_memory_ids":self.allowed_memory_ids}}),
         )
     }
 }
@@ -278,4 +299,76 @@ pub struct Control {
     #[serde(deserialize_with = "deserialize_count")]
     pub sim_ms: u64,
     pub cancelled: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn result_binds_original_inputs_and_keeps_event_references_for_each_selection() -> Result<()> {
+        let contracts = Contracts::new()?;
+        let mut view: Value = serde_json::from_slice(include_bytes!("../fixtures/view.json"))?;
+        view["selected_memory_evidence_ids"] = json!(["z", "a"]);
+        view["items"][0]["memory_evidence_ids"] = json!(["z"]);
+        let view_bytes = serde_json::to_vec_pretty(&view)?;
+        let mut intent: Value = serde_json::from_slice(include_bytes!("../fixtures/intent.json"))?;
+        let claim = &mut intent["selected_claims"][0];
+        claim["content"] = json!("休みたい");
+        claim["evidence_event_ids"] = json!(["z", "event.1"]);
+        claim["belief_ids"] = json!(["belief.1"]);
+        for (selection, expected) in [
+            (json!([]), json!([])),
+            (json!(["a", "a"]), json!(["a"])),
+            (json!(["a", "z", "a"]), json!(["z", "a"])),
+        ] {
+            intent["selected_memory_ids"] = selection;
+            let intent_bytes = serde_json::to_vec_pretty(&intent)?;
+            let mut task: Value = serde_json::from_slice(include_bytes!("../fixtures/task.json"))?;
+            for (n, bytes) in [&view_bytes, &intent_bytes].into_iter().enumerate() {
+                task["inputs"][n]["digest"] = json!(sha256(bytes));
+                task["inputs"][n]["byte_length"] = json!(bytes.len());
+            }
+            let task_bytes = serde_json::to_vec_pretty(&task)?;
+            let job = Job::validate(&contracts, &task_bytes, &view_bytes, &intent_bytes)?;
+            let result = job.result(
+                &contracts,
+                "proposed",
+                Some("今は休みたい。"),
+                None,
+                1,
+                120000,
+            )?;
+            assert_eq!(
+                result["lineage"],
+                json!({
+                    "task_sha256": sha256(&task_bytes),
+                    "view_sha256": sha256(&view_bytes),
+                    "intent_sha256": sha256(&intent_bytes),
+                    "model_sha256": MODEL_SHA256,
+                    "source_workspace_id": "workspace.1200",
+                    "source_self_model_id": "self.1200",
+                    "verbal_report_view_id": "view.body",
+                    "allowed_memory_ids": expected
+                })
+            );
+            assert_eq!(
+                result["candidate"]["claim_spans"],
+                json!([{
+                    "start": 2, "end": 6, "claim_kind": "self_estimate",
+                    "communication_claim_id": "claim.energy",
+                    "grounded_evidence_event_ids": ["z", "event.1"]
+                }])
+            );
+            let mut control: Control =
+                serde_json::from_slice(include_bytes!("../fixtures/control.json"))?;
+            control.task_sha256 = sha256(&task_bytes);
+            control.view_sha256 = sha256(&view_bytes);
+            control.intent_sha256 = sha256(&intent_bytes);
+            job.check(&control)?;
+            control.view_sha256 = sha256(&serde_json::to_vec(&view)?);
+            assert!(job.check(&control).is_err());
+        }
+        Ok(())
+    }
 }
