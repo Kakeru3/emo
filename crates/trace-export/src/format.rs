@@ -179,6 +179,16 @@ pub fn observe(part: &mut Part, fields: &[Field]) -> Result<()> {
 
 pub fn check(file: File, reg: &Registration, part: &Part) -> Result<()> {
     let reader = SerializedFileReader::new(file)?;
+    let expected = reg.codec().compression()?.into();
+    for group in reader.metadata().row_groups() {
+        ensure!(
+            group
+                .columns()
+                .iter()
+                .all(|c| c.compression_codec() == expected),
+            "column codec disagrees with immutable registration"
+        );
+    }
     ensure!(
         reader
             .metadata()

@@ -14,6 +14,19 @@ Set `MANIFEST_SHA256` to the `manifest_sha256` returned by export. Verification 
 
 ## Publication and recovery
 
+Add `--codec zstd-3` to compress a new archive losslessly at Zstandard level 3. A fresh export with no option, `--codec auto`, or `--codec uncompressed` uses uncompressed columns. On restart, auto (the default) reads the existing registration. An explicit codec must match the existing destination, including a destination with only its registration and a few published parts. Choose a new directory to encode the same source with a different codec.
+
+```sh
+cargo run --release --locked -p trace-export -- export --agent resident --branch main \
+  --first 1 --last 1200 --out ./export-1200-zstd --codec zstd-3
+cargo run --release --locked -p trace-export -- verify --out ./export-1200-zstd \
+  --manifest-sha256 "$COMPRESSED_MANIFEST_SHA256"
+```
+
+New registrations use `emo.core-trace.parquet.v2` and bind a writer profile, also embedded in the manifest. Both profiles pin Apache Parquet 60.2.0. The compressed profile additionally pins level 3, zstd-rs 0.14.5 and libzstd 1.6.0. The logical column schema and source hash units are identical in both profiles. Original v1 registrations encode uncompressed columns through the historical format and omit the codec field. They remain readable, and an auto or explicit uncompressed retry preserves their original registration, parts and manifest exactly.
+
+Verification checks each physical column chunk's codec and all existing row, projection and digest checks. Parquet records the Zstandard codec family in its footer. The level and encoder build are bound by the registered profile, and resuming against PostgreSQL reproduces the exact file hash. [Apache Parquet 60.2.0 features](https://docs.rs/crate/parquet/60.2.0) · [Compression settings for the Rust writer](https://arrow.apache.org/rust/parquet/file/properties/struct.WriterPropertiesBuilder.html#method.set_compression)
+
 One read-only REPEATABLE READ transaction fixes the head and rows visible across all chunks. First and last revisions must both be committed. A missing intermediate revision fails the operation. The default of 600 rows is a revision-count partition. The actual clock range of each chunk and the number of rows carrying a clock are in the manifest. At an observed 10 Hz, 600 rows would span approximately one minute. The exporter infers no frequency.
 
 Use a private operator-owned output directory on Linux with procfs and an output filesystem supporting unnamed writable files (`O_TMPFILE`), hard links and directory fsync. Export establishes immutable `registration.json` with the scope, schema hash, chunk size and requested range. It streams up to sixteen frames per row group. It syncs each completed unnamed inode, links it into place without replacing an existing file, and syncs the directory. The kernel releases unpublished inodes on process exit. After finishing the transaction, the exporter publishes `manifest.json` by the same protocol. Its presence marks a complete export. Consumers read the ordered files named by a verified manifest. Other files in the directory do not belong to the registered export.
@@ -48,3 +61,14 @@ cargo run --locked -p trace-export --example prove_trace -- /tmp/emo-trace-proof
 ```
 
 The proof reads all frames with the independent DuckDB C++ reader, compares real source bytes and attached metadata, and measures write and read duration and file size. It checks four process-exit publication boundaries, a non-first range spanning multiple row groups, opaque binary data, a missing middle revision, a corrupted published file and destination conflicts. It compares row contents of all user tables before and after export. Results describe this short synthetic reference history on a real database. Physical Minecraft traces and the complete one-hour 10 Hz C09/P06 capacity and continuity evaluation require separate measurements.
+
+The same proof exercises both native codecs through all four interruption points and checks a contradictory footer declaration. For a larger existing archive, supply its original directory and trusted manifest SHA-256 along with its original PostgreSQL source. Use a session configured with `default_transaction_read_only=on`. The comparison verifies every row in both directions using DuckDB and recomputes every PostgreSQL state SHA. Each new archive and manifest is retained in the evidence directory. `--recovery` also reproduces an entire v1 copy, completes a copy containing only the first part, rejects two conflicting continuations, and repeats the compressed run.
+
+```sh
+cargo build --release --locked -p trace-export --bin trace-export --example prove_codec
+cargo run --release --locked -p trace-export --example prove_codec -- \
+  --source "$ORIGINAL_TRACE" --manifest-sha256 "$ORIGINAL_PIN" \
+  --out /tmp/emo-codec-release-new --recovery
+```
+
+For a debug measurement omit `--release` from both commands and use another fresh destination. Timings cover database reading, Core validation, encoding and durable publication for export, and an independent invocation of the offline verifier for readback. A new verifier process can benefit from the operating system's file cache.

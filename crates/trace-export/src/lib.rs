@@ -1,7 +1,10 @@
 //! Derived, immutable exports of committed PostgreSQL frames. The manifest is the publication point.
 mod format;
 use anyhow::{Context, Result, bail, ensure};
-use parquet::file::writer::SerializedFileWriter;
+use parquet::{
+    basic::{Compression, ZstdLevel},
+    file::{properties::WriterProperties, writer::SerializedFileWriter},
+};
 use postgres::{Client, IsolationLevel, NoTls, config::Host};
 use rustix::fs::{AtFlags, CWD, Mode, OFlags, linkat, openat};
 use serde::{Deserialize, Serialize};
@@ -22,11 +25,52 @@ fn file_sha(f: &mut File) -> Result<String> {
     Ok(hex::encode(hasher.finalize()))
 }
 const MAX_REV: i64 = 9_007_199_254_740_991;
-const VERSION: &str = "emo.core-trace.parquet.v1";
+const LEGACY: &str = "emo.core-trace.parquet.v1";
+const VERSION: &str = "emo.core-trace.parquet.v2";
+
+/// Immutable physical writer profiles. The logical Parquet schema is common to both.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Codec {
+    #[serde(rename = "uncompressed-v1/parquet-60.2.0")]
+    Uncompressed,
+    #[serde(rename = "zstd-3-v1/parquet-60.2.0/zstd-rs-0.14.5/libzstd-1.6.0")]
+    Zstd3,
+}
+
+impl Codec {
+    fn compression(self) -> Result<Compression> {
+        Ok(match self {
+            Self::Uncompressed => Compression::UNCOMPRESSED,
+            Self::Zstd3 => Compression::ZSTD(ZstdLevel::try_new(3)?),
+        })
+    }
+    fn writer(self) -> Result<WriterProperties> {
+        if self == Self::Zstd3 {
+            ensure!(
+                zstd::zstd_safe::version_string() == "1.6.0",
+                "registered Zstandard encoder version mismatch"
+            );
+        }
+        Ok(WriterProperties::builder()
+            .set_compression(self.compression()?)
+            .build())
+    }
+}
+fn present_codec<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<Codec>, D::Error> {
+    Codec::deserialize(d).map(Some)
+}
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Registration {
     format: String,
+    #[serde(
+        default,
+        deserialize_with = "present_codec",
+        skip_serializing_if = "Option::is_none"
+    )]
+    codec: Option<Codec>,
     schema_sha256: String,
     source_table: String,
     time_basis: String,
@@ -46,6 +90,7 @@ impl Registration {
     ) -> Result<Self> {
         let r = Self {
             format: VERSION.into(),
+            codec: Some(Codec::Uncompressed),
             schema_sha256: sha(format::SCHEMA.as_bytes()),
             source_table: "emo_store.core_frames".into(),
             time_basis: "reference-run AI logical milliseconds when present".into(),
@@ -60,8 +105,10 @@ impl Registration {
     }
     fn validate(&self) -> Result<()> {
         ensure!(
-            self.format == VERSION
-                && self.schema_sha256 == sha(format::SCHEMA.as_bytes())
+            matches!(
+                (self.format.as_str(), self.codec),
+                (LEGACY, None) | (VERSION, Some(_))
+            ) && self.schema_sha256 == sha(format::SCHEMA.as_bytes())
                 && self.source_table == "emo_store.core_frames"
                 && self.time_basis == "reference-run AI logical milliseconds when present",
             "unrecognized export schema"
@@ -83,6 +130,9 @@ impl Registration {
             "invalid revision interval or chunk size"
         );
         Ok(())
+    }
+    pub fn codec(&self) -> Codec {
+        self.codec.unwrap_or(Codec::Uncompressed)
     }
     fn part_last(&self, first: i64) -> i64 {
         (first + self.chunk_rows - 1).min(self.last)
@@ -139,23 +189,56 @@ fn staging(dir: &Path) -> Result<File> {
         .context("create unnamed staging file in output filesystem")?,
     ))
 }
-fn publish(mut temp: File, path: &Path) -> Result<()> {
+fn link_if_absent(temp: &mut File, path: &Path) -> Result<bool> {
     temp.flush()?;
     temp.sync_all()?;
     let source = format!("/proc/self/fd/{}", temp.as_raw_fd());
-    match linkat(CWD, source.as_str(), CWD, path, AtFlags::SYMLINK_FOLLOW) {
-        Ok(()) => (),
-        Err(rustix::io::Errno::EXIST) => {
-            ensure!(
-                file_sha(&mut temp)? == file_sha(&mut File::open(path)?)?,
-                "refusing unlike existing artifact {}",
-                path.display()
-            );
-        }
+    let linked = match linkat(CWD, source.as_str(), CWD, path, AtFlags::SYMLINK_FOLLOW) {
+        Ok(()) => true,
+        Err(rustix::io::Errno::EXIST) => false,
         Err(e) => return Err(io::Error::from(e).into()),
-    }
+    };
     File::open(path.parent().context("output directory")?)?.sync_all()?;
+    Ok(linked)
+}
+fn publish(mut temp: File, path: &Path) -> Result<()> {
+    if !link_if_absent(&mut temp, path)? {
+        ensure!(
+            file_sha(&mut temp)? == file_sha(&mut File::open(path)?)?,
+            "refusing unlike existing artifact {}",
+            path.display()
+        );
+    }
     Ok(())
+}
+fn register(
+    dir: &Path,
+    mut wanted: Registration,
+    requested: Option<Codec>,
+) -> Result<Registration> {
+    let path = dir.join("registration.json");
+    wanted.format = VERSION.into();
+    wanted.codec = Some(requested.unwrap_or(Codec::Uncompressed));
+    let mut temp = staging(dir)?;
+    temp.write_all(&json(&wanted)?)?;
+    if link_if_absent(&mut temp, &path)? {
+        return Ok(wanted);
+    }
+    let raw = fs::read(&path)?;
+    let existing: Registration = serde_json::from_slice(&raw)?;
+    existing.validate()?;
+    ensure!(
+        requested.is_none_or(|c| c == existing.codec()),
+        "requested codec conflicts with immutable registration"
+    );
+    wanted.format.clone_from(&existing.format);
+    wanted.codec = existing.codec;
+    ensure!(
+        json(&wanted)? == raw,
+        "refusing unlike existing artifact {}",
+        path.display()
+    );
+    Ok(wanted)
 }
 fn publish_json<T: Serialize>(dir: &Path, name: &str, value: &T) -> Result<()> {
     let mut f = staging(dir)?;
@@ -174,6 +257,17 @@ pub fn export(
     url: &str,
     dir: &Path,
     reg: Registration,
+    notify: impl FnMut(Stage),
+) -> Result<String> {
+    export_with_codec(url, dir, reg, None, notify)
+}
+
+/// None selects the destination's registered codec, or uncompressed for a fresh destination.
+pub fn export_with_codec(
+    url: &str,
+    dir: &Path,
+    reg: Registration,
+    requested: Option<Codec>,
     mut notify: impl FnMut(Stage),
 ) -> Result<String> {
     reg.validate()?;
@@ -193,7 +287,8 @@ pub fn export(
         .try_get::<_, i64>(0)?;
     ensure!(head >= reg.last, "requested end exceeds committed head");
     create_output(dir)?;
-    publish_json(dir, "registration.json", &reg)?;
+    let reg = register(dir, reg, requested)?;
+    let properties = std::sync::Arc::new(reg.codec().writer()?);
     let path = dir.join("manifest.json");
     match fs::read(&path) {
         Ok(bytes) => {
@@ -210,7 +305,7 @@ pub fn export(
         let mut part = Part::new(first, last);
         let mut tmp = staging(dir)?;
         let mut writer =
-            SerializedFileWriter::new(&mut tmp, format::schema()?, Default::default())?;
+            SerializedFileWriter::new(&mut tmp, format::schema()?, properties.clone())?;
         let mut page = first;
         while page <= last {
             let end = (page + 15).min(last);
@@ -334,6 +429,34 @@ mod url_config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn registration_binds_codec_version_and_preserves_legacy_omission() {
+        let new = Registration::new("a".into(), "b".into(), 1, 2, 1).unwrap();
+        let mut raw = serde_json::to_value(&new).unwrap();
+        raw["format"] = LEGACY.into();
+        assert!(
+            serde_json::from_value::<Registration>(raw.clone())
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+        raw.as_object_mut().unwrap().remove("codec");
+        let old: Registration = serde_json::from_value(raw.clone()).unwrap();
+        old.validate().unwrap();
+        assert_eq!(old.codec(), Codec::Uncompressed);
+        assert_eq!(serde_json::to_value(&old).unwrap(), raw);
+        raw["format"] = VERSION.into();
+        assert!(
+            serde_json::from_value::<Registration>(raw.clone())
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+        for bad in [serde_json::Value::Null, "zstd-9".into()] {
+            raw["codec"] = bad;
+            assert!(serde_json::from_value::<Registration>(raw.clone()).is_err());
+        }
+    }
     #[test]
     fn registration_preserves_revision_and_scope_boundaries() {
         let register = |agent: &str, first, last, chunk| {

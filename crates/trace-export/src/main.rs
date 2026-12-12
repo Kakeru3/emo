@@ -1,8 +1,16 @@
 use anyhow::{Context, Result};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use trace_export::{Registration, export, verify};
+use trace_export::{Codec, Registration, export_with_codec, verify};
+
+#[derive(Clone, Copy, ValueEnum)]
+enum CodecChoice {
+    Auto,
+    Uncompressed,
+    #[value(name = "zstd-3")]
+    Zstd3,
+}
 
 #[derive(Parser)]
 #[command(about = "Publish or verify a read-only derived Parquet trace of committed Core frames")]
@@ -23,6 +31,9 @@ enum Command {
         last: i64,
         #[arg(long, default_value_t = 600)]
         chunk_rows: i64,
+        /// Auto resumes the registered codec, defaulting to uncompressed for new output.
+        #[arg(long, value_enum, default_value = "auto")]
+        codec: CodecChoice,
         #[arg(long)]
         out: PathBuf,
     },
@@ -42,12 +53,18 @@ fn main() -> Result<()> {
             first,
             last,
             chunk_rows,
+            codec,
             out,
         } => {
             let reg = Registration::new(agent, branch, first, last, chunk_rows)?;
             let url = std::env::var("EMO_DATABASE_URL")
                 .context("set EMO_DATABASE_URL to a local socket database")?;
-            let hash = export(&url, &out, reg, |_| ())?;
+            let requested = match codec {
+                CodecChoice::Auto => None,
+                CodecChoice::Uncompressed => Some(Codec::Uncompressed),
+                CodecChoice::Zstd3 => Some(Codec::Zstd3),
+            };
+            let hash = export_with_codec(&url, &out, reg, requested, |_| ())?;
             json!({"manifest_sha256":hash,"rows":last-first+1,"write_ms":started.elapsed().as_millis()})
         }
         Command::Verify {
@@ -55,7 +72,7 @@ fn main() -> Result<()> {
             manifest_sha256,
         } => {
             let m = verify(&out, &manifest_sha256)?;
-            json!({"manifest_sha256":manifest_sha256,"first":m.registration.first,"last":m.registration.last,"parts":m.parts.len(),"bytes":m.parts.iter().map(|p|p.bytes).sum::<u64>(),"read_ms":started.elapsed().as_millis()})
+            json!({"manifest_sha256":manifest_sha256,"codec":m.registration.codec(),"first":m.registration.first,"last":m.registration.last,"parts":m.parts.len(),"bytes":m.parts.iter().map(|p|p.bytes).sum::<u64>(),"read_ms":started.elapsed().as_millis()})
         }
     };
     println!("{}", serde_json::to_string(&result)?);
