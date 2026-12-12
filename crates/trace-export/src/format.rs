@@ -177,7 +177,12 @@ pub fn observe(part: &mut Part, fields: &[Field]) -> Result<()> {
     Ok(())
 }
 
-pub fn check(file: File, reg: &Registration, part: &Part) -> Result<()> {
+pub fn check(
+    file: File,
+    reg: &Registration,
+    part: &Part,
+    visit: &mut impl FnMut(&Registration, &[Field]) -> Result<()>,
+) -> Result<()> {
     let reader = SerializedFileReader::new(file)?;
     let expected = reg.codec().compression()?.into();
     for group in reader.metadata().row_groups() {
@@ -221,6 +226,7 @@ pub fn check(file: File, reg: &Registration, part: &Part) -> Result<()> {
             "offline projection mismatch at {rev}"
         );
         observe(&mut scanned, &cols)?;
+        visit(reg, &cols).with_context(|| format!("project revision {rev}"))?;
         rev += 1;
     }
     ensure!(

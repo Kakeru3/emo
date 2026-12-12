@@ -20,6 +20,15 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Derive the stored T07w latent trajectory from a pinned v2 Core archive, offline.
+    HudLatents {
+        #[arg(long)]
+        source: PathBuf,
+        #[arg(long)]
+        manifest_sha256: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
     Export {
         #[arg(long)]
         agent: String,
@@ -47,6 +56,14 @@ enum Command {
 fn main() -> Result<()> {
     let started = Instant::now();
     let result = match Args::parse().command {
+        Command::HudLatents {
+            source,
+            manifest_sha256,
+            out,
+        } => {
+            let hash = trace_export::hud_latents(&source, &manifest_sha256, &out, |_| ())?;
+            json!({"manifest_sha256":hash, "derive_ms":started.elapsed().as_millis()})
+        }
         Command::Export {
             agent,
             branch,

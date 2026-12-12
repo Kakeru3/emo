@@ -72,3 +72,115 @@ cargo run --release --locked -p trace-export --example prove_codec -- \
 ```
 
 For a debug measurement omit `--release` from both commands and use another fresh destination. Timings cover database reading, Core validation, encoding and durable publication for export, and an independent invocation of the offline verifier for readback. A new verifier process can benefit from the operating system's file cache.
+
+## Query the stored T07w trajectory
+
+`hud-latents` reads a private v2 archive offline. Use the manifest SHA-256 from
+the independently retained Core export receipt. The directory containing the
+destination must already exist. Use the same private Linux filesystem conditions
+as for Core publication and keep the destination separate from the source.
+
+```sh
+cargo build --locked --offline -p trace-export --bin trace-export
+cargo run --locked --offline -p trace-export --bin trace-export -- hud-latents \
+  --source "$CORE_ARCHIVE" --manifest-sha256 "$CORE_RECEIPT" --out ./hud-view
+```
+
+The command accepts only a contiguous T07w history from birth at revision 1
+through at least one sample. It uses the existing Core verifier and reads those
+same rows. It checks the [frozen single-pass registration](../training-model/profiles/continuous-hud-v1.md),
+the complete effective model identity, writer epoch, ordered inputs, clocks,
+event identities, snapshot and input hashes, source chain and bitwise holds.
+The original wire order comes from [the capture process](../minecraft-probe/src/hud_player.rs).
+The embedded sample must reproduce the applied input's length and digest.
+The original journal payload is outside the Core archive. Authentication still
+depends on the trusted source receipt. Derivation runs no model, database or
+game. This cohort remains `REFERENCE_ONLY` and `NOT_QUALIFIED`.
+
+`emo.hud-latents.parquet.v1` has one row per committed sample, with
+`revision = tick + 1`. The manifest binds the source receipt, scope and revision
+range, model and registration, units, schema, sample range, capture times,
+birth, optional terminal record and output hash. Save the command's new
+`manifest_sha256` separately. Publication writes the immutable registration,
+`latents.parquet` and finally `manifest.json`. Only the last file signals success.
+After an interruption repeat the same command. Existing files must match the
+reproduced bytes. A conflict, unrelated file or damaged artifact requires
+a different destination. Treat all outputs and reports as private.
+
+DuckDB uses one-based list indexes. To inspect the first slow coordinate around
+the first update, run this query from the parent of `hud-view`.
+
+```sql
+SELECT revision, tick, slow[1] AS slow_1, slow_updates, slow_updated,
+       slow_last_update_ms, capture_ms, commit_ack_ms - capture_ms AS to_ack_ms,
+       carrier_packet, new_carriers, held_carrier, sample_id, state_sha256
+FROM read_parquet('hud-view/latents.parquet')
+WHERE tick BETWEEN 599 AND 601
+ORDER BY tick;
+```
+
+* `fast`, `mid`, `slow` are FLOAT lists of 512, 1,024 and 512 stored
+  dimensionless binary32 values. The corresponding `*_updates`,
+  `*_last_update_ms` and `*_updated` columns track the 1, 10 and 600 tick
+  schedules on the logical 100 ms clock. Held vectors come from each snapshot.
+* `capture_ms`, optional `wake_ms` and `ecs_acquired_ms`, `read_ms`,
+  `model_started_ms`, `model_finished_ms`, `commit_ack_ms`, `origin_ms`
+  and `carrier_ms` use the host monotonic clock. `received_unix_us` uses
+  UTC microseconds. A new sample can hold the previous packet. The count in
+  `new_carriers` is the number of actual new SetHealth receipts.
+* `source_sha256` identifies the observation, `source_chain` the ordered prefix,
+  `input_sha256` the encoded 512 inputs and `snapshot_sha256` the nested
+  snapshot. Join `revision` and `state_sha256` to the pinned source frame.
+* `complete` means an explicit successful end after 620 samples.
+  `incomplete` means an explicit unsuccessful end. `open_prefix` means the
+  chosen range ends on a sample. Acknowledgments come from the next step or
+  the terminal record. An open prefix has a NULL final acknowledgment.
+  Missing timing fields remain NULL. Birth, end and any unapplied attempt
+  contribute zero sample rows.
+* Both kinds of terminal record must include a nonnegative integer
+  `stats.maximum_db_ack_ms`. Submission occurred between model completion
+  and the corresponding acknowledgment. The maximum reported delay can
+  therefore be at most the largest `commit_ack_ms - model_finished_ms`
+  across the committed samples. The exact submission times were never
+  recorded, so this check cannot reconstruct the actual delay. An open
+  prefix supplies no terminal statistic. A recorded unapplied attempt
+  must refer to the next tick and arrive at or after the last acknowledgment.
+* With no accepted event the first 256 input words must all be positive
+  binary32 zero. The check uses the original ordered queue, including
+  any backlog. With accepted events the stored projection is checked
+  for finiteness and digest consistency. Its learned values are never
+  recomputed during export.
+
+### Reproduce the offline comparison
+
+Supply a private JSON file with keys `complete`, `open`, `incomplete`. Each
+value has `source` (archive directory) and `manifest_sha256` (trusted receipt).
+Check this input file against its own separately retained digest before use.
+Choose a private existing directory for fresh evidence and supply a DuckDB CLI
+(tested with 1.5.5).
+
+```sh
+export EMO_HUD_TRACE_INPUTS="$PRIVATE_INPUTS"
+export EMO_HUD_PROOF_ROOT="$PRIVATE_EVIDENCE"
+export EMO_DUCKDB="$DUCKDB_BIN"
+cargo build --locked --offline -p trace-export --bin trace-export
+cargo run --locked --offline -p trace-export --example prove_hud
+```
+
+The proof reads every original frame independently and compares every FLOAT
+through DuckDB, including its sign bit. It also checks the other columns,
+input file hashes, restart after process exit between data and manifest, an
+identical retry, a mismatched receipt, conflicting sources and a damaged part.
+A development run measured the following sizes and elapsed times. The open
+case includes reconciliation of an already published part. DuckDB time
+includes startup, full extraction and JSON transport. Cache state varies.
+
+| History | Samples | Known acknowledgments | Held samples | Parquet bytes | Total view bytes | Derive ms | DuckDB ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Complete | 620 | 620 | 609 | 2,397,884 | 2,403,367 | 7,036 | 178 |
+| Open prefix | 318 | 317 | 309 | 1,219,945 | 1,224,474 | 3,636 | 95 |
+| Incomplete | 535 | 535 | 524 | 2,062,109 | 2,067,640 | 6,149 | 158 |
+
+These are three separate physical histories with 3,016,704 stored coordinates.
+The measurements cover offline extraction only. Full Core recovery over one
+hour (C09) and concurrent capacity under load (P06) remain untested here.

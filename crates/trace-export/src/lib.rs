@@ -1,6 +1,8 @@
 //! Derived, immutable exports of committed PostgreSQL frames. The manifest is the publication point.
 mod format;
+mod hud;
 use anyhow::{Context, Result, bail, ensure};
+pub use hud::hud_latents;
 use parquet::{
     basic::{Compression, ZstdLevel},
     file::{properties::WriterProperties, writer::SerializedFileWriter},
@@ -363,6 +365,16 @@ fn create_output(dir: &Path) -> Result<()> {
     Ok(())
 }
 pub fn verify(dir: &Path, expected: &str) -> Result<Manifest> {
+    verify_with(dir, expected, |_, _| Ok(()))
+}
+
+// Project the exact rows being verified, without reopening a pathname after verification.
+// Consumers must defer publication until every part and the manifest have passed.
+fn verify_with(
+    dir: &Path,
+    expected: &str,
+    mut visit: impl FnMut(&Registration, &[parquet::record::Field]) -> Result<()>,
+) -> Result<Manifest> {
     let raw = fs::read(dir.join("manifest.json"))?;
     ensure!(sha(&raw) == expected, "manifest digest mismatch");
     let manifest: Manifest = serde_json::from_slice(&raw)?;
@@ -392,7 +404,7 @@ pub fn verify(dir: &Path, expected: &str) -> Result<Manifest> {
             part.name
         );
         f.rewind()?;
-        format::check(f, reg, part)?;
+        format::check(f, reg, part, &mut visit)?;
         first = last + 1;
     }
     ensure!(first == reg.last + 1, "incomplete manifest");
