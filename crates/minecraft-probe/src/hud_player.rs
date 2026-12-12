@@ -175,7 +175,27 @@ pub(super) async fn run(bot: &Client, account: &str, mode: &str, session: &str) 
         "different durable claim"
     );
     let mut permit = respawn_permit::Authority::inherited()?;
-    let physical=permit.execute("id",&intent,|until|{
+    let physical = issue(bot, session, &pre, &intent, &mut permit, &allows)?;
+    report("physical", &physical)?;
+    // The normal continuous use stays active. Never retry, release early,
+    // change hands, or dispatch another action during this observation window.
+    sleep(Duration::from_millis(4800)).await;
+    let after = observe()?;
+    Ok(json!({"post":after}))
+}
+
+fn issue(
+    bot: &Client,
+    session: &str,
+    pre: &Hud,
+    intent: &Value,
+    permit: &mut respawn_permit::Authority,
+    allows: &dyn Fn(&Hud) -> bool,
+) -> Result<Value> {
+    let expiry = intent["expiry_ms"]
+        .as_u64()
+        .ok_or_else(|| eyre!("no original deadline"))?;
+    permit.execute("id",intent,|until|{
         let mut w=bot.ecs.write();
         let h=sample(&w,bot.entity,session)?;
         ensure!(allows(&h) && pre.same_body(&h) && h.eligibility()=="eligible" && h.main==pre.main && h.offhand==pre.offhand && h.food()==pre.food(),"changed ordinary preconditions");
@@ -190,18 +210,24 @@ pub(super) async fn run(bot: &Client, account: &str, mode: &str, session: &str) 
         w.trigger(SendGamePacketEvent::new(bot.entity,packet.clone()));
         ensure!(w.resource::<Output>().0.get(&bot.entity)==Some(&(1,packet)),"single air use was not locally enqueued");
         Ok(json!({"kind":"ordinary.use_item_air","actor":ACTOR,"operation":intent,"own_at_enqueue":h,"enqueue_ms":now,"downlink_lower_bound":h.watermark,"outgoing_ordinal":1,"hand":"main","sequence":seq,"x_rot":x_rot,"y_rot":y_rot,"protocol":777,"packet_body":bytes}))
-    })?;
-    report("physical", &physical)?;
-    // The normal continuous use stays active. Never retry, release early,
-    // change hands, or dispatch another action during this observation window.
-    sleep(Duration::from_millis(4800)).await;
-    let after = observe()?;
-    Ok(json!({"post":after}))
+    })
 }
 
+#[path = "decision_player.rs"]
+mod decision_player;
 /// A read-only sampling session. Socket output is consumed by a separate Core process.
-pub(super) async fn continuous(bot: &Client, actor: &str, session: &str) -> Result<Value> {
+pub(super) async fn continuous(
+    bot: &Client,
+    actor: &str,
+    session: &str,
+    decision_study: bool,
+) -> Result<Value> {
     ensure!(actor == ACTOR, "wrong ordinary actor");
+    let action = if decision_study {
+        Some(decision_player::start(bot, session).await?)
+    } else {
+        None
+    };
     let end = crate::lifecycle_clock::millis()? + 8000;
     let initial = loop {
         let h = sample(&bot.ecs.read(), bot.entity, session)?;
@@ -247,7 +273,7 @@ pub(super) async fn continuous(bot: &Client, actor: &str, session: &str) -> Resu
                 }
                 Ok(())
             })?;
-        let result = timed_capture(&bot, &initial, &stopped, &tx);
+        let result = timed_capture(&bot, &initial, &stopped, &tx, action.as_ref());
         drop(tx);
         writer
             .join()
@@ -263,6 +289,7 @@ fn timed_capture(
     initial: &Hud,
     stopped: &std::sync::atomic::AtomicBool,
     tx: &std::sync::mpsc::SyncSender<Value>,
+    action: Option<&decision_player::Capture>,
 ) -> Result<Value> {
     let meta = initial
         .transfer
@@ -270,7 +297,8 @@ fn timed_capture(
         .ok_or_else(|| eyre!("no scoped identity"))?;
     let origin = initial.stamp_ms;
     let mut previous = None;
-    for tick in 1u64..=620 {
+    let extent = if action.is_some() { 930 } else { 620 };
+    for tick in 1u64..=extent {
         let due = origin + 100 * tick;
         std::thread::sleep(Duration::from_millis(
             due.saturating_sub(crate::lifecycle_clock::millis()?),
@@ -280,7 +308,7 @@ fn timed_capture(
             !stopped.load(std::sync::atomic::Ordering::Acquire),
             "closed capture"
         );
-        let (lock, stamp, watermark, hp, latest, new, valid) = {
+        let (lock, stamp, watermark, hp, latest, new, valid, extra) = {
             let w = bot.ecs.read();
             let lock = crate::lifecycle_clock::millis()?;
             let a = w.entity(bot.entity);
@@ -319,14 +347,22 @@ fn timed_capture(
                 && r.health.is_some_and(|(seq, h, n, _)| {
                     seq == latest.0 && h.is_finite() && h > 0. && n <= 20
                 });
+            let extra = action
+                .map(|act| act.capture(&w, bot.entity, initial, tick))
+                .transpose()?;
+            let stamp = extra
+                .as_ref()
+                .and_then(|v| v["hud"]["stamp_ms"].as_u64())
+                .unwrap_or(crate::lifecycle_clock::millis()?);
             (
                 lock,
-                crate::lifecycle_clock::millis()?,
+                stamp,
                 r.seq,
                 r.absolute_health.map(|(seq, h, _)| (seq, h)),
                 latest,
                 new,
                 valid,
+                extra,
             )
         };
         let timing = json!({"wake_ms":wake,"ecs_acquired_ms":lock,"capture_ms":stamp});
@@ -345,6 +381,11 @@ fn timed_capture(
             "world_incarnation":meta["world_incarnation"],"host_boot":meta["host_boot"],"actor":ACTOR,"uuid":meta["entity_uuid"],"session":initial.session,"entity":initial.entity,
             "login_packet":initial.login,"generation":initial.generation,"living":true,"survival":true,"own_hp":hp,
             "origin_ms":origin,"capture_ms":stamp,"watermark":watermark,"carrier":latest,"new_carriers":new,"timing":timing});
+        let row = if let Some(extra) = extra {
+            json!({"format":"decision.ordinary.v1","cycle":row,"person":extra})
+        } else {
+            row
+        };
         if tx.try_send(row).is_err() {
             return Ok(
                 json!({"capture_stopped":"source_output_backlog","expected_tick":tick,"due_ms":due,"origin_ms":origin,"timing":timing,"session":initial.session,"watermark":watermark}),
@@ -352,5 +393,5 @@ fn timed_capture(
         }
         previous = Some(watermark);
     }
-    Ok(json!({"capture_finished":620,"origin_ms":origin,"session":initial.session}))
+    Ok(json!({"capture_finished":extent,"origin_ms":origin,"session":initial.session}))
 }

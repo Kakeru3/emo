@@ -53,7 +53,11 @@ fn state1(writer: Writer, pre: &Hud) -> Result<(Value, Option<Value>)> {
         op,
     ))
 }
-fn state2(writer: Writer, pre: &Hud, physical: &Value, post: &Hud) -> Result<Value> {
+pub(super) fn check_ordinary_packet(
+    pre: &Hud,
+    operation: &Value,
+    physical: &Value,
+) -> Result<(Hud, u64)> {
     use azalea::{
         buf::{AzBuf, Ctx},
         protocol::packets::game::{ServerboundUseItem, s_interact::InteractionHand},
@@ -62,9 +66,8 @@ fn state2(writer: Writer, pre: &Hud, physical: &Value, post: &Hud) -> Result<Val
     let stamp = physical["enqueue_ms"]
         .as_u64()
         .ok_or_else(|| eyre!("missing enqueue clock"))?;
-    let operation = intent(writer, pre)?;
     ensure!(
-        operation == physical["operation"]
+        *operation == physical["operation"]
             && physical["actor"] == ACTOR
             && physical["kind"] == "ordinary.use_item_air"
             && physical["hand"] == "main"
@@ -93,6 +96,10 @@ fn state2(writer: Writer, pre: &Hud, physical: &Value, post: &Hud) -> Result<Val
     }
     .azalea_write(Ctx::default(), &mut bytes)?;
     ensure!(packet == bytes, "outgoing packet bytes disagree");
+    Ok((e, stamp))
+}
+fn state2(writer: Writer, pre: &Hud, physical: &Value, post: &Hud) -> Result<Value> {
+    let (e, stamp) = check_ordinary_packet(pre, &intent(writer, pre)?, physical)?;
     ensure!(post.stamp_ms >= stamp, "non-monotonic sample");
     let fresh = post.fresh_after(&e);
     let mut current = post.clone();

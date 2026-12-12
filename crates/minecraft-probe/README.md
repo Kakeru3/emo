@@ -261,3 +261,20 @@ export EMO_DATABASE_URL='host=/private/socket port=55433 dbname=private_home'
 `home-build-read` は11件の確定状態と双方の原観測・3操作を照合する。`home-build-check` は元ファイルのdigest、本人に渡さなかったサーバー側のブロック・在庫照会、その行が出力されたログ位置まで照合する。途中の記録や結果不明の操作を含む実験は未完として返す。目的の自発的な形成や、実際の人と継続して暮らせるかは別の試験で調べる。
 
 G01の接続監視を共有する新しいG03試行は、本人の全観測でloginのentity・座標同期・packet列の末尾・接続エラー数を照合する。共同作業の視認中と設置直前は、通常パケットによる末尾の進行を許し、補正の追加・欠落・接続の取り替えを拒否する。保存形式 `g03.home.v2` の旧試行には当時の検査を適用する。新規の `g03.home.v3` ではこの接続監視も受入条件になる。
+## 同一ログインでの連続予測・選択・本人の後続観測
+
+`continuous-decision` は930周期の私有2世界を事前に登録する。本人の栄養と新しい搬送記録から1パスの状態を更新し、605・655周期でその状態から合法候補を比較する。参照方策の決定後、空腹群の初回に選ばれた普通の食事だけが操作候補になる。満腹群では通常使用の権限を渡さない。610周期で数値workerを終了し、PostgreSQLの確定状態から別プロセスへ復元する。同じ接続で30秒後に採取した栄養と、その時点のpacketの由来を別々に保存する。
+
+```bash
+cargo build --release --locked -p emo-training-model --bin continuous-decision
+CARGO_TARGET_DIR="$PROBE_BUILD" cargo +nightly-2026-12-09 build --locked --manifest-path crates/minecraft-probe/Cargo.toml --bins
+# 専用の空DBの EMO_DATABASE_URL と、保存済み11更新版 CHECKPOINT を指定する。
+GATEWAY=$PROBE_BUILD/debug/gateway-trial
+"$GATEWAY" continuous-decision "$PUMPKIN" "$NEW_DIRECTORY" "$PORT" "$NUMERIC_WORKER" "$CHECKPOINT"
+"$GATEWAY" decision-read "$SCOPE"
+"$GATEWAY" decision-recompute "$NUMERIC_WORKER" "$CHECKPOINT" "$SCOPE" 604 "$NEW_REEXPERIMENT_DIRECTORY"
+```
+
+決定・未解決のclaim・後続の本人観測は同じ個体scopeに属する。数値workerにDB資格情報や行為権限は渡さない。`decision-read` は確定済みの範囲、候補予測のビット列、実際の選択、送出、欠測を含む観測結果を表示する。`decision-recompute` は指定した周期の全状態から別の試行IDへ復元し、以降の原入力・全数値・選択・観測を照合する。どちらも読取専用DBで使える。実sendを観測した場合も、食事が状態変化の原因という結果信用は付与しない。学習モデルの資格は未認定で、この2群は既存の620周期の試行や別ログインでの食後測定と独立に扱う。
+
+T07cの新しい実行条件は通常クライアントのBevyタスクプールを両群でIO・非同期処理・計算各1スレッドに固定する。参加者が実測した各プールのスレッド数を保存し、数値モデルの入力と選択には使わない。既定プールの先行試行は別の実行条件として読み出せる。両方の条件で途中終了した個体も記録に含める。

@@ -5,9 +5,25 @@ mod sight;
 mod status;
 
 fn manual_client() -> azalea::ClientBuilder<azalea::NoState, ()> {
+    ordinary_client(false)
+}
+fn ordinary_client(bounded_decision_pools: bool) -> azalea::ClientBuilder<azalea::NoState, ()> {
     use azalea::app::PluginGroup;
+    use azalea::task_pool::{TaskPoolOptions, TaskPoolPlugin};
+    let plugins = azalea::DefaultPlugins.build();
+    let plugins = if bounded_decision_pools {
+        plugins.set(TaskPoolPlugin {
+            task_pool_options: TaskPoolOptions {
+                min_total_threads: 3,
+                max_total_threads: 3,
+                ..Default::default()
+            },
+        })
+    } else {
+        plugins
+    };
     azalea::ClientBuilder::new_without_plugins()
-        .add_plugins(azalea::DefaultPlugins)
+        .add_plugins(plugins)
         .add_plugins(
             azalea::bot::DefaultBotPlugins
                 .build()
@@ -142,6 +158,7 @@ async fn main() -> Result<()> {
             | "_hud-meal"
             | "_hud-read"
             | "_hud-deadline"
+            | "_hud-decision"
             | "_hud-continuous"
             | "fixture-hold"
             | "_place"

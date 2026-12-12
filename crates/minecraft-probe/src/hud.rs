@@ -1,5 +1,6 @@
 //! Fixed non-attributing HUD reference policy for one normal-player pilot.
 pub mod arm;
+pub mod continuous_case;
 use eyre::{Result, ensure, eyre};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

@@ -448,7 +448,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     }
     let (tx, mut rx) = mpsc::unbounded_channel();
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let client = crate::manual_client()
+    let client = crate::ordinary_client(mode == "_hud-decision")
         .add_plugins(Capture {
             record_motion: mode.starts_with("_g01-") || mode.starts_with("_home-"),
             record_home: mode.starts_with("_home-"),
@@ -485,8 +485,14 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
                 sleep(Duration::from_secs(16)).await;
                 return Ok(json!({"fixture_setup_session":true}));
             }
-            if mode == "_hud-continuous" {
-                return hud_player::continuous(&bot, account, &source_session).await;
+            if matches!(mode, "_hud-continuous" | "_hud-decision") {
+                return hud_player::continuous(
+                    &bot,
+                    account,
+                    &source_session,
+                    mode == "_hud-decision",
+                )
+                .await;
             }
             if mode == "_hud-deadline" {
                 return hud_player::run(&bot, account, mode, &source_session).await;
@@ -576,7 +582,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
         bot.exit();
         measurement
     };
-    tokio::select! {r=timeout(Duration::from_secs(if mode=="_respawn-live"{120}else if mode=="_hud-continuous"{85}else{55}),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
+    tokio::select! {r=timeout(Duration::from_secs(if mode=="_respawn-live"{120}else if mode=="_hud-continuous"{85}else if mode=="_hud-decision"{120}else{55}),controller)=>r?,e=&mut client=>Err(eyre!("client exited {e:?}"))}
 }
 
 #[cfg(test)]

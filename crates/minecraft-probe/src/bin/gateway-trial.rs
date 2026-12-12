@@ -140,6 +140,14 @@ impl Trial {
 }
 #[path = "../continuous_trial.rs"]
 mod continuous_trial;
+#[path = "../decision_case.rs"]
+mod decision_case;
+#[path = "../decision_read.rs"]
+mod decision_read;
+#[path = "../decision_trial.rs"]
+mod decision_trial;
+#[path = "../decision_worker.rs"]
+mod decision_worker;
 #[path = "../g02_trial.rs"]
 mod g02_trial;
 #[path = "../home_build_archive.rs"]
@@ -198,6 +206,41 @@ fn main() -> Result<()> {
         && mode == "_home-build-resume"
     {
         return home_build_trial::resume(Path::new(root));
+    }
+    if let [m, scope] = args.as_slice()
+        && m == "decision-read"
+    {
+        println!(
+            "{}",
+            decision_read::inspect(scope.to_str().ok_or_else(|| eyre!("scope"))?)?
+        );
+        return Ok(());
+    }
+    if let [m, worker, ck, scope, tick, out] = args.as_slice()
+        && m == "decision-recompute"
+    {
+        println!(
+            "{}",
+            decision_read::recompute(
+                Path::new(worker),
+                Path::new(ck),
+                scope.to_str().ok_or_else(|| eyre!("scope"))?,
+                tick.to_str().ok_or_else(|| eyre!("tick"))?.parse()?,
+                Path::new(out)
+            )?
+        );
+        return Ok(());
+    }
+    if let [mode, game, root, port, worker, ck] = args.as_slice()
+        && mode == "continuous-decision"
+    {
+        return decision_trial::campaign(
+            Path::new(game),
+            Path::new(root),
+            port.to_str().ok_or_else(|| eyre!("port"))?.parse()?,
+            Path::new(worker),
+            Path::new(ck),
+        );
     }
     if let [mode, pumpkin, root, port, model, checkpoint] = args.as_slice()
         && mode == "continuous-hud"

@@ -37,8 +37,17 @@ pub struct Sample {
 }
 impl Sample {
     pub fn validate(&self, scope: &str, epoch: i64, previous: Option<&Self>) -> Result<()> {
+        self.validate_extent(scope, epoch, previous, TICKS)
+    }
+    fn validate_extent(
+        &self,
+        scope: &str,
+        epoch: i64,
+        previous: Option<&Self>,
+        extent: u64,
+    ) -> Result<()> {
         let tick = previous.map_or(1, |p| p.tick.saturating_add(1));
-        if !(1..=TICKS).contains(&tick) {
+        if !(1..=extent).contains(&tick) {
             return Err("source has exceeded registered extent".into());
         }
         let due = self
@@ -71,7 +80,7 @@ impl Sample {
             || self.scope != scope
             || self.epoch != epoch
             || self.tick != tick
-            || !(1..=TICKS).contains(&tick)
+            || !(1..=extent).contains(&tick)
             || self.sample_id != format!("hud.{tick}")
             || self.actor != "HudResident"
             || self.uuid.len() != 36
@@ -138,6 +147,7 @@ pub struct Snapshot {
     pub forward: SavedForward,
 }
 pub struct Resident {
+    extent: u64,
     model: Model,
     device: Device,
     forward: Forward,
@@ -176,6 +186,7 @@ impl Resident {
             "registration":REG,"group_dims":Profile::Full.dims(),"periods":RATES,"tau_seconds":TAU_SECONDS});
         Ok(Self {
             model,
+            extent: TICKS,
             forward: Forward::new(Profile::Full, &device),
             device,
             events: EventQueue::default(),
@@ -183,6 +194,46 @@ impl Resident {
             chain: REG.into(),
             identity,
         })
+    }
+    pub fn decision_run(path: &Path) -> Result<Self> {
+        let mut state = Self::load(path)?;
+        state.extent = 930;
+        Ok(state)
+    }
+    /// Branch evaluation consumes only an already advanced personal state.
+    pub fn branches(&self, actions: &[Action]) -> Result<Value> {
+        let sample = self.previous.as_ref().ok_or("missing observed origin")?;
+        let current = Some((sample.carrier.3 * 50) as u16);
+        let h = self.forward.joint();
+        let mut rows = Vec::new();
+        for &action in actions {
+            if !matches!(action, Action::Eat | Action::Rest) {
+                return Err("unmapped physical hypothesis".into());
+            }
+            let t = self.model.transition(h.clone(), action, &self.device);
+            let latent = values(t.clone());
+            let z = self.model.predictions(h.clone(), t);
+            let logits = values(z.clone());
+            let output = values(readout_with_current(z, [current, None, None], &self.device));
+            if latent.len() != 2048
+                || logits.len() != 30
+                || output.len() != 30
+                || !latent
+                    .iter()
+                    .chain(&logits)
+                    .chain(&output)
+                    .all(|x| x.is_finite())
+            {
+                return Err("invalid physical branch output".into());
+            }
+            let bits = |x: &Vec<f32>| x.iter().map(|n| n.to_bits()).collect::<Vec<_>>();
+            rows.push(json!({"action":action,"transition":bits_hash(&bits(&latent)),"logits":bits(&logits),"readout":bits(&output)}));
+        }
+        Ok(
+            json!({"tick":sample.tick,"sample":sample.sample_id,"weights":self.identity["weights"],"manifest":self.identity["manifest"],
+            "source_chain":self.chain,"horizon_ticks":emo_training_data::HORIZONS,"anchor_mask":[true,false,false],"nutrition_persistence":sample.carrier.3 as f32/20.,
+            "columns":["nutrition_fraction","fatigue_fraction","project_fraction","task_success_logit","promise_kept_logit","partner_response_logit"],"rows":rows}),
+        )
     }
     pub fn zero(&self) -> Result<String> {
         self.encode_snapshot(vec![], json!([]))
@@ -206,7 +257,7 @@ impl Resident {
         .map_err(err)
     }
     pub fn restore(&mut self, raw: &str, tick: u64) -> Result<()> {
-        if tick > TICKS {
+        if tick > self.extent {
             return Err("checkpoint beyond registered extent".into());
         }
         let s: Snapshot = serde_json::from_str(raw).map_err(err)?;
@@ -238,7 +289,7 @@ impl Resident {
         epoch: i64,
         raw: &[u8],
     ) -> Result<String> {
-        sample.validate(scope, epoch, self.previous.as_ref())?;
+        sample.validate_extent(scope, epoch, self.previous.as_ref(), self.extent)?;
         let incoming = sample
             .new_carriers
             .iter()
@@ -342,5 +393,26 @@ mod tests {
         assert!(packet.validate(&s.scope, 1, Some(&s)).is_err());
         assert_eq!(group_clock(599).0, [599, 59, 0]);
         assert_eq!(group_clock(600).0, [600, 60, 1]);
+    }
+}
+
+#[cfg(test)]
+mod decision_extent {
+    use super::*;
+    #[test]
+    fn legacy_and_decision_bounds_stay_separate() {
+        // An observed continuation past the former end belongs only to the extended study.
+        let p:Sample=serde_json::from_value(json!({"format":"ordinary.hud.cycle.v1","tick":620,"sample_id":"hud.620","scope":"decision-42-full","epoch":1,"world_incarnation":"local","host_boot":"00000000-0000-0000-0000-000000000042","actor":"HudResident","uuid":"00000000-0000-0000-0000-000000000001","session":"azalea.1","entity":2,"login_packet":1,"generation":1,"living":true,"survival":true,"own_hp":[3,20.0],"origin_ms":1000,"capture_ms":63000,"watermark":5,"carrier":[3,1000,20.0,20,2.0],"new_carriers":[]})).unwrap();
+        let mut current = p.clone();
+        current.tick = 621;
+        current.sample_id = "hud.621".into();
+        current.capture_ms = 63100;
+        assert!(current.validate(&p.scope, 1, Some(&p)).is_err());
+        current.validate_extent(&p.scope, 1, Some(&p), 930).unwrap();
+        current.capture_ms += 100;
+        assert!(current.validate_extent(&p.scope, 1, Some(&p), 930).is_err());
+        current.capture_ms -= 100;
+        current.session = "azalea.reconnect".into();
+        assert!(current.validate_extent(&p.scope, 1, Some(&p), 930).is_err());
     }
 }
