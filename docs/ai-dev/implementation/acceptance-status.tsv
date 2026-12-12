@@ -21,7 +21,7 @@ G01	VAL-008/R-007	GR-D05	minecraft-probe	Minecraftの通路と障害物	REFERENC
 G02	VAL-008/R-007	GR-D05	minecraft-probe/body-life	食料・受領者・Minecraft	REFERENCE_ONLYの2試行で取得・所持・使用・譲渡を確認。2回の欠測後に再接続し46枠と版を照合。本人3→2→1個、相手と本人各1個でサーバーと一致	固定選択、汎用結果UNKNOWN、獲得信用0。公開記録と復元根拠は acceptance-runs/G02-reference.json	PASS
 G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・建築資材・共同作業者	REFERENCE_ONLYの1試行で共同施工の原履歴・目的と石1個・残り右1区画を保存。同一世界で本人が再接続し3区画が完成、双方の石0個を照合	固定目的、本人の観測による行為者の帰属はnull。実参加者との生活は別枠。記録と再読は acceptance-runs/G03-reference.json	PASS
 G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN
-G05	VAL-008/R-007	GR-D05	minecraft-probe/persistence	Minecraft・既存の個体と記憶	専用世界で二回の再出現時に身体世代と受領の有無を観測。同じ個体の復帰2版から死亡前の一記憶を後日検索。2回目の要求はUNKNOWN	正式判定時に既存記憶の保持と同一agent_id・新身体の再同期を原本で一緒に照合	NOT_RUN
+G05	VAL-008/R-007	GR-D05	minecraft-probe/persistence	Minecraft・既存の個体と記憶	REFERENCE_ONLYの1試行で同一個体と死亡前の一記憶を全12版で確認。2回とも通常再出現後に本人が体力・位置・46枠を再観測。最後の要求はUNKNOWN	学習個体での履歴継続と実参加者との生活は別途評価（参照試行は acceptance-runs/G05-reference.json）	PASS
 G06	VAL-008/R-007	GR-D01	minecraft-probe/value-formation	Minecraft・行動する他個体	向き・遮蔽・盲目で見える内容が変わる。G06.1は全12枠が準備中断、適格0枠。別の開発配置で単独・二人の接地と障害時の入場前拒否を確認	中断枠は再取得せず、床・空間と両者の生存を確認する別計画を事前登録し、可視・不可視の同一操作を本人の観測から結果信用・意味形成の台帳まで追う	NOT_RUN
 R01	VAL-009/H-01	GR-D01	body-life/reference-run/learned-life/training-model	身体不足fixture・比較個体	合成身体の学習済みエネルギー予測24件を再計算し、6回の選択のうち3回でスコアが変化、順位変化0件	F-HELP-01の60秒着手率と回復後の可能性を事前登録比較	NOT_RUN
 R02	VAL-009/H-04	GR-D04	interests/body-life/workspace-core	約束履歴を対にした世界	相手別期待と関心の履歴を保存	履歴経路を中立化し確認行為と作業配分を比較	NOT_RUN

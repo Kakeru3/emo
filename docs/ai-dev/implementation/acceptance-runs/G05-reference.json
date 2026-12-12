@@ -1,0 +1,167 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "G05",
+  "specification": ["VAL-001", "VAL-004", "VAL-008", "VAL-011", "R-014", "R-015", "GR-D02", "GR-D05"],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "scenario": "11のG05・04のVAL-008。身体の死亡と通常の再出現を通じて記憶とagent_idを保持し、サーバーで再出現した身体を本人が観測する。",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "subjective_experience_verdict": "not_determined",
+  "assessment": {
+    "task": "T00ah",
+    "decision": "D-T00ah-01",
+    "previous_status_commit": "630097a30703861386956f249f095bea843ca654",
+    "integration_trials": 1,
+    "excluded_integration_trials": 0,
+    "new_trials": 0,
+    "scope": "T05r採用R2の専用世界で1個体・1接続・2回の死亡と復帰。T05iは同じ履歴への後日照会。R1、別の送信拒否試験、移行検査、開発実測は集計外。設計時、T05rのsummary、T05i、T00ae当時の未判定は保存する。今回の判定はこの試行の生活機能に限る。"
+  },
+  "source": {
+    "task": "T05r",
+    "implementation_commit": "9f1395d554b482c9d5ee0cb57387e29eef079d92",
+    "tree": "b9f72dff1acf6d0a7f0a71996b3a49e2b0f65300",
+    "base": "854d4835f1f9879d3b55642cccd8d1c513faebc0",
+    "workflow_task_sha256": "84e1257594d1badf22972f2d52767184de4533b9d59ebc705cc7dc7b03b639b0",
+    "workflow_source_sha256": "ec60f1e0c4d7a31305f37f7c3df1812f902a5029eb296ac1b7707939c5f1f374",
+    "attempt": 2,
+    "check": "7 physical-respawn-and-recovery",
+    "started_utc": "2026-12-11T13:43:26.624056Z",
+    "finished_utc": "2026-12-11T13:44:14.965255Z",
+    "evidence": "8検査は全て終了0。第7検査ログはビルド完了2行だけで、数値も原本との対応も単独では確認できない。R2の両報告が参照する試行を当時の独立一覧、本人と監督の記録、後日保存したPG抽出に結ぶ。",
+    "private_files_sha256": {
+      "T05r-source.json": "55ddbfdd5606becf680bd74731efc51fd63bc5c947dad64d7b78f69a8719bc03",
+      "T05r-checks.json": "6294388534a668aa3b2900706c4e83a5aeeb5a50c5f30e1e94b8490c45568748",
+      "T05r-tester-r2.json": "297c3d5bfad0dc7aacc0e4f8c4b7a2b03abfbcbe19c698d55527f15fad149492",
+      "T05r-reviewer-r2.json": "9133d8d9e2ba71bacbf399907396907da40f0885e76e6d2bf35bf63a532f31c6",
+      "T05r-gate.json": "fef280ba6919a8c24977173881c80d24795da2703d2343a03f946ff3658059c7",
+      "T05r-finish.json": "31b6f7477418e8ce3828819747b2b7ec2fcbf3e2e4e9570d8362185fd374a711",
+      "check-7.log": "2eabffba756a5145fb34f0a1c02364e3cc207735481a84d3f0c5e490b6c6a4d8"
+    }
+  },
+  "recall_source": {
+    "task": "T05i",
+    "implementation_commit": "894f6a99c9b485f5ee667ef01a53bfda34a89994",
+    "tree": "477983ef32fc4956a916153a0e0f12fdec5147cd",
+    "base": "3da7d9f2262dea6107a6c691e6eb861de6160721",
+    "workflow_task_sha256": "d69f6086be15610c80572273569e4bcc85415e1f2c4a3d8010629d7e27b5bf0c",
+    "workflow_source_sha256": "4ebe7a82fc10837cfc23aa021d34e0febe6c7ec2a95b75b3b18e6f4502ebcf00",
+    "attempt": 1,
+    "check": "7 actual-scoped-respawn-recall",
+    "started_utc": "2026-12-12T13:05:09.378524Z",
+    "finished_utc": "2026-12-12T13:05:20.817534Z",
+    "evidence": "7検査は全て終了0。第6検査は隔離対照8件、第7検査はprove_respawn_recall。別のテスターが同じ2版の照会結果と由来を保存。両実装とも仕様・sourceが対応する当時の両報告とgateがpass、finishに採用commit・treeを記録。",
+    "private_files_sha256": {
+      "T05i-source.json": "f0a94b6629d585f438f09de10027ee4942d3c7b974311707cd4a16373dd13a94",
+      "T05i-checks.json": "ab4d33fde986a1047adfc54f469210b1d36cdc24f082372736bb0072e92b538a",
+      "T05i-tester.json": "a21a71a5fe944e852a7c6608887bb58291dfe3fb719af9278cc6157a17f98c08",
+      "T05i-reviewer.json": "1894a014c9c966e5b5c1ca25a783a671505a0b5e30a581d679222449eccabb0b",
+      "T05i-gate.json": "72124ae080f3d44d4cfa62d5f853e714d4021ad69f9a3b821e21d721c40564dd",
+      "T05i-finish.json": "f562357b614028a8d0ce1f9df2def806abf9c8688459e99c20599463df6c115d",
+      "check-7.log": "fca4a69db30f62e7d655491052bf69a5a41f36d3e8409fec37d78852039fdfbc"
+    }
+  },
+  "environment": {
+    "runtime": "Linux単一ホスト、専用PostgreSQL 17、Unixソケット。T05iの抽出時は17.12。T05rの固定版はRust 1.100.1、Azalea側はnightly-2026-12-09。開発用ビルド。",
+    "later_observation": "2026-12-12T13:50:29Z、保存した送信許可3件と同じホスト起動中に確認。Linux 6.18.66 x86_64、Core i9-9900K、許可CPU 0〜15、MemTotal 32798216 KiB。取得時の割当と負荷は不明。",
+    "server": "Pumpkin 0.2.2+26.3-26.70",
+    "pumpkin_revision": "78a398a077bf4dbc74e42f718a9b042478a47a65",
+    "azalea_revision": "d9735f79bb9837503eb4e72af2090d8c1ed2aee7",
+    "java_version": "26.3",
+    "protocol": 777,
+    "trial_binaries_sha256": {
+      "gateway-trial": "2a5709a4d1db22fea50a2cc5329278af4033375aaadbb21182e70321577409c6",
+      "emo-minecraft-probe": "f3cfc9fd112be2be9aa53b1995574a3c206fd8ec70d981c802d9706c0eb4a037",
+      "emo-store": "6557e3468feda3984d8b3e2ed675e2923c22986a3427dda319fe9f43bfed0813",
+      "emo-contracts": "6cfef2ea4a773484dd92f6a002de855ba83028fb81932d17c2cdc517b22f2684",
+      "pumpkin": "220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9"
+    },
+    "recall_tester_binaries_sha256": {
+      "respawn-recall": "7251f675ab6b58b962c74e6529915a2a63c83c2c9e4b17120d8952613705f8ab",
+      "episode-memory": "8752b2ddb080509df734174b5a4134d84c502a8320f8c30fa888d59b3e3c3fe3"
+    }
+  },
+  "budget": {
+    "trial_check_seconds": 48.341,
+    "recall_check_seconds": 11.439,
+    "each_check_limit_seconds": 600,
+    "recall_internal_ms": 10846,
+    "separate_recall_tester_ms": 12924,
+    "basis": "各第7検査の壁時間はビルド等を含む。本人の第1〜12版の入力間隔は単調時計で17115ms。照会内部や別検査の時間は合算しない。CPU時間、最大RSS、100ms連続運転の性能は未測定。"
+  },
+  "protocol": {
+    "fixture": "T05rのcrates/minecraft-probe/src/respawn_trial.rs、専用の新規世界、世代1、ローカルoffline接続、Survival、Normal、Javaの視距離・シミュレーション距離は各3。T05iはcrates/episode-memoryの保存点照会。追加の世界生成・乱数抽出なし。",
+    "seed": "1798626643491924375",
+    "config": "T05rのfixture/pumpkin.tomlが3操作のconfig_digestの対象。ポート差替えと既定値補完後の設定を別途保存。seedは設定とserver.log第8行の生成値で一致。",
+    "fixture_sha256": "8c12f6808ff80b23c44db857c61f63ccd58cf816b7ae24c2d407f9302c668baf",
+    "model_bundle_id": "reference.lifecycle",
+    "format": "状態はversion 1、ActionIntentはschema_version 2、後日のscoped_respawn_recallはversion 1。学習モデルは使わない。",
+    "intervention": "監督が初期所持品を1個付与し、2回の死亡を発生させた。AzaleaのAutoRespawnPluginを無効化。各死亡後に2秒待ち、本人側で通常操作と自動再出現がないことを確認。保存した要求を請求して通常クライアントのPerformRespawnを送る。",
+    "failure": "2回目だけ請求とIPC送信の直後に別のCoordinatorプロセスを終了させた（終了75）。交代したwriterからの再請求は拒否。新身体の観測だけでは受領を補わない。"
+  },
+  "trial": {
+    "run_ref": "T05r第2回第7検査のtrial。個体と分岐はPG抽出の全行・全状態・3操作で照合。非公開scope.txtの値に分岐・操作のrun_id・世界起動を結び、本人の単一sessionを初版、全入力・状態と保持記憶で確認する。",
+    "interval": "player.jsonl 1〜33行、commands 1〜8行、server.log 1〜58行。PGへの入力受信は2026-12-11T13:43:56.932562Z〜13:44:14.028820Z。以下は版1〜12の順。欠測のgame_timeは補間しない。",
+    "player_lines": [3, 5, 8, 12, 14, 16, 18, 22, 25, 28, 30, 32],
+    "packet_seq": [51, 83, 1013, 1242, 1242, 1256, 4894, 9098, 10061, 10242, 10242, 10271],
+    "game_time": [63, 79, 119, null, null, null, 219, 359, 399, null, null, null],
+    "embodiment_epoch": [1, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5],
+    "writer_epoch": [1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2],
+    "action_columns": ["revision", "core_step", "tick", "sim_time_ms", "enqueue_line", "claims", "admissions", "receipts", "delivery"],
+    "actions": [
+      [3, 2, 119, 5950, 10, 1, 1, 1, "CONFIRMED"],
+      [7, 6, 219, 10950, 19, 1, 1, 1, "CONFIRMED"],
+      [9, 8, 399, 19950, 27, 1, 1, 0, "UNKNOWN"]
+    ],
+    "delivery": "再出現要求、復帰後の視線、再出現要求の順。意図の時計は直前の版とtick×50ms。各操作のleaseとTTLは10000ms。局所投入の応答と受領を分ける。再出現の送信累計は0→1→2。最後の要求の再送は0件。",
+    "checkpoint_columns": ["revision", "input_sha256", "frame_sha256"],
+    "checkpoints": [
+      [1, "bac8ca1387e8314dc70ef7ffd47790549affefe8eac9c1d07e73bcfab9093f56", "ad2f4eec7bf86979782444c56bc3895af9c8d6f3a2459e6cb3f361c38b278e8d"],
+      [6, "03b73b61c83cf5f1682a537eaed82bd8e8ed98c65e737703e5eb33207283c107", "de59b5c1b85c350760d264f1efb1de846c19c1438eaadd873fc2416455153b83"],
+      [12, "8a3f8871490865af78b0b6562e1668679b3154041ccff50c2cd9d3811951f95e", "de1191a5dedcfdf59da5bf62455c95184a151d66b2ac242e0131feea0383fb6a"]
+    ]
+  },
+  "observations": {
+    "packet_columns": ["death", "respawn", "own_health", "absolute_position", "full_inventory"],
+    "packets": [[60, 1157, 1162, 1173, 1174], [9012, 10152, 10157, 10164, 10165]],
+    "server": "server.log 24〜30行と各oracleを照合。監督のHealth照会は各回0→20。初回復帰後の視線も監督が確認。位置と所持品の根拠は本人が受信したサーバーの絶対状態。",
+    "body": "両回とも再出現より新しい本人のmetadata 9で体力20を観測。通常のhealth欄は欠測。絶対位置は各回同じ座標で、全46枠を新たに受信した。第4・10版は既に3種類が揃ったrecovering。第5・11版で同じpacketを用いて同期を確定し、各組は1回の観測と数える。",
+    "permission": "死亡後の旧操作を6・23行で、復帰直後の早期操作を13・29行で拒否。第5・11版でも通常操作は不可。両版の確定後、15・31行のreleaseで許可し、それぞれ1ms後の16・32行のnormal応答を第6・12版に保存した。実際の視線操作を確認したのは初回だけ。",
+    "memory": "第1版の本人入力はpacket 51。死亡前のsession、位置（packet 18）、全46枠（packet 25で全枠を受信し、packet 31の更新を反映。本人記録の2行目から3行目でslot 36は空から1個に変化）に結び付く観測記憶1件と同一個体を12版全てで保持。T05iは第6・12版の保持先からこの初版を明示照会した。",
+    "recall": "登録検査では各版49問、計98問に回答、拒否13件。各版で位置1、空枠45、所持枠1、品目の一致1・不一致1。別の独立照会では同じ98問、再読8件、追加の品目不一致10件、拒否45件。原本74ファイルとPGの対象10表48行は照会前後で一致。",
+    "controls": "復帰時と初版で座標・所持品が等しいため、値だけでは初版由来を識別できない。T05iで初版入力・初版状態・参照版の由来と各SHAを照合。当時の隔離対照では現在値のみを変えても旧回答を保持し、元と保持記憶を共に変えると回答が変化。いずれか1版で保持を欠く12通りは拒否。"
+  },
+  "evidence_sha256": {
+    "trial": {
+      "binaries.sha256": "e63bbd4863ba4bb4d4d8de0f9d7ab5576a7373c91a51833c86080770af96e84f",
+      "server/pumpkin.toml": "fd78ecb45df71f3d96f5ce9f6b9c9f4e9b90d1b449d4bcc7f9b3453c7b8c0061",
+      "server.log": "e9a4034bf1130b2c2db09e2a70f1bb0de3ab37c93f11362e93d7edeff11adbc2",
+      "commands": "ad3bec6c1c72d66fe6af423ca8ffe710175948c3f06cdc3bbb7c73c42cdc460e",
+      "player.jsonl": "487f96d8da50bc5c4cfd011df6e100df4f28408825694f69bbf3beda4799ce43"
+    },
+    "R2": {
+      "frame-digests.tsv": "6285ff6565ea264acad18b5e73b04d9b0862d215fc058c76ab033731613eec0d",
+      "input-digests.tsv": "4204f0b42b9f91f0689d68dd9e0f6d3820f3fe007c45183ce556d36654f0e259",
+      "binary-hashes": "d5378822f51c103e609aa38a0f2dcee671f9aa3c0b9960040df3a669daed92f8",
+      "messages.tsv": "bc59465c6e4a98bd380cdb1e740d35699585ddd86066460031a82a428a1d7620",
+      "absolute.jsonl": "9b36e1178f49958e56fca217f20581c3cbb85341f74f1efad69d9e5c048f0fda",
+      "cold.json": "44a7ce8067902cba36332ab2ff7acd1c445529f7623ff09f34276a1a23777205"
+    },
+    "T05i_tester": {
+      "bins.sha256": "7cc9e8ac170b0ac2a343b58833f295e12c6031473d38d0e6b2854c7bef261bee",
+      "files.before": "c8fb33a76173d1c058a0e6257cdba0c8279f2f6b4379984c0eef64a75209c368",
+      "pg.before": "580e42de3a7735c9dc500f46de0f0a3a515a91c9bb1ab1f45cbc909222997203",
+      "full.sql": "7e39c8839a9c01e1e2ddde3a0523aa55a6c76258bc9ef51ae7ff7e33c2242b67",
+      "responses.jsonl": "5d0bd160c7689cfbe026e6814cdfa8c2b5feaaddfad72dea1d266c555504d9c9",
+      "check.log": "1a734339f55957b0f55b93b4dd882b81f8343d02b6807f42e1038f9fed28e69e"
+    }
+  },
+  "replication": [
+    "保存資料だけを使う。両実装のsource、checks、第7検査、両報告、gate、finishを版と照合値で結び、T05iのtester目録から前後のfilesとpgを特定する。前後の同一性、74件の各SHA、T05rの実行物一覧と当時の照合結果を確認する。後日の目録を取得時の封印とは扱わない。",
+    "full.sqlは列順と抽出条件を読む。pg.before先頭の読取専用・repeatable readと、head 1、frames・applied・journal各12、outbox・claims・admissions各3、receipts 2、隔離と旧請求各0を確認する。版ごとに適用位置0の入力と状態のbyteaを復号し、obs.N.jsonとframe.N.jsonの全24原バイトと各SHAに照合する。",
+    "版順のrevision|SHA|commit_idと取込順のrecord_id|SHAを各行LF終端で構成し、R2独立一覧と後日の再照合一覧に突合する。本人の行・監督照会・保存意図・請求・送信境界・受領とmessages.tsv、交代時の拒否、回復前後の記録とcold.jsonを時系列で比較する。",
+    "初版から保持記憶を復元して全版と照合し、各参照版から回答と由来を導き、保存した116応答と拒否記録、T05iの第6・7検査の対象と結果に照らす。旧検査、世界、DB、照会CLIは起動しない。",
+    "採用には、凍結後の同じ対象について専用領域での独立Rust検算、原資料の手動照合とレビューを要する。対象・検算器・入力のdigest、コマンド、時刻、終了値、件数、所要時間、ログSHAは非公開の審査記録に残す。"
+  ],
+  "limits": "公開情報だけでは私有原本との一致を検算できない。独立一覧はDB全体の真正性や全記録の取得時点を保証しない。自発的想起、選択への寄与、学習・人工身体の全履歴、一般の記憶機能、完全復旧、学習個体の資格、研究仮説とM6-LIVEは評価外。"
+}
