@@ -1,6 +1,6 @@
 id	参照仕様	関連決定	担当モジュール	必要環境	確認済みの実装範囲	次の受け入れ試験	正式試験
 C01	VAL-007/R-007	GR-D02	minecraft-probe/workspace-core/language-worker	Minecraft・言語worker	視線と遮蔽物で知覚が変化する	遮蔽した人物と収納だけが異なる二世界で全入力を比較し聴覚の誤差も計測	NOT_RUN
-C02	VAL-007/C-010	GR-D02	persistence/worker-rpc	PostgreSQL・worker	単一writerが確定。言語workerの権限試験で保存2形式ごとに5対象を含む直接変更要求8件を拒否し、Qwenの提案1件を受信	正式試験で全拒否記録と同じ版のCore・各対象を照合し、候補提案以外の状態変化が0件か確認	NOT_RUN
+C02	VAL-007/C-010	GR-D02	persistence/worker-rpc	PostgreSQL・worker	REFERENCE_ONLYで保存2形式ごとに言語workerの直接変更要求8件を全て拒否。Qwenの候補を各1件受信し、Core版3を含む永続状態に各18時点で差分0	他のworkerや学習個体に適用する際は別途検証（参照試行は acceptance-runs/C02-reference.json）	PASS
 C03	VAL-007/C-057	GR-D07	reference-run/persistence/value-formation	PostgreSQL・Minecraft	合成身体結果を1・2・100回配送して同じ確定列を復元	資源の実消費と譲渡まで含む重複ケースを比較	NOT_RUN
 C04	VAL-007/C-080	GR-D04	worker-rpc/workspace-core/minecraft-probe	PostgreSQL・worker・Minecraft	read_setと期限を持つ提案及び実行直前の前提検査	身体・危険・所持品を個別に変化させ古い計画の処分を記録	NOT_RUN
 C05	VAL-007/C-080	GR-D02	cycle-intake/persistence	PostgreSQL・決定的再生	REFERENCE_ONLYで37件を別順に届け、固定した採用集合で5版の確定列・状態が一致。3 DBの全15版を再起動後に再計算	採用集合を変えた対照を併記。学習個体へ適用時は当該版で再試験（参照試行は acceptance-runs/C05-reference.json）	PASS
