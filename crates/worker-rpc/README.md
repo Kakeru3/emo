@@ -1,5 +1,7 @@
 # Loopback language Worker RPC trial
 
+See [the PostgreSQL ownership gate](OWNERSHIP.md) for the guarded launch and C02 trial. The original `serve` command performs no database authorization check.
+
 The Rust coordinator starts an asynchronous unary call to a separate Rust worker that runs the pinned T08v local Qwen model. While the call is pending a 25 ms scheduler continues to tick. The coordinator verifies the returned candidate as input to later review. Both binaries use the Worker service generated from `docs/14_rpc_contract.proto`. The server registers Execute and Cancel only.
 
 ## Reproduce

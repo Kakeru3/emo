@@ -8783,7 +8783,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "emo-contracts",
+ "hex",
  "language-worker",
+ "postcard",
+ "postgres",
  "prost",
  "protox",
  "rcgen",
@@ -8795,6 +8798,7 @@ dependencies = [
  "tonic",
  "tonic-prost",
  "tonic-prost-build",
+ "value-formation",
 ]
 
 [[package]]

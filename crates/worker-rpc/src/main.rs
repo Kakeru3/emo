@@ -20,19 +20,12 @@ struct ClientArgs {
 }
 #[derive(Subcommand)]
 enum Cmd {
-    Serve {
-        #[arg(long)]
-        listen: SocketAddr,
-        #[arg(long)]
-        keys: PathBuf,
-        #[arg(long)]
-        inputs: PathBuf,
-        #[arg(long)]
-        blobs: PathBuf,
-        #[arg(long)]
-        llama_completion: PathBuf,
-        #[arg(long)]
-        model: PathBuf,
+    Serve(service::Launch),
+    Guarded {
+        #[command(flatten)]
+        launch: service::Launch,
+        #[command(flatten)]
+        login: worker_rpc::guard::Login,
     },
     Submit {
         #[command(flatten)]
@@ -53,16 +46,18 @@ enum Cmd {
 }
 async fn run() -> Result<()> {
     let out = match Cli::parse().command {
-        Cmd::Serve {
-            listen,
-            keys,
-            inputs,
-            blobs,
-            llama_completion,
-            model,
-        } => {
-            return service::serve(listen, &keys, &inputs, &blobs, &llama_completion, &model).await;
+        Cmd::Serve(launch) => {
+            return service::serve(
+                launch.listen,
+                &launch.keys,
+                &launch.inputs,
+                &launch.blobs,
+                &launch.llama_completion,
+                &launch.model,
+            )
+            .await;
         }
+        Cmd::Guarded { launch, login } => return launch.guarded(login, |_| Ok(())).await,
         Cmd::Submit {
             client,
             blobs,

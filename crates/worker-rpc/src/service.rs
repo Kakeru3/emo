@@ -441,47 +441,114 @@ pub async fn serve(
     exe: &Path,
     model: &Path,
 ) -> Result<()> {
-    if !address.ip().is_loopback() {
-        return Err("single-host worker requires loopback".into());
-    }
-    let contracts = Contracts::new()?;
-    let c = validated_control(&contracts, input)?;
-    fs::create_dir_all(blobs)?;
-    let settings = Settings {
-        input: input.into(),
+    Launch {
+        listen: address,
+        keys: keys.into(),
+        inputs: input.into(),
         blobs: blobs.into(),
-        exe: exe.into(),
+        llama_completion: exe.into(),
         model: model.into(),
-        cert: CertificateDer::from_pem_file(keys.join("coordinator.pem"))?.to_vec(),
-        agent: c.identity["agent_id"]
-            .as_str()
-            .ok_or("missing agent")?
-            .into(),
-        branch: c.identity["branch_id"]
-            .as_str()
-            .ok_or("missing branch")?
-            .into(),
-        boot: format!(
-            "worker.{}.{}",
-            std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
-        ),
-        contracts,
-    };
-    let (ca, identity) = tls_files(keys, "worker")?;
-    let listener = tokio::net::TcpListener::bind(address).await?;
-    println!("listening {}", listener.local_addr()?);
-    Server::builder()
-        .tls_config(ServerTlsConfig::new().identity(identity).client_ca_root(ca))?
-        .add_service(
-            WorkerServer::new(Service {
-                settings: Arc::new(settings),
-                book: Default::default(),
-            })
-            .max_decoding_message_size(emo_contracts::MAX_ENVELOPE_BYTES)
-            .max_encoding_message_size(emo_contracts::MAX_ENVELOPE_BYTES),
-        )
-        .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(listener))
-        .await?;
-    Ok(())
+    }
+    .run(None, |_| Ok(()))
+    .await
+}
+
+#[derive(clap::Args)]
+pub struct Launch {
+    #[arg(long)]
+    pub listen: SocketAddr,
+    #[arg(long)]
+    pub keys: PathBuf,
+    #[arg(long)]
+    pub inputs: PathBuf,
+    #[arg(long)]
+    pub blobs: PathBuf,
+    #[arg(long)]
+    pub llama_completion: PathBuf,
+    #[arg(long)]
+    pub model: PathBuf,
+}
+
+impl Launch {
+    pub async fn guarded(
+        self,
+        login: guard::Login,
+        probe: impl FnOnce(&mut postgres::Client) -> Result<()> + Send + 'static,
+    ) -> Result<()> {
+        self.run(Some(login), probe).await
+    }
+
+    async fn run(
+        self,
+        login: Option<guard::Login>,
+        probe: impl FnOnce(&mut postgres::Client) -> Result<()> + Send + 'static,
+    ) -> Result<()> {
+        let Self {
+            listen: address,
+            keys,
+            inputs: input,
+            blobs,
+            llama_completion: exe,
+            model,
+        } = &self;
+        if !address.ip().is_loopback() {
+            return Err("single-host worker requires loopback".into());
+        }
+        let contracts = Contracts::new()?;
+        let c = validated_control(&contracts, input)?;
+        let settings = Settings {
+            input: input.into(),
+            blobs: blobs.into(),
+            exe: exe.into(),
+            model: model.into(),
+            cert: CertificateDer::from_pem_file(keys.join("coordinator.pem"))?.to_vec(),
+            agent: c.identity["agent_id"]
+                .as_str()
+                .ok_or("missing agent")?
+                .into(),
+            branch: c.identity["branch_id"]
+                .as_str()
+                .ok_or("missing branch")?
+                .into(),
+            boot: format!(
+                "worker.{}.{}",
+                std::process::id(),
+                SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+            ),
+            contracts,
+        };
+        // Verify the exact same PEM that is passed to the TLS listener.
+        let server_cert = fs::read(keys.join("worker.pem"))?;
+        if let Some(login) = login {
+            let leaf = CertificateDer::from_pem_slice(&server_cert)?;
+            guard::admit(
+                login,
+                guard::Binding {
+                    leaf: sha256(leaf.as_ref()),
+                    agent: settings.agent.clone(),
+                    branch: settings.branch.clone(),
+                },
+                probe,
+            )
+            .await?;
+        }
+        fs::create_dir_all(blobs)?;
+        let ca = Certificate::from_pem(fs::read(keys.join("ca.pem"))?);
+        let identity = Identity::from_pem(server_cert, fs::read(keys.join("worker.key"))?);
+        let listener = tokio::net::TcpListener::bind(address).await?;
+        println!("listening {}", listener.local_addr()?);
+        Server::builder()
+            .tls_config(ServerTlsConfig::new().identity(identity).client_ca_root(ca))?
+            .add_service(
+                WorkerServer::new(Service {
+                    settings: Arc::new(settings),
+                    book: Default::default(),
+                })
+                .max_decoding_message_size(emo_contracts::MAX_ENVELOPE_BYTES)
+                .max_encoding_message_size(emo_contracts::MAX_ENVELOPE_BYTES),
+            )
+            .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(listener))
+            .await?;
+        Ok(())
+    }
 }
