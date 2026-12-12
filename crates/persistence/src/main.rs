@@ -1,5 +1,5 @@
 use clap::{Args, Parser, Subcommand};
-use persistence::{Commit, Delivery, Message, Scope, Source, Store, Writer};
+use persistence::{Commit, Delivery, FrameStorage, Message, Scope, Source, Store, Writer};
 use std::{
     env,
     error::Error,
@@ -47,7 +47,11 @@ impl Token {
 #[derive(Subcommand)]
 enum Command {
     /// Initialize or verify the schema and migration digest.
-    Init,
+    Init {
+        /// Choose only on first initialization; omit to reopen an existing profile.
+        #[arg(long, value_enum)]
+        frame_storage: Option<FrameStorage>,
+    },
     /// Obtain a new writer epoch and fence every older writer for this agent/branch.
     Acquire(Identity),
     /// Retire an abandoned local admission after verifying the old actuator exited. Delivery stays unchanged.
@@ -129,7 +133,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let args = Cli::parse();
     let mut store = Store::connect(&env::var("EMO_DATABASE_URL")?)?;
     match args.command {
-        Command::Init => store.init()?,
+        Command::Init { frame_storage } => store.init_with_frame_storage(frame_storage)?,
         Command::Acquire(identity) => println!("{}", store.acquire(identity.scope())?.epoch),
         Command::RecoverEnqueue {
             identity,

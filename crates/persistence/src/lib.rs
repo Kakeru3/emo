@@ -1,11 +1,14 @@
 //! PostgreSQL boundary for synthetic, opaque Core frames. All rows are scoped to a life branch.
 mod enqueue;
+mod frame_storage;
 pub use enqueue::{EnqueueAuthority, EnqueueGuard};
+pub use frame_storage::FrameStorage;
 use postgres::{Client, NoTls, Row, Transaction};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 const MIGRATION: &str = include_str!("../migrations/0001_state_store.sql");
+const ANCHORED: &str = include_str!("../migrations/anchored_v1.sql");
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -15,6 +18,14 @@ pub enum Error {
     LocalProcess(#[from] std::io::Error),
     #[error("database migrations do not match this build")]
     MigrationMismatch,
+    #[error("frame storage profile is fixed at creation of a new emo_store schema")]
+    FrameProfileMismatch,
+    #[error(
+        "anchored-v1 requires a fresh dedicated database; database {database:?} contains {object}"
+    )]
+    DatabaseNotEmpty { database: String, object: String },
+    #[error("frame exceeds the supported PostgreSQL bytea size")]
+    FrameTooLarge,
     #[error("writer epoch is no longer current")]
     Fenced,
     #[error("expected revision {expected}, current revision {actual}")]
@@ -125,8 +136,25 @@ impl Store {
     }
 
     pub fn init(&mut self) -> Result<()> {
+        self.init_with_frame_storage(None)
+    }
+
+    /// With no explicit profile, open the existing profile or create a raw store.
+    pub fn init_with_frame_storage(&mut self, requested: Option<FrameStorage>) -> Result<()> {
         let mut tx = self.0.transaction()?;
         tx.query_one("SELECT pg_advisory_xact_lock(7104383441792380)", &[])?;
+        let fresh: bool = tx
+            .query_one("SELECT to_regnamespace('emo_store') IS NULL", &[])?
+            .get(0);
+        let create_anchor = fresh && requested == Some(FrameStorage::AnchoredV1);
+        if create_anchor
+            && let Some(row) = tx.query_opt(include_str!("first_anchored_object.sql"), &[])?
+        {
+            return Err(Error::DatabaseNotEmpty {
+                database: row.get(0),
+                object: row.get(1),
+            });
+        }
         tx.batch_execute("CREATE SCHEMA IF NOT EXISTS emo_store;
             CREATE TABLE IF NOT EXISTS emo_store.schema_versions (
                 version integer PRIMARY KEY, sql_digest bytea NOT NULL CHECK (octet_length(sql_digest) = 32)
@@ -135,6 +163,16 @@ impl Store {
             "SELECT version, sql_digest FROM schema_versions ORDER BY version",
             &[],
         )?;
+        let existing_anchor: bool = tx
+            .query_one(
+                "SELECT to_regclass('emo_store.frame_storage_registration') IS NOT NULL",
+                &[],
+            )?
+            .get(0);
+        let anchored = existing_anchor || create_anchor;
+        if requested.is_some_and(|p| (p == FrameStorage::AnchoredV1) != anchored) {
+            return Err(Error::FrameProfileMismatch);
+        }
         let migrations = [
             MIGRATION,
             include_str!("../migrations/0002_enqueue_admission.sql"),
@@ -154,6 +192,21 @@ impl Store {
                 tx.execute(
                     "INSERT INTO schema_versions VALUES ($1,$2)",
                     &[&version, &hash.as_slice()],
+                )?;
+            }
+        }
+        if anchored {
+            let hash = digest(ANCHORED.as_bytes());
+            if existing_anchor {
+                let row = tx.query_opt("SELECT sql_digest FROM emo_store.frame_storage_registration WHERE profile='anchored-v1'", &[])?;
+                if !row.is_some_and(|r| r.get::<_, &[u8]>(0) == hash) {
+                    return Err(Error::MigrationMismatch);
+                }
+            } else {
+                tx.batch_execute(ANCHORED)?;
+                tx.execute(
+                    "INSERT INTO frame_storage_registration VALUES ('anchored-v1',$1)",
+                    &[&hash.as_slice()],
                 )?;
             }
         }
@@ -243,8 +296,18 @@ impl Store {
             agent_id,
             branch_id,
         } = writer.scope;
-        tx.execute("INSERT INTO core_frames (agent_id,branch_id,revision,writer_epoch,commit_id,state_bytes)
-                    VALUES ($1,$2,$3,$4,$5,$6)", &[&agent_id,&branch_id,&revision,&writer.epoch,&commit.id,&commit.state])?;
+        let anchored: bool = tx
+            .query_one(
+                "SELECT relkind='v' FROM pg_catalog.pg_class WHERE oid='emo_store.core_frames'::regclass",
+                &[],
+            )?
+            .get(0);
+        if anchored {
+            frame_storage::insert(&mut tx, writer, revision, &commit)?;
+        } else {
+            tx.execute("INSERT INTO core_frames (agent_id,branch_id,revision,writer_epoch,commit_id,state_bytes)
+                        VALUES ($1,$2,$3,$4,$5,$6)", &[&agent_id,&branch_id,&revision,&writer.epoch,&commit.id,&commit.state])?;
+        }
         for (position, id) in commit.inputs.iter().enumerate() {
             tx.execute(
                 "INSERT INTO applied_inputs (agent_id,branch_id,revision,record_id,position)

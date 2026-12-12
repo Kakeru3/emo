@@ -11,11 +11,21 @@ CREATE TABLE emo_reflection.jobs(
  derived_branch text NOT NULL, record_id text NOT NULL,message_id text NOT NULL,
  evidence bytea NOT NULL, view_bytes bytea NOT NULL,expected_digest text NOT NULL CHECK(expected_digest ~ '^sha256:[0-9a-f]{64}$'),
  UNIQUE(agent_id,branch_id,run_id,revision,review_revision),
- FOREIGN KEY(agent_id,branch_id,revision) REFERENCES emo_store.core_frames,
- FOREIGN KEY(agent_id,branch_id,review_revision) REFERENCES emo_store.core_frames,
- FOREIGN KEY(agent_id,derived_branch,revision) REFERENCES emo_store.core_frames,
  FOREIGN KEY(agent_id,branch_id,record_id) REFERENCES emo_store.input_journal,
  FOREIGN KEY(agent_id,branch_id,message_id) REFERENCES emo_store.dispatch_receipts);
+-- The logical frame reader is a view in the anchored profile. All three
+-- references still point to a durable frame of the same resident and branch.
+DO $frame_keys$
+DECLARE frame_table text;
+BEGIN
+ SELECT CASE relkind WHEN 'r' THEN 'emo_store.core_frames'
+                     WHEN 'v' THEN 'emo_store.anchor_frames_v1' END
+ INTO STRICT frame_table FROM pg_catalog.pg_class WHERE oid='emo_store.core_frames'::regclass;
+ EXECUTE format('ALTER TABLE emo_reflection.jobs
+   ADD FOREIGN KEY(agent_id,branch_id,revision) REFERENCES %1$s,
+   ADD FOREIGN KEY(agent_id,branch_id,review_revision) REFERENCES %1$s,
+   ADD FOREIGN KEY(agent_id,derived_branch,revision) REFERENCES %1$s', frame_table);
+END $frame_keys$;
 CREATE TABLE emo_reflection.curators(
  login name PRIMARY KEY,agent_id text NOT NULL CHECK(emo_store.valid_id(agent_id)),
  branch_id text NOT NULL CHECK(emo_store.valid_id(branch_id)),run_id text NOT NULL CHECK(emo_store.valid_id(run_id)));

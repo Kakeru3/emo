@@ -18,9 +18,18 @@ CREATE TABLE emo_annotation.targets (
     digest text NOT NULL CHECK (digest ~ '^[0-9a-f]{64}$'),
     registered_by name NOT NULL DEFAULT session_user,
     PRIMARY KEY(agent_id,branch_id,revision),
-    UNIQUE(agent_id,branch_id,run_id,revision,digest),
-    FOREIGN KEY(agent_id,branch_id,revision) REFERENCES emo_store.core_frames
+    UNIQUE(agent_id,branch_id,run_id,revision,digest)
 );
+-- The anchored profile publishes the same logical bytes through a view.
+-- Its durable revision key remains a physical foreign-key target.
+DO $$
+BEGIN
+    IF (SELECT relkind FROM pg_catalog.pg_class WHERE oid='emo_store.core_frames'::regclass)='r' THEN
+        ALTER TABLE emo_annotation.targets ADD FOREIGN KEY(agent_id,branch_id,revision) REFERENCES emo_store.core_frames;
+    ELSE
+        ALTER TABLE emo_annotation.targets ADD FOREIGN KEY(agent_id,branch_id,revision) REFERENCES emo_store.anchor_frames_v1;
+    END IF;
+END $$;
 CREATE FUNCTION emo_annotation.check_target() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
 DECLARE frame bytea; parsed jsonb;

@@ -118,13 +118,25 @@ fn original_genesis_survives_each_durable_boundary() -> Result<()> {
         schema: schema.clone(),
         journal,
     };
+    let anchored: bool = t
+        .db
+        .query_one(
+            "SELECT relkind='v' FROM pg_catalog.pg_class WHERE oid='emo_store.core_frames'::regclass",
+            &[],
+        )?
+        .get(0);
+    let frame_table = if anchored {
+        "emo_store.anchor_frames_v1"
+    } else {
+        "emo_store.core_frames"
+    };
     // These faults interrupt only the named test scopes and the chosen transaction.
     t.db.batch_execute(&format!("CREATE SCHEMA {schema}; CREATE SEQUENCE {schema}.trips; CREATE TABLE {schema}.faults(agent text,branch text,stage text,PRIMARY KEY(agent,branch));
         CREATE FUNCTION {schema}.stop_core() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN IF EXISTS(SELECT FROM {schema}.faults WHERE agent=NEW.agent_id AND branch=NEW.branch_id AND stage=TG_ARGV[0]) THEN PERFORM nextval('{schema}.trips'); RAISE EXCEPTION 'test genesis boundary'; END IF; RETURN NEW; END $$;
         CREATE FUNCTION {schema}.stop_register() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN IF EXISTS(SELECT FROM {schema}.faults WHERE agent=NEW.agent AND branch=NEW.branch AND stage='register-commit') THEN PERFORM nextval('{schema}.trips'); RAISE EXCEPTION 'test genesis boundary'; END IF; RETURN NEW; END $$;
-        CREATE TRIGGER {schema} BEFORE INSERT ON emo_store.core_frames FOR EACH ROW EXECUTE FUNCTION {schema}.stop_core('frame');
+        CREATE TRIGGER {schema} BEFORE INSERT ON {frame_table} FOR EACH ROW EXECUTE FUNCTION {schema}.stop_core('frame');
         CREATE TRIGGER {schema} BEFORE INSERT ON emo_store.input_journal FOR EACH ROW EXECUTE FUNCTION {schema}.stop_core('input');
         CREATE CONSTRAINT TRIGGER {schema} AFTER INSERT ON emo_reference_world.registers DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION {schema}.stop_register();"))?;
     let ordinary = format!("ordinary-{id}");
@@ -254,7 +266,7 @@ fn original_genesis_survives_each_durable_boundary() -> Result<()> {
     let measured = t.facts(&advanced)?;
     t.refused("init", &advanced, &[], "differs from original genesis")?;
     assert_eq!(t.facts(&advanced)?, measured);
-    t.db.batch_execute(&format!("DROP TRIGGER {schema} ON emo_store.input_journal; DROP TRIGGER {schema} ON emo_store.core_frames; DROP TRIGGER {schema} ON emo_reference_world.registers; DROP SCHEMA {schema} CASCADE"))?;
+    t.db.batch_execute(&format!("DROP TRIGGER {schema} ON emo_store.input_journal; DROP TRIGGER {schema} ON {frame_table}; DROP TRIGGER {schema} ON emo_reference_world.registers; DROP SCHEMA {schema} CASCADE"))?;
     fs::remove_dir_all(t.journal)?;
     Ok(())
 }

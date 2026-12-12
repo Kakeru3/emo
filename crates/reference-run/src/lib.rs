@@ -146,8 +146,15 @@ impl Run {
         Ok(())
     }
     pub fn init(&mut self, s: Scope) -> Result<Value> {
+        self.init_with_frame_storage(s, None)
+    }
+    pub fn init_with_frame_storage(
+        &mut self,
+        s: Scope,
+        storage: Option<persistence::FrameStorage>,
+    ) -> Result<Value> {
         let _guard = self.writer_guard(s)?;
-        self.store.init()?;
+        self.store.init_with_frame_storage(storage)?;
         if let Some(frame) = self.store.frame(s, None)? {
             return self.verified_response(s, frame.revision);
         }

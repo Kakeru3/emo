@@ -78,28 +78,9 @@ impl Drop for Cluster {
         }
     }
 }
-fn snap(db: &mut Client) -> Result<BTreeMap<String, String>> {
-    use std::io::Read;
-    let mut tx = db
-        .build_transaction()
-        .isolation_level(postgres::IsolationLevel::RepeatableRead)
-        .read_only(true)
-        .start()?;
-    let mut tables = BTreeMap::new();
-    for row in tx.query("SELECT format('%I.%I',schemaname,tablename) FROM pg_tables WHERE schemaname IN ('emo_store','emo_reference_world','emo_annotation','emo_reflection') ORDER BY 1",&[])? {
-        let table:String=row.get(0);
-        let mut bytes=Vec::new();
-        tx.copy_out(&format!("COPY (SELECT r.* FROM {table} r ORDER BY to_jsonb(r)::text COLLATE \"C\") TO STDOUT BINARY"))?.read_to_end(&mut bytes)?;
-        tables.insert(table,emo_contracts::sha256(&bytes));
-    }
-    tx.commit()?;
-    ensure!(
-        tables.contains_key("emo_store.core_frames")
-            && tables.contains_key("emo_reflection.outputs")
-            && tables.contains_key("emo_annotation.notes")
-    );
-    Ok(tables)
-}
+#[path = "reflections/frame_snapshot.rs"]
+mod frame_snapshot;
+use frame_snapshot::snap;
 fn get(path: &str) -> Result<(u16, String)> {
     let mut res = browser::client().get(path).call()?;
     Ok((res.status().as_u16(), res.body_mut().read_to_string()?))
@@ -423,12 +404,16 @@ fn main() -> Result<()> {
     ensure!(snap(&mut db)? == before, "source tables changed");
     fs::write(
         out.join("unchanged-tables.json"),
-        serde_json::to_vec_pretty(&before)?,
+        serde_json::to_vec_pretty(&before.physical)?,
+    )?;
+    fs::write(
+        out.join("logical-frames.json"),
+        serde_json::to_vec_pretty(&before.logical)?,
     )?;
     let runner = local::run(bin, &pg.url(), &core, out)?;
     println!(
         "{}",
-        json!({"local_runner":runner,"warm_and_cold":measured[0],"immutable_tables":before.len(),"physical_browser":"Firefox","owned_pg_copy":true})
+        json!({"local_runner":runner,"warm_and_cold":measured[0],"immutable_tables":before.physical.len(),"frame_evidence":before.logical,"physical_browser":"Firefox","owned_pg_copy":true})
     );
     drop(db);
     pg.stop()?;

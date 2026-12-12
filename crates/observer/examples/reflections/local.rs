@@ -166,18 +166,33 @@ pub fn run(bin: &Path, admin: &str, core: &str, out: &Path) -> Result<Value> {
     // Rerunning a finished budget may rotate the reference writer epoch but must
     // leave every existing source frame and receipt unchanged.
     let after = snap(&mut db)?;
-    for t in [
-        "emo_store.core_frames",
-        "emo_store.input_journal",
-        "emo_store.outbound_messages",
-        "emo_store.dispatch_receipts",
-        "emo_reference_world.receipts",
-        "emo_reflection.outputs",
-        "emo_annotation.notes",
-    ] {
-        ensure!(before[t] == after[t], "runner observation changed {t}");
+    ensure!(
+        before.logical == after.logical && before.physical.keys().eq(after.physical.keys()),
+        "runner observation changed frame projection or relation membership"
+    );
+    for (table, digest) in &before.physical {
+        if table != "emo_store.agent_heads" {
+            ensure!(
+                after.physical.get(table) == Some(digest),
+                "runner observation changed {table}"
+            );
+        }
     }
+    let own = ("resident".to_owned(), BRANCH.to_owned());
+    let (initial, final_epoch) = (
+        before.epochs.get(&own).context("missing runner head")?,
+        after.epochs.get(&own).context("lost runner head")?,
+    );
+    ensure!(
+        final_epoch >= initial
+            && before.epochs.keys().eq(after.epochs.keys())
+            && before
+                .epochs
+                .iter()
+                .all(|(scope, e)| scope == &own || after.epochs.get(scope) == Some(e)),
+        "another branch's writer changed"
+    );
     Ok(
-        json!({"scope":["resident",BRANCH,run],"review_revision":7,"browser":"actual resumed local-runner observer"}),
+        json!({"scope":["resident",BRANCH,run],"review_revision":7,"browser":"actual resumed local-runner observer","frame_evidence":after.logical,"runner_writer_epoch":[initial,final_epoch]}),
     )
 }

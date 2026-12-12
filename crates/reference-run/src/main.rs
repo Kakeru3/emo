@@ -12,6 +12,8 @@ enum Command {
     Init {
         agent: String,
         branch: String,
+        #[arg(long, value_enum)]
+        frame_storage: Option<persistence::FrameStorage>,
     },
     /// Opt in to a new research-only life branch with a verified adopted C-055 head.
     ResearchInit {
@@ -48,10 +50,17 @@ fn run() -> Result<()> {
         .map_err(|_| "set EMO_DATABASE_URL to a dedicated local socket database")?;
     let mut run = Run::connect(&url)?;
     let result = match command {
-        Command::Init { agent, branch } => run.init(Scope {
-            agent_id: &agent,
-            branch_id: &branch,
-        })?,
+        Command::Init {
+            agent,
+            branch,
+            frame_storage,
+        } => run.init_with_frame_storage(
+            Scope {
+                agent_id: &agent,
+                branch_id: &branch,
+            },
+            frame_storage,
+        )?,
         Command::ResearchInit {
             agent,
             branch,
