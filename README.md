@@ -2,6 +2,8 @@
 
 Minecraftの共有世界で生活史を持つ個体を研究するためのRust実装。現段階で動かせるものは、合成世界の参照個体、契約検査、PostgreSQLの保存・再生、Minecraftの実接続試験である。各入口を以下に示す。
 
+[実装状況と正式判定](docs/ai-dev/implementation/implementation-status.md)で、参照試験の範囲と保存資料の再読条件を確認できる。
+
 ## 実行
 
 Rust 1.100.1 と C リンカーを使用する。例は一様な初期比重から始め、身体の履歴だけを 1 とする。引数は順に、新規確定件数、前回更新時刻と現在時刻（AI 論理ミリ秒）、八つの履歴値（各 0〜1）。
@@ -83,6 +85,8 @@ cargo run --locked -p observer --bin emo-observer -- --agent example --branch ma
 
 保存先の `EMO_DATABASE_URL` を設定し、ブラウザで `http://127.0.0.1:8741` を開く。[観察画面の操作手順](crates/observer/README.md)から、現在と過去の状態、二つの版の比較、入力の原文、未確認・確認済みの操作と根拠を調べられる。
 
+[停止後の再観測](crates/minecraft-probe/fixture/planned-pause-v1.md)と[再出現後の記憶の検索](crates/episode-memory/RESPAWN_RECALL.md)には当時の私有資料を使う。
+
 ## 関心が選択に与える作用を比較する
 
 ```sh
@@ -141,6 +145,8 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。
 
+[保存した本人 HUD の履歴で潜在次元をたどる](crates/observer/README.md#保存した本人-hud-の履歴で潜在次元をたどる)手順から、各版の値と更新入力を確認できる。
+
 合成世界の同一個体を継続運転するには[ローカル生活runnerの起動・停止・復旧手順](crates/local-runner/README.md)を使う。状態と操作結果をPostgreSQLに確定し、観察用のブラウザ画面を開く。対象は `REFERENCE_ONLY`。
 
 長期比重の影響を参照試験するには [bias-study のpilot・事前登録・確認手順](crates/bias-study/README.md) を使う。合成世界1,497対の持続効果は+13.03ポイント、95%同時区間は+5.03〜+21.02ポイント。登録した10ポイントの許容幅について未決着で、初回LIVEの資格は未検証。
@@ -165,4 +171,4 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 `trace-export export` は個体・枝・revision 範囲を指定し、PostgreSQL の読み取り専用スナップショットからフレーム原本と由来を Parquet に書き出す。返された manifest の SHA-256 で `trace-export verify` をオフライン実行できる。[操作手順と収録範囲](crates/trace-export/README.md)
 
-同じ生活史を読んだローカル言語モデルが、記憶を参照できる場合とできない場合の選択を、192件の事前登録済み条件で比較できる。実行結果には時間切れと、参照個体との計算量の差も記録する。[言語・記憶の比較実験](crates/home-language-baseline/README.md)
+同じ生活史を読んだローカル言語モデルが、記憶を参照できる場合とできない場合の選択を、192件の事前登録済み条件で比較できる。実行結果には時間切れと、参照個体との計算量の差も記録する。[言語・記憶の比較実験](crates/home-language-baseline/README.md)・[試行ごとの再読](crates/home-language-baseline/ARCHIVE-AUDIT.md)
