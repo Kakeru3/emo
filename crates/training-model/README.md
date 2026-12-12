@@ -85,6 +85,8 @@ Flex CPUで `train full 1` を実行し、100ms刻みの200行によるfastの1�
 
 このGPUチェックポイントを別プロセスで復元して次の200tickを学習した場合と、新規起動から二窓を連続学習した場合の重みは `ceb381dd70a0e93991e6a026bc8583f5c210c464b4a07807766573f12ccbfc1e` で一致した。一窓後の候補をvalidation履歴8の最初の1,200 tickで測ると、身体10,477組でMAEは0.287230、現在値維持は0.146943、二値168例のBrier scoreは0.145847だった。
 
+512入力のresidentでは、CPUの学習位置200からGPUへ移して保存し、同じGPU上で別過程から学習を再開できる。[512入力のGPU学習と再開の手順](profiles/resident512-gpu-study.md)
+
 同じGPU保存重みを検証してFlex CPUへ読み込み、両装置の実パラメータのdigestが一致してから比較した。validation履歴8の1,200 tick、各tick 30出力、合計36,000組で最大絶対差は9.54×10⁻⁷。これは同じ重み・同じ観測列のforward数値差で、教師に対する精度は直前のMAEで調べた。実行例は `cargo run --locked -p emo-training-model --features wgpu --example compare-devices -- GPU_CHECKPOINT`。比較器はGPU訓練を再開せず、両装置の再帰状態をゼロから独立に進める。
 
 ## 512入力の単一pass候補

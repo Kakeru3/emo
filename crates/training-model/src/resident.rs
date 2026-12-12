@@ -1,4 +1,6 @@
 //! Single-pass research architecture using the frozen full C-030 feature vector.
+#[cfg(feature = "wgpu")]
+pub mod gpu;
 use super::*;
 use burn::optim::{AdamWConfig, ModuleOptimizer};
 use checkpoint::{file_hash, publish, weight_hash};
@@ -129,24 +131,28 @@ impl ResidentRun {
         self.model = m;
         Ok(update)
     }
+    fn save_parts(&self, p: &Path, profile: &[u8]) -> Result<(), String> {
+        self.model
+            .clone()
+            .save_file(p.join(FILES[0]))
+            .map_err(err)?;
+        self.opt.save(p.join(FILES[1])).map_err(err)?;
+        fs::write(
+            p.join(FILES[2]),
+            serde_json::to_vec(&self.forward.save()).map_err(err)?,
+        )
+        .map_err(err)?;
+        fs::write(p.join(FILES[3]), self.source.snapshot()?).map_err(err)?;
+        fs::write(p.join(FILES[4]), profile).map_err(err)?;
+        fs::write(p.join(FILES[5]), INPUT_SCHEMA).map_err(err)?;
+        Ok(())
+    }
     pub fn save(&self, path: &Path) -> Result<ResidentManifest, String> {
         if Encoder::linear_digest(&self.model.encoder) != PROJECTION {
             return Err("frozen event projection changed".into());
         }
         publish(path, |p| {
-            self.model
-                .clone()
-                .save_file(p.join(FILES[0]))
-                .map_err(err)?;
-            self.opt.save(p.join(FILES[1])).map_err(err)?;
-            fs::write(
-                p.join(FILES[2]),
-                serde_json::to_vec(&self.forward.save()).map_err(err)?,
-            )
-            .map_err(err)?;
-            fs::write(p.join(FILES[3]), self.source.snapshot()?).map_err(err)?;
-            fs::write(p.join(FILES[4]), CONFIG).map_err(err)?;
-            fs::write(p.join(FILES[5]), INPUT_SCHEMA).map_err(err)?;
+            self.save_parts(p, CONFIG)?;
             let m = ResidentManifest {
                 architecture: ARCH.into(),
                 status: "unqualified_research_candidate".into(),
@@ -174,13 +180,23 @@ impl ResidentRun {
     }
     fn restore(p: &Path, d: &Device, m: &ResidentManifest) -> Result<Self, String> {
         let model = m.model(p, d)?;
+        Self::restore_parts(p, d, model, m.tick, m.spec, m.stage)
+    }
+    fn restore_parts(
+        p: &Path,
+        d: &Device,
+        model: Model,
+        tick: u64,
+        spec: Spec,
+        stage: usize,
+    ) -> Result<Self, String> {
         let source = CycleStream::restore(&fs::read(p.join(FILES[3])).map_err(err)?)?;
-        if source.spec() != m.spec || source.consumed() != m.tick {
+        if source.spec() != spec || source.consumed() != tick {
             return Err("resident source cursor mismatch".into());
         }
         let saved: SavedForward =
             serde_json::from_slice(&fs::read(p.join(FILES[2])).map_err(err)?).map_err(err)?;
-        let forward = Forward::restore(saved, Profile::Full, m.tick, d)?;
+        let forward = Forward::restore(saved, Profile::Full, tick, d)?;
         let opt = AdamWConfig::new()
             .init()
             .load(p.join(FILES[1]))
@@ -190,7 +206,7 @@ impl ResidentRun {
             opt,
             forward,
             source,
-            stage: m.stage,
+            stage,
         })
     }
 }
@@ -227,17 +243,18 @@ impl ResidentManifest {
         Ok(m)
     }
     pub(crate) fn model(&self, p: &Path, d: &Device) -> Result<Model, String> {
-        let projection = LinearConfig::new(32, 128).init(d);
-        let model = Model::with_encoder(Profile::Full, projection, d)
-            .try_load_file(p.join(FILES[0]))
-            .map_err(err)?;
-        if weight_hash(&model) != self.weights_sha256
-            || Encoder::linear_digest(&model.encoder) != PROJECTION
-        {
-            return Err("resident parameter mismatch".into());
-        }
-        Ok(model)
+        load_weights(p, d, &self.weights_sha256)
     }
+}
+fn load_weights(p: &Path, d: &Device, expected: &str) -> Result<Model, String> {
+    let projection = LinearConfig::new(32, 128).init(d);
+    let model = Model::with_encoder(Profile::Full, projection, d)
+        .try_load_file(p.join(FILES[0]))
+        .map_err(err)?;
+    if weight_hash(&model) != expected || Encoder::linear_digest(&model.encoder) != PROJECTION {
+        return Err("resident parameter mismatch".into());
+    }
+    Ok(model)
 }
 pub fn evaluate(p: &Path, history: u32, ticks: usize) -> Result<Value, String> {
     let spec = standard(history);

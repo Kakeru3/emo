@@ -1,0 +1,10 @@
+{
+  "format":"emo.resident512.gpu-continuation.v1",
+  "parent":"f8b1b9917215b8aa504965446e43c66c05482987dc78d16a29314738303c1ee3",
+  "architecture":"emo.c030-resident.512.single-pass.v1",
+  "backend":"Burn 0.22.1 WGPU DiscreteGpu(0) Vulkan NVIDIA GTX 1650 f32",
+  "training":{"kind":"long","family":7,"seed":713,"stage":0,"boundaries":[200,400,600],"group_period_ticks":[1,10,600],"latent_dims":[512,1024,512],"mask_current_receipt":true,"comparison":"same_device_exact"},
+  "expected_loss_counts":[[1877,43,461,6,98,387072],[1846,36,402,6,99,382976]],
+  "cpu_600_train_rows_sha256":"921950bd293574c490c11294348cb2efa276fcf50860c2bc44c82d44b72da61f",
+  "status":"NOT_QUALIFIED"
+}
