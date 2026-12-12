@@ -1,0 +1,639 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "G02",
+  "specification": [
+    "VAL-008",
+    "R-007",
+    "GR-D05"
+  ],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "source": {
+    "task": "T05n",
+    "candidate_revision": 3,
+    "formal_gate_invocation": 3,
+    "implementation_commit": "1627b201c4f9dba3dddfe5d6f93501195196425c",
+    "tree": "0ff2583f8930036a300e495b1afa7f16077ae94b",
+    "gate_base": "938ee3db7bebd4b1a7ce90def1612cdbcfdf2908",
+    "workflow_task_sha256": "eab31acdf7f2f2973ee7d7c5597ae95ff4de74f82b608f1e0492db45c05022ef",
+    "workflow_source_sha256": "5362099d9e8f03a30249863b9a45804925f9173f8587c751d67862e88d5d25a4",
+    "gated_source_files": 355,
+    "checks_evidence_sha256": "8ac65f6a9758387ac6ca929afe8d6f33fadaac448c09706d146e9655262bed9d",
+    "tester_evidence_sha256": "caae3b86a961dd60de1f781db53c950b0d5ba42dbc150c5294960ad607cf235b",
+    "reviewer_evidence_sha256": "8d859162b8483ef5273d01c147849962bcc6ede5a710c6f4b1e461cc1653d509"
+  },
+  "environment": {
+    "platform": "Linux 6.18.66 x86_64; same boot and time namespace for the server controller and client processes",
+    "server": "Pumpkin 0.2.2+26.3-26.70, Rust 1.100.1, no default features",
+    "pumpkin_revision": "78a398a077bf4dbc74e42f718a9b042478a47a65",
+    "pumpkin_sha256": "220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9",
+    "client": "Azalea with Rust nightly-2026-12-09",
+    "azalea_revision": "d9735f79bb9837503eb4e72af2090d8c1ed2aee7",
+    "java_version": "26.3",
+    "protocol": 777,
+    "world": "各試行につき専用の新規 loopback サーバー1台、生存モードの G02Resident と G02Partner。設営後に通常接続7回。",
+    "database": "PostgreSQL 17.12, empty per run, local Unix socket"
+  },
+  "protocol": {
+    "profile": "private.g02.v2",
+    "ordinary_actions": "crates/minecraft-probe/fixture/g02-food-v1.md",
+    "registration_sha256": "90b1fd5d818ec930cd863a56706b4f5838501f55d366928e10c9af718ff583e3",
+    "capture": "crates/minecraft-probe/fixture/g02-capture-v2.md",
+    "capture_sha256": "e01bd81ab205d09f5a7611de81e5f960f25f9dd38669b479dcd87db600fca5b7",
+    "setup": "実験者が試験場を設け、通常のリンゴ3個を相手に渡し、本人の空腹を設定。固定選択で相手から取得し、本人が1個食べ、相手に1個渡す。メニュー36は手持ちの hotbar 0。",
+    "custody": "本人の食後・譲渡後の2観測を実験者が保持。Coreには欠測を記録し、次の別セッションの46枠を本人から得る。本人と相手の観測と独立にサーバーで11回照会し、停止後の各プレイヤー保存も照合。",
+    "time": "claim_unix_us は開始・終了 UTC マイクロ秒の閉区間。mono_ns は同じ試行の単調時計。受信番号・inventory revision は接続単位。"
+  },
+  "replay_archive": {
+    "decision": "D-T00ab-01",
+    "file": "G02-native-captures.tar.gz",
+    "sha256": "97a3d58383bf392dff6402404872378c28e012d5236565d000e77e6aeb7f7d23",
+    "bytes": 2961020,
+    "runs": 2,
+    "commands": "crates/minecraft-probe/G02.md",
+    "contents": "各試行の native-capture.tar.gz は封印対象74ファイルと seal.json、store.dump は emo_store の論理バックアップ。PostgreSQL を別DBへ復元し再起動後、SELECT のみの role で g02-read。",
+    "privacy": "再封印した公開用派生物。試行ごとに独立な乱数で host・boot・namespace・uid と clock_domain を置換。9件のプロセス、登録、7接続の時計識別子、3件の admission、study.open 2件の登録ハッシュ、研究者の封印と関連ハッシュのみ変更。PID・起動時点・セッション・観測・操作・時刻を保持。本人と相手の残り17件のフレームは同一バイト。元の機器の身元は検証できない。",
+    "hashes": "private_original_cold_sha256 は非公開原本の再読結果。公開資料の照合には public_cold_sha256 を使う。各値は標準出力の末尾改行を含む。"
+  },
+  "physical_runs": [
+    {
+      "directory": "historical",
+      "source_commit": "1627b201c4f9dba3dddfe5d6f93501195196425c",
+      "branch": "g02-1797019024308666223",
+      "port": 25907,
+      "actor_binary_sha256": "4cc5d62a50470c2428848668b5c6d1ec02ae9779bb4e244580025e1e6c19367c",
+      "runner_sha256": "263d5bbed641229c3b0aabd81a943eac6c462d11ba8dd5872b65ee83c2030a09",
+      "private_original_cold_sha256": "5e6df46a400d9bb35e00da9961bcbedb9e0c8744ecde726b9f12595e2a42c2df",
+      "native_capture_sha256": "32d465faece34adb92e5da0039cd4cfbd7ad00d799f3244f49d7c243e1e3a1d1",
+      "store_dump_sha256": "d8a8f1df745f4e68425b996e4907ba66dda9b982fe3174385ab465b059a3d70b",
+      "public_cold_sha256": "db3ef0f59061eeb4d335153f107c0cd005b303f5692ce316b1dee3724a9342d1",
+      "public_store_dump_before_and_after_sha256": "8c7583b31021b4ba93541e6fe66c9112e67b77b45eec3ab314c0bd4a5bb98a28",
+      "resident_pickup": {
+        "own_event": {
+          "client_packet_seq": 209,
+          "kind": "own_item_pickup",
+          "amount": 3
+        },
+        "menu_slot_36_packet": 210,
+        "apples": 3
+      },
+      "researcher_meal": {
+        "apples": [
+          3,
+          2
+        ],
+        "menu_slot_36_packet": [
+          20,
+          217
+        ],
+        "nutrition": [
+          6,
+          10
+        ],
+        "nutrition_packet": [
+          47,
+          215
+        ]
+      },
+      "researcher_transfer_after": {
+        "menu_slot_36_packet": 28,
+        "apples": 2
+      },
+      "partner_pickup": {
+        "own_event": {
+          "client_packet_seq": 203,
+          "kind": "own_item_pickup",
+          "amount": 1
+        },
+        "menu_slot_36_packet": 204,
+        "apples": 1
+      },
+      "sender_samples": {
+        "supply": {
+          "before": 3,
+          "after": 3,
+          "menu_unchanged": true
+        },
+        "transfer": {
+          "before": 2,
+          "after": 2,
+          "menu_unchanged": true
+        }
+      },
+      "resident_reconciliations": [
+        {
+          "previous_session": "azalea.3304687.1797019069942835523",
+          "previous_revision": 20,
+          "previous_known_apples": 3,
+          "source_session": "azalea.3304761.1797019077181272961",
+          "revision": 28,
+          "slots": 46,
+          "known_apples": 2,
+          "inferred_actions": []
+        },
+        {
+          "previous_session": "azalea.3304761.1797019077181272961",
+          "previous_revision": 28,
+          "previous_known_apples": 2,
+          "source_session": "azalea.3304867.1797019082834609020",
+          "revision": 23,
+          "slots": 46,
+          "known_apples": 1,
+          "inferred_actions": []
+        }
+      ],
+      "final_absolute": {
+        "G02Resident": {
+          "session": "azalea.3304867.1797019082834609020",
+          "revision": 23,
+          "menu_slots": 46,
+          "apples": 1
+        },
+        "G02Partner": {
+          "session": "azalea.3304918.1797019085788246820",
+          "revision": 32,
+          "menu_slots": 46,
+          "apples": 1
+        }
+      },
+      "server_apple_counts": {
+        "acquire_before": 0,
+        "supply_before": 3,
+        "acquire_after": 3,
+        "supply_after": 0,
+        "eat_before": 3,
+        "eat_after": 2,
+        "transfer_before": 2,
+        "transfer_after": 1,
+        "receive_after": 1,
+        "resident_final": 1,
+        "partner_final": 1
+      },
+      "stopped_players": {
+        "G02Resident": {
+          "uuid": "d68614e8-f80c-3329-a9fa-2583cca54811",
+          "health": 20.0,
+          "death_timer": 0,
+          "gamemode": "survival",
+          "hotbar": 0,
+          "apples": 1,
+          "sha256": "18e30fbc71557be5a39d3f69926f40ae79fca0fee72acd23e6f90977e2c32447"
+        },
+        "G02Partner": {
+          "uuid": "3e33d363-33e8-3da4-bf86-935a0049ee6d",
+          "health": 20.0,
+          "death_timer": 0,
+          "gamemode": "survival",
+          "hotbar": 0,
+          "apples": 1,
+          "sha256": "a0e9f55c6f6211a2f668988a6f84d981862ab274485a8323e3dd446041440bb1"
+        }
+      },
+      "ordinary_requests": {
+        "supply_stack": 1,
+        "use_once": 1,
+        "transfer_one": 1
+      },
+      "admissions": [
+        {
+          "step": "supply",
+          "actor": "G02Partner",
+          "session": "azalea.3304547.1797019064663732675",
+          "writer_epoch": 1,
+          "committed_revision": 3,
+          "ticket": 1,
+          "payload_sha256": "170f63b2e3b40e8e47c29951097b6351d37962e3df6cf98096125f987ba7e8ec",
+          "claim_start": {
+            "mono_ns": 133805897794156,
+            "unix_us": 1797019067195733
+          },
+          "claim_unix_us": 1797019067196555,
+          "claim_end": {
+            "mono_ns": 133805899895754,
+            "unix_us": 1797019067197834
+          },
+          "permit_received": {
+            "mono_ns": 133805905732702,
+            "unix_us": 1797019067203671
+          },
+          "dispatch_clock": {
+            "mono_ns": 133805906062278,
+            "unix_us": 1797019067204001
+          },
+          "packet": {
+            "packet": "player_action",
+            "action": "DropAllItems",
+            "seq": 0,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "direction": "Down"
+          },
+          "sent": {
+            "mono_ns": 133805906533341,
+            "unix_us": 1797019067204472
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        },
+        {
+          "step": "eat",
+          "actor": "G02Resident",
+          "session": "azalea.3304687.1797019069942835523",
+          "writer_epoch": 1,
+          "committed_revision": 5,
+          "ticket": 2,
+          "payload_sha256": "794be875beffd32f792411f8949e086ad22c8c6ea6a76510830c0d806667dae2",
+          "claim_start": {
+            "mono_ns": 133811195520496,
+            "unix_us": 1797019072493459
+          },
+          "claim_unix_us": 1797019072494282,
+          "claim_end": {
+            "mono_ns": 133811197557618,
+            "unix_us": 1797019072495496
+          },
+          "permit_received": {
+            "mono_ns": 133811203064920,
+            "unix_us": 1797019072501003
+          },
+          "dispatch_clock": {
+            "mono_ns": 133811203395099,
+            "unix_us": 1797019072501333
+          },
+          "packet": {
+            "packet": "use_item",
+            "hand": "MainHand",
+            "seq": 1,
+            "x_rot": -45.0,
+            "y_rot": 90.0
+          },
+          "sent": {
+            "mono_ns": 133811203858058,
+            "unix_us": 1797019072501796
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        },
+        {
+          "step": "transfer",
+          "actor": "G02Resident",
+          "session": "azalea.3304761.1797019077181272961",
+          "writer_epoch": 1,
+          "committed_revision": 9,
+          "ticket": 3,
+          "payload_sha256": "b12e140571e85a29be26006ed853c1d93d3586593917ad70b0e4327b607fec39",
+          "claim_start": {
+            "mono_ns": 133818416800417,
+            "unix_us": 1797019079714739
+          },
+          "claim_unix_us": 1797019079715631,
+          "claim_end": {
+            "mono_ns": 133818418961320,
+            "unix_us": 1797019079716900
+          },
+          "permit_received": {
+            "mono_ns": 133818426744990,
+            "unix_us": 1797019079724683
+          },
+          "dispatch_clock": {
+            "mono_ns": 133818427124536,
+            "unix_us": 1797019079725063
+          },
+          "packet": {
+            "packet": "player_action",
+            "action": "DropItem",
+            "seq": 0,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "direction": "Down"
+          },
+          "sent": {
+            "mono_ns": 133818427772196,
+            "unix_us": 1797019079725711
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        }
+      ],
+      "earned_credit": 0
+    },
+    {
+      "directory": "fresh",
+      "source_commit": "dbee92b2092ffa5574b6be4bafd7efbf9be9d410",
+      "branch": "g02-1797067939629433070",
+      "port": 26387,
+      "actor_binary_sha256": "12b48a064c3b3d5bd6d5b43a74ccc9148ab2a832bca9964234d932848cd01ee8",
+      "runner_sha256": "7ace469206a20624e8c254e34cc3d57d571b9490e22ac84036b2cbe7d44960d5",
+      "private_original_cold_sha256": "cff2f888f9ada3d782ccb96240e4a1a013535916210c7862be9369736595ed6b",
+      "native_capture_sha256": "7715db9ac8061e00341d983cbd96ecf549e6b580cac2d7a6438103c72528e29d",
+      "store_dump_sha256": "eff4ef8c0d9475721dbf91f8df94e4cbe9dc90dc961f3f26e46b39e983ee93ae",
+      "public_cold_sha256": "408719aec8413bd15dcc5bbb067daef4199b1ccb960e39e3267073ee32ac80c0",
+      "public_store_dump_before_and_after_sha256": "fb1dd34eef9ad8a2fae0dc4b441bbcf8d6a36052d9cc608efbb82f3889889812",
+      "resident_pickup": {
+        "own_event": {
+          "client_packet_seq": 207,
+          "kind": "own_item_pickup",
+          "amount": 3
+        },
+        "menu_slot_36_packet": 208,
+        "apples": 3
+      },
+      "researcher_meal": {
+        "apples": [
+          3,
+          2
+        ],
+        "menu_slot_36_packet": [
+          20,
+          205
+        ],
+        "nutrition": [
+          6,
+          10
+        ],
+        "nutrition_packet": [
+          46,
+          203
+        ]
+      },
+      "researcher_transfer_after": {
+        "menu_slot_36_packet": 20,
+        "apples": 2
+      },
+      "partner_pickup": {
+        "own_event": {
+          "client_packet_seq": 206,
+          "kind": "own_item_pickup",
+          "amount": 1
+        },
+        "menu_slot_36_packet": 207,
+        "apples": 1
+      },
+      "sender_samples": {
+        "supply": {
+          "before": 3,
+          "after": 3,
+          "menu_unchanged": true
+        },
+        "transfer": {
+          "before": 2,
+          "after": 2,
+          "menu_unchanged": true
+        }
+      },
+      "resident_reconciliations": [
+        {
+          "previous_session": "azalea.4147864.1797067984584052445",
+          "previous_revision": 20,
+          "previous_known_apples": 3,
+          "source_session": "azalea.4148043.1797067991819664993",
+          "revision": 20,
+          "slots": 46,
+          "known_apples": 2,
+          "inferred_actions": []
+        },
+        {
+          "previous_session": "azalea.4148043.1797067991819664993",
+          "previous_revision": 20,
+          "previous_known_apples": 2,
+          "source_session": "azalea.4148167.1797067997291228600",
+          "revision": 20,
+          "slots": 46,
+          "known_apples": 1,
+          "inferred_actions": []
+        }
+      ],
+      "final_absolute": {
+        "G02Resident": {
+          "session": "azalea.4148167.1797067997291228600",
+          "revision": 20,
+          "menu_slots": 46,
+          "apples": 1
+        },
+        "G02Partner": {
+          "session": "azalea.4148226.1797068000212805290",
+          "revision": 33,
+          "menu_slots": 46,
+          "apples": 1
+        }
+      },
+      "server_apple_counts": {
+        "acquire_before": 0,
+        "supply_before": 3,
+        "acquire_after": 3,
+        "supply_after": 0,
+        "eat_before": 3,
+        "eat_after": 2,
+        "transfer_before": 2,
+        "transfer_after": 1,
+        "receive_after": 1,
+        "resident_final": 1,
+        "partner_final": 1
+      },
+      "stopped_players": {
+        "G02Resident": {
+          "uuid": "d68614e8-f80c-3329-a9fa-2583cca54811",
+          "health": 20.0,
+          "death_timer": 0,
+          "gamemode": "survival",
+          "hotbar": 0,
+          "apples": 1,
+          "sha256": "cc61554be24d805f3c58e7ba3f16dfb6f46a18d30c6b5d3c4c0f766334fcf417"
+        },
+        "G02Partner": {
+          "uuid": "3e33d363-33e8-3da4-bf86-935a0049ee6d",
+          "health": 20.0,
+          "death_timer": 0,
+          "gamemode": "survival",
+          "hotbar": 0,
+          "apples": 1,
+          "sha256": "4b641cb459da131d9b86bceb70bc46e6f63e39704cd645d40ffdff88c36f4317"
+        }
+      },
+      "ordinary_requests": {
+        "supply_stack": 1,
+        "use_once": 1,
+        "transfer_one": 1
+      },
+      "admissions": [
+        {
+          "step": "supply",
+          "actor": "G02Partner",
+          "session": "azalea.4147741.1797067979052679329",
+          "writer_epoch": 1,
+          "committed_revision": 3,
+          "ticket": 1,
+          "payload_sha256": "e7bcf49d4eb22d8a66f77291df2ecfa3bc1a68af4584748c99fc6002b9ea0b4b",
+          "claim_start": {
+            "mono_ns": 182720335042531,
+            "unix_us": 1797067981632981
+          },
+          "claim_unix_us": 1797067981635464,
+          "claim_end": {
+            "mono_ns": 182720339678665,
+            "unix_us": 1797067981637617
+          },
+          "permit_received": {
+            "mono_ns": 182720350612965,
+            "unix_us": 1797067981648552
+          },
+          "dispatch_clock": {
+            "mono_ns": 182720351375917,
+            "unix_us": 1797067981649314
+          },
+          "packet": {
+            "packet": "player_action",
+            "action": "DropAllItems",
+            "seq": 0,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "direction": "Down"
+          },
+          "sent": {
+            "mono_ns": 182720352820098,
+            "unix_us": 1797067981650759
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        },
+        {
+          "step": "eat",
+          "actor": "G02Resident",
+          "session": "azalea.4147864.1797067984584052445",
+          "writer_epoch": 1,
+          "committed_revision": 5,
+          "ticket": 2,
+          "payload_sha256": "c4d4aeac0fb29810060f2abc3f92f802fc589ea62cddfeb6cb4b2288f2f7dd08",
+          "claim_start": {
+            "mono_ns": 182725836162562,
+            "unix_us": 1797067987134101
+          },
+          "claim_unix_us": 1797067987137606,
+          "claim_end": {
+            "mono_ns": 182725841922831,
+            "unix_us": 1797067987139861
+          },
+          "permit_received": {
+            "mono_ns": 182725862384062,
+            "unix_us": 1797067987160323
+          },
+          "dispatch_clock": {
+            "mono_ns": 182725863426561,
+            "unix_us": 1797067987161365
+          },
+          "packet": {
+            "packet": "use_item",
+            "hand": "MainHand",
+            "seq": 1,
+            "x_rot": -45.0,
+            "y_rot": 90.0
+          },
+          "sent": {
+            "mono_ns": 182725865314570,
+            "unix_us": 1797067987163253
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        },
+        {
+          "step": "transfer",
+          "actor": "G02Resident",
+          "session": "azalea.4148043.1797067991819664993",
+          "writer_epoch": 1,
+          "committed_revision": 9,
+          "ticket": 3,
+          "payload_sha256": "47a6bbcf8e8d5e21dd7fd440f089caf6e3cf718f19d2e4cb1c0a708f46eddc98",
+          "claim_start": {
+            "mono_ns": 182733042438093,
+            "unix_us": 1797067994340377
+          },
+          "claim_unix_us": 1797067994342478,
+          "claim_end": {
+            "mono_ns": 182733046258817,
+            "unix_us": 1797067994344197
+          },
+          "permit_received": {
+            "mono_ns": 182733072898974,
+            "unix_us": 1797067994370837
+          },
+          "dispatch_clock": {
+            "mono_ns": 182733073732775,
+            "unix_us": 1797067994371671
+          },
+          "packet": {
+            "packet": "player_action",
+            "action": "DropItem",
+            "seq": 0,
+            "pos": [
+              0,
+              0,
+              0
+            ],
+            "direction": "Down"
+          },
+          "sent": {
+            "mono_ns": 182733076086175,
+            "unix_us": 1797067994374025
+          },
+          "closed_by": "gateway_boundary",
+          "receipt": "UNKNOWN"
+        }
+      ],
+      "earned_credit": 0
+    }
+  ],
+  "checks": {
+    "previous_T05n_R3_controls": {
+      "v2": {
+        "negative": 33,
+        "positive": 1
+      },
+      "v1": {
+        "negative": 32,
+        "positive": 9
+      }
+    },
+    "projection": "試行ごとに封印対象74件のうち57件はバイト一致。残る17件の許可した識別子と関連するダイジェストを照合。DB全11表の行と列を比較し、dispatch_admissions 3行の actuator_host・actuator_boot・pid_namespace・actuator_uid と core_frames 3行の state_bytes・生成列 state_digest だけが異なる。公開版は追加の試行に数えない。",
+    "per_run": {
+      "actor_frames": 19,
+      "archive_frame": 1,
+      "read_only_role": "g02_reader",
+      "transaction_read_only": "on",
+      "unchanged_emo_store_dump": true,
+      "outbox": 3,
+      "admissions": 3,
+      "claims": 3,
+      "receipts": 0,
+      "retries": 0,
+      "earned_credit": 0
+    },
+    "negative_controls": [
+      {
+        "input": "historical without resident_final.jsonl",
+        "exit_code": 1,
+        "reason": "No such file or directory"
+      },
+      {
+        "input": "fresh with historical database",
+        "exit_code": 1,
+        "reason": "absent study.open"
+      }
+    ],
+    "reader": "DB再起動後、原本2件と公開版2件をそれぞれ書き込み権限のないロールで再読し、全 emo_store データの前後一致を確認。公開版の照合値は再読手順 data_digest の pg_dump 出力のSHA-256。歴史試行の本人最終観測を欠いたコピーと追試ワールドを歴史試行のDBに与える組合せを別々に拒否し、正しい組合せの再読は再現。"
+  },
+  "limits": [
+    "送信側の個数表示は両試行で供給直後3、譲渡直後2のまま。相手の取得や最終残量から個々の操作の汎用結果を推定せず、全3件 UNKNOWN。",
+    "固定した参照選択での在庫照合に限定。自律的な食事や関係の価値、G03、学習個体の資格、LIVE生活、主観的経験は判定しない。"
+  ]
+}
