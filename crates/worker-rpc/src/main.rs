@@ -20,6 +20,15 @@ struct ClientArgs {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Recheck one synthetic plan at receipt and immediately before forecasting.
+    ReviewPlan {
+        #[arg(long)]
+        source: PathBuf,
+        #[arg(long)]
+        received: PathBuf,
+        #[arg(long)]
+        before_use: PathBuf,
+    },
     Serve(service::Launch),
     Guarded {
         #[command(flatten)]
@@ -46,6 +55,11 @@ enum Cmd {
 }
 async fn run() -> Result<()> {
     let out = match Cli::parse().command {
+        Cmd::ReviewPlan {
+            source,
+            received,
+            before_use,
+        } => worker_rpc::plan::review_files(&source, &received, &before_use)?,
         Cmd::Serve(launch) => {
             return service::serve(
                 launch.listen,

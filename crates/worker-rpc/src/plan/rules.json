@@ -1,0 +1,11 @@
+{
+  "artifact_id": "reference.consume.v1",
+  "revision": 1,
+  "operation": "consume",
+  "quantity": "min_requested_and_limit",
+  "limit": 4,
+  "duration_ms_per_unit": 1600,
+  "required_body": "can_act",
+  "required_table": "available",
+  "cancel_when": "danger"
+}

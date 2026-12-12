@@ -53,3 +53,45 @@ The focused regression obtains a real Qwen result through the loopback mTLS serv
 cargo build --locked -p worker-rpc --bin worker-rpc
 cargo test --locked -p worker-rpc --lib real_cached_execute_and_final_coordinator_read_both_require_monotone_clocks -- --ignored --nocapture
 ```
+
+## Local plan review
+
+`review-plan` runs one synthetic `propose_plan` attempt entirely in process. From the workspace root, with the locked Rust dependencies already cached, run
+
+```sh
+inputs=crates/worker-rpc/fixtures/plan
+for final in advanced danger
+do
+  cargo run --locked --offline -p worker-rpc --bin worker-rpc -- review-plan \
+    --source "$inputs/source.json" --received "$inputs/received.json" \
+    --before-use "$inputs/$final.json"
+done
+cargo test --locked --offline -p worker-rpc --test plan_guard -- --nocapture
+```
+
+Both examples start at state revision 100. The coordinator receives the result at revision 101. In `advanced.json` the state and Workspace advance to 102 with unchanged dependencies. The final disposition is `needs_forecast`. In `danger.json` the local hazard becomes true at the same resource revision. The final disposition is `rejected`, with stage `before_use` and reason `danger`. Each valid disposition prints one JSON record to stdout and exits 0. Malformed or inaccessible input and an invalid starting state exit nonzero with a JSON error on stderr.
+
+### Local snapshot format v1
+
+[Source](fixtures/plan/source.json) and [receipt](fixtures/plan/received.json) show the complete field sets. The last snapshot has the same shape as receipt. All members are required, all objects are closed and each UTF-8 JSON document or encoded Envelope is limited to 8 MiB. Duplicate keys, non-finite numbers and nesting at depth 128 are rejected. IDs use the v2 identifier pattern. Counters are exact integers from 0 through 9007199254740991 regardless of decimal spelling. Digests use `sha256:` followed by 64 lowercase hex digits.
+
+| Members | Meaning and constraints |
+| --- | --- |
+| `version`, `cancelled` | Integer 1 and a Boolean. A cancelled attempt is ineligible. |
+| `identity`, `state`, `clock`, `task_id`, `attempt_id`, `embodiment_epoch`, `goal_epoch`, `cancellation_generation` | [05 WorkerTask](../../docs/05_contracts.schema.json) fields. The state and identity name the same agent and branch. The local model bundle names the reference artifact. The source config digest binds the bytes of [06](../../docs/06_reference_config.json). |
+| `workspace` | A local reference with `workspace_id`, `source_state` equal to this snapshot's state, and `logical_sim_time_ms` equal to its AI clock. |
+| `observation` | One synthetic event of kind `agent_observation` with `observer_id` equal to the agent. Its four resources are the agent's `body` with Boolean `can_act`, an `inventory` item with counter `quantity`, a `known_map` area with Boolean `danger` and a `world_entity` table with Boolean `available`. |
+| `goal`, `model` | A goal with Boolean `active` and `requested_quantity` in 1–64, and the pinned reference model with `digest`. All six resources have a `resource_id` and `revision` counter. |
+| Source only | `budget_ms` in 1–600000 and the inclusive AI deadline `valid_until_sim_time_ms`. |
+
+The worker needs complete evidence. A live snapshot may report a missing resource as `null`, or an unknown Boolean fact, inventory quantity or model digest as `null`. These prevent use. The candidate requires an available table. Its single step requires sufficient stock of the selected item and cancels on local danger. The body must be able to act and the goal must be active. The worker uses the smaller of the requested quantity and the four-unit cap from [the reference rules](src/plan/rules.json). Insufficient stock prevents issuance. Only future evidence could establish completion or success.
+
+### Rust boundary and audit record
+
+`worker_rpc::plan::Registration::issue` takes a contract registry and the original source bytes. Pass only `task()` and `input()` to `plan::propose` with that registry. The worker receives a v2 WorkerTask Envelope and one `selected_beliefs` blob containing version, observation and goal. Its [local definition](src/plan/selected.schema.json) and the rules have pinned byte digests. Rust checks the local fields explicitly. The synthetic event ID hashes the compact JSON object containing identity, state, clock, embodiment epoch and observation. All transport digests use the original payload bytes. The two source roles are fixed in process.
+
+`verify_request` compares a delivered request against the registration. `review` consumes the registration's one chance to submit an arbitrary WorkerResult Envelope and raw output. A failed or cancelled response must supply no output. For proposals, the callback provides independent live bytes at `Stage::Received` and, only after a successful first review, `Stage::BeforeUse`. The coordinator checks the [08 PlanOutput](../../docs/08_core_payloads.schema.json), original evidence, exact ordered dependencies and current conditions. Changed resource revisions and changed facts at unchanged revisions both invalidate the proposal. State revision, core step, AI time, game tick and world time cannot regress. UTC receipt timestamps are audit metadata. The worker's reported elapsed time and the coordinator's elapsed time from the original `Instant` must each stay strictly below budget.
+
+The JSON report includes the source, task, raw digests, `arrival.result` and any validated `arrival.plan`. The proposal is audit material even on rejection. Each reached stage records the snapshot, Workspace, observed facts, predicate comparisons, elapsed time and `passed`. Unreached stages are null. Read `disposition`, `stage` and `reason` for the final decision. A positive result only permits consideration for a new forecast. No scoring, intention, command, evidence credit or persistent state update is issued.
+
+This REFERENCE_ONLY exercise uses one reference candidate and synthetic observations. It supplies no trained model qualification, service authentication, durable deduplication across registrations, cycle replay, live Workspace, prediction, selection, database transaction or Minecraft/Gateway check. C04 remains NOT_RUN. The language RPC and guarded launch are separate.

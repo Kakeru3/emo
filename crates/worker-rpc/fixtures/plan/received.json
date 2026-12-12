@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "task_id": "meal-01",
+  "attempt_id": "attempt-01",
+  "identity": {
+    "agent_id": "agent-A",
+    "branch_id": "branch-A",
+    "run_id": "run-A"
+  },
+  "state": {
+    "agent_id": "agent-A",
+    "branch_id": "branch-A",
+    "state_revision": 101,
+    "writer_epoch": 3,
+    "model_bundle_id": "reference.consume.v1",
+    "config_digest": "sha256:52e48c238b57f61c2f304a290f4cccb52e55360eff14d2725ed4288b09f2cde1"
+  },
+  "clock": {
+    "world_id": "home",
+    "world_epoch": 1,
+    "world_boot_id": "boot-A",
+    "game_tick": 202,
+    "world_sim_time_ms": 10100,
+    "core_step": 101,
+    "sim_time_ms": 10100,
+    "received_at": "2026-12-08T00:00:10.100Z"
+  },
+  "workspace": {
+    "workspace_id": "workspace-101",
+    "source_state": {
+      "agent_id": "agent-A",
+      "branch_id": "branch-A",
+      "state_revision": 101,
+      "writer_epoch": 3,
+      "model_bundle_id": "reference.consume.v1",
+      "config_digest": "sha256:52e48c238b57f61c2f304a290f4cccb52e55360eff14d2725ed4288b09f2cde1"
+    },
+    "logical_sim_time_ms": 10100
+  },
+  "embodiment_epoch": 2,
+  "goal_epoch": 4,
+  "cancellation_generation": 0,
+  "cancelled": false,
+  "observation": {
+    "kind": "agent_observation",
+    "observer_id": "agent-A",
+    "body": {
+      "resource_id": "agent-A",
+      "revision": 7,
+      "can_act": true
+    },
+    "inventory": {
+      "resource_id": "item:bread",
+      "revision": 4,
+      "quantity": 3
+    },
+    "known_map": {
+      "resource_id": "kitchen",
+      "revision": 12,
+      "danger": false
+    },
+    "world_entity": {
+      "resource_id": "table-1",
+      "revision": 3,
+      "available": true
+    }
+  },
+  "goal": {
+    "resource_id": "meal",
+    "revision": 9,
+    "active": true,
+    "requested_quantity": 2
+  },
+  "model": {
+    "resource_id": "reference.consume.v1",
+    "revision": 1,
+    "digest": "sha256:b7527205042f568392c78773ceeed54d5da8da940ee650d50e4c0e5ff3f74c09"
+  }
+}

@@ -5,6 +5,7 @@ pub mod wire {
 }
 pub mod coordinator;
 pub mod guard;
+pub mod plan;
 pub mod service;
 use emo_contracts::{Contracts, Envelope, json_schema_equal, safe_integer, sha256};
 use language_worker::{Control, Job, inference::bounded};

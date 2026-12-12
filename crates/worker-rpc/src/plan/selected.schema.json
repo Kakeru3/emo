@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emo:local:selected-beliefs:v1",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "counter": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "agent_observation"
+        },
+        "observer_id": {
+          "$ref": "#/$defs/id"
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "resource_id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "$ref": "#/$defs/counter"
+            },
+            "can_act": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "resource_id",
+            "revision",
+            "can_act"
+          ],
+          "additionalProperties": false
+        },
+        "inventory": {
+          "type": "object",
+          "properties": {
+            "resource_id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "$ref": "#/$defs/counter"
+            },
+            "quantity": {
+              "$ref": "#/$defs/counter"
+            }
+          },
+          "required": [
+            "resource_id",
+            "revision",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        "known_map": {
+          "type": "object",
+          "properties": {
+            "resource_id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "$ref": "#/$defs/counter"
+            },
+            "danger": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "resource_id",
+            "revision",
+            "danger"
+          ],
+          "additionalProperties": false
+        },
+        "world_entity": {
+          "type": "object",
+          "properties": {
+            "resource_id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision": {
+              "$ref": "#/$defs/counter"
+            },
+            "available": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "resource_id",
+            "revision",
+            "available"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "observer_id",
+        "body",
+        "inventory",
+        "known_map",
+        "world_entity"
+      ],
+      "additionalProperties": false
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "resource_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/counter"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "requested_quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      },
+      "required": [
+        "resource_id",
+        "revision",
+        "active",
+        "requested_quantity"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "observation",
+    "goal"
+  ],
+  "additionalProperties": false
+}

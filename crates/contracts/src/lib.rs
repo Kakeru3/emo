@@ -139,6 +139,12 @@ fn check_size(length: usize) -> Result<(), ContractError> {
     }
 }
 
+/// Read a size-bounded, duplicate-free JSON value without schema validation.
+pub fn parse_bounded_json(bytes: &[u8]) -> Result<Value, ContractError> {
+    check_size(bytes.len())?;
+    Ok(strict_json::parse(bytes)?)
+}
+
 fn utc_date_time(text: &str) -> bool {
     let bytes = text.as_bytes();
     let length = bytes.len();
