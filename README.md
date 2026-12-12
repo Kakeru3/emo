@@ -55,6 +55,8 @@ cargo run --locked -p persistence --bin emo-store -- --help
 
 [保存CLIの操作例](crates/persistence/README.md)では、入力の受領、状態と操作意図の同時確定、過去revisionの読出し、結果不明の操作の照合までを別々のプロセスで実行する。フレームの内容はこの段階では呼び出し元が指定する。
 
+[`c03-g02-replay` の手順](crates/reference-run/C03_REPLAY.md)で、専用のPostgreSQL 17を新規に起動し、G02の本人記録を繰り返し配送したときの確定状態を比較できる。
+
 ## Minecraft で移動と再接続を確認する
 
 [実サーバーの起動手順](crates/minecraft-probe/README.md)に従って専用の Pumpkin ワールドを起動し、別の端末で次を実行する。クライアントが自身の座標を読み取り、移動後に再ログインする。
@@ -134,6 +136,8 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 別プロセスの言語workerを使う
 
 [Worker RPCの実行手順](crates/worker-rpc/README.md)から、ローカルのCoordinatorとworkerを別プロセスで起動し、相互TLSによる認証、発話候補の取得、期限切れ、取消しを試せる。
+
+単一プロセスで合成の計画を受領時と利用直前に再審査するには、[`review-plan` の手順](crates/worker-rpc/README.md#local-plan-review)を使う。
 
 ## 一周期の入力と学習済み予測の寄与を調べる
 

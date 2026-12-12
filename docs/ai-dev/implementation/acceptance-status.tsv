@@ -1,8 +1,8 @@
 id	参照仕様	関連決定	担当モジュール	必要環境	確認済みの実装範囲	次の受け入れ試験	正式試験
 C01	VAL-007/R-007	GR-D02	minecraft-probe/workspace-core/language-worker	Minecraft・言語worker	視線と遮蔽物で知覚が変化する	遮蔽した人物と収納だけが異なる二世界で全入力を比較し聴覚の誤差も計測	NOT_RUN
 C02	VAL-007/C-010	GR-D02	persistence/worker-rpc	PostgreSQL・worker	REFERENCE_ONLYで保存2形式ごとに言語workerの直接変更要求8件を全て拒否。Qwenの候補を各1件受信し、Core版3を含む永続状態に各18時点で差分0	他のworkerや学習個体に適用する際は別途検証（参照試行は acceptance-runs/C02-reference.json）	PASS
-C03	VAL-007/C-057	GR-D07	reference-run/persistence/value-formation	PostgreSQL・Minecraft	合成身体結果を1・2・100回配送して同じ確定列を復元	資源の実消費と譲渡まで含む重複ケースを比較	NOT_RUN
-C04	VAL-007/C-080	GR-D04	worker-rpc/workspace-core/minecraft-probe	PostgreSQL・worker・Minecraft	read_setと期限を持つ提案及び実行直前の前提検査	身体・危険・所持品を個別に変化させ古い計画の処分を記録	NOT_RUN
+C03	VAL-007/C-057	GR-D07	reference-run/persistence/value-formation	PostgreSQL・Minecraft	合成身体結果を1・2・100回配送して同じ確定列を復元。G02本人記録の再配送で3 DBとも7入力を各1回適用し全7版が一致。実送出なし、両提案はUNKNOWN	同一版条件で食事・譲渡の実効果と確認済み結果の学習・記憶・意味形成・信用が各1回か同じ履歴で照合	NOT_RUN
+C04	VAL-007/C-080	GR-D04	worker-rpc/workspace-core/minecraft-probe	PostgreSQL・worker・Minecraft	read_setと期限を持つ提案及び実行直前の前提検査。合成計画を受領時と利用前に再審査し、予測待ちと前提変化による棄却を確認	実workerとMinecraftの同じ履歴で身体・危険・所持品・前提の変化を参照Workspaceと計画の処分記録に照合	NOT_RUN
 C05	VAL-007/C-080	GR-D02	cycle-intake/persistence	PostgreSQL・決定的再生	REFERENCE_ONLYで37件を別順に届け、固定した採用集合で5版の確定列・状態が一致。3 DBの全15版を再起動後に再計算	採用集合を変えた対照を併記。学習個体へ適用時は当該版で再試験（参照試行は acceptance-runs/C05-reference.json）	PASS
 C06	VAL-007/C-060	GR-D01	episode-memory/reference-run/workspace-core/post-reflection/language-worker/observer	PostgreSQL・1パス合成個体・Qwen・Firefox	REFERENCE_ONLYで新規13件・移行14件の本人記憶6種の由来と版を照合。想像・主張と同値の実測だけが最初の結果信用1件を得た	旧想起の原本を保持して元版と取込版を照合。参照試行は acceptance-runs/C06-reference.json。資格個体・LIVEは別途検証	PASS
 C07	VAL-007/C-070	GR-D02	post-reflection/workspace-core/observer/persistence	PostgreSQL・反省の生成器・観察者	REFERENCE_ONLYで100件の反省と訂正を追記し、元13表・全406フレーム・結果信用101件の不変性を冷起動後に照合	学習個体に適用する際は当該版で再試験（参照試行は acceptance-runs/C07-reference.json）	PASS
