@@ -16,6 +16,7 @@ pub const VIEW: &str = "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/VerbalRepor
 pub const INTENT: &str = "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/CommunicationIntent";
 pub const MAX_BUDGET_MS: u64 = 8_000;
 pub mod inference;
+mod replay;
 
 fn array(v: &Value) -> Result<&Vec<Value>> {
     v.as_array().ok_or_else(|| "expected array".into())

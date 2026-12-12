@@ -144,3 +144,26 @@ cargo run --locked -p episode-memory --example c08-proof > c08.json
 Rust の記録処理がデコーダー起動直前の引数、環境、`-f` の全バイトと `-m` が指すファイルのバイトを確認用に取得し、引数と標準出力を保って実デコーダーにプロセスを置き換える。通常の起動前モデル照合に加えて記録用コピーの SHA-256 を推論後に再計算する。8秒の推論予算は通常通り。記録したプロンプトは、保存した原資料から別に組み立てた全文とバイト単位で比較する。過去の異なる経験は現在のフレーム、Workspace、自己モデル、view のIDにも影響する。UTCの受領時刻も各履歴から読んで照合する。依存するハッシュを含め、これらのメタデータはプロンプトに出さない。候補の全文と実際に私有宛てに受領した自己推定の区間を分ける。発話した事実から、内容が真であるとは判定しない。
 
 測定範囲は `REFERENCE_ONLY` のこの合成生活、通常の発行経路と登録済みの役割に限る。全 CoreStructuredState、全 latent、数値モデルの訓練・独立資格、他の発行者、RPC、全操作、1Hz 周期、Minecraft、LIVE、主観性は未検証。C08 全体と過去の判定は変更しない。
+
+### 保存済みの自己説明を再利用する（D-T08q-01）
+
+`REFERENCE_ONLY` の `report` は発行材料を再構成し、認可した `Job` と固定した `Control` を使って新規・保存済みの両方を検査する。DB の更新禁止だけでは、初回の登録内容が生成規則に従ったかどうかを保証できないためである。worker の依存関係、世代、論理時刻、モデル、入力の由来、候補の UTF-8 原文と出力参照を突き合わせ、根拠のある自己推定を Unicode コードポイント単位で選び直す。候補を提案できるのは経過時間が 0 ミリ秒以上、推論予算未満のとき。区間のない提案、失敗、予算切れを含む取消しは提示文なしで保持する。
+
+同じ ID の保存行があれば、重複キーを拒否して読み、発行材料・worker・選択区間・提示の有無を含む記録全体と、別列の `sentence`（文または NULL）を照合する。一致すれば保存結果をそのまま返し、矛盾があればエラーで終了する。どちらも再推論、再登録、再送、修復は行わない。受領の確定は別の操作である。
+
+リポジトリのルートで合成対照を実行する。DB とモデルは不要。
+
+```sh
+cargo test --locked --offline -p episode-memory --bin episode-memory verbal::
+```
+
+過去の CLI 出力との互換性は外部資料が必要なため、次の専用検査で確認する。`EMO_T08Q_ARCHIVES` に T04m の `fresh` と `upgrade` を含むディレクトリを指定し、両方の 4 ファイルの SHA-256 を決定記録 D-T08q-01 の一覧と独立に照合する。専用検査では両方の履歴を通したテストが 1 件成功することを確認する。
+
+```sh
+(cd "${EMO_T08Q_ARCHIVES:?}" && for d in fresh upgrade; do
+    sha256sum "$d/worker.json" "$d/material-before.json" "$d/queue.json" "$d/private-reception.json" || exit 1
+done)
+cargo test --locked --offline -p episode-memory --bin episode-memory verbal::historical_reports -- --ignored --exact --nocapture
+```
+
+`material-before.json` から入力・制御情報とプロンプトを確かめ、`worker.json` を保存行と同じ処理で読み、`queue.json` と `private-reception.json` の ID と文に照合する。対象は C-070・R-017 に関わる記録の整合性である。過去資料の検査では現 DB の取得・再認可やモデルの起動を行わない。モデル実行の事実、外部署名による真正性、初回同時要求の排他、Core への再注入は検証範囲外。C08・C10 全体の判定は変更しない。

@@ -1,0 +1,127 @@
+{
+  "candidate": {
+    "attempt_id": "attempt.1",
+    "based_on": {
+      "agent_id": "fixture_agent_001",
+      "branch_id": "fixture_branch_001",
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "model_bundle_id": "fixture_model_bundle",
+      "state_revision": 1200,
+      "writer_epoch": 1
+    },
+    "claim_spans": [
+      {
+        "claim_kind": "self_estimate",
+        "communication_claim_id": "claim.energy",
+        "end": 6,
+        "grounded_evidence_event_ids": [
+          "event.1"
+        ],
+        "start": 2
+      }
+    ],
+    "communication_intent_id": "intent.rest",
+    "created_sim_time_ms": 120000,
+    "direct_dispatch_allowed": false,
+    "direct_state_write_authority": false,
+    "fact_policy": "evidence_bound_no_fabrication",
+    "identity": {
+      "agent_id": "fixture_agent_001",
+      "branch_id": "fixture_branch_001",
+      "run_id": "fixture_run_001"
+    },
+    "input_scope": "verbal_report_view",
+    "kind": "utterance_output",
+    "model_artifact_id": "qwen2.5-0.5b-instruct-q4-k-m",
+    "model_digest": "sha256:74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "new_external_evidence_credit": false,
+    "payload_id": "utterance.586161c4296974ce85f2ae8670d1025d",
+    "provenance": {
+      "confidence": 0,
+      "created_sim_time_ms": 120000,
+      "kind": "inferred",
+      "source_event_ids": []
+    },
+    "read_set": [
+      {
+        "resource_id": "actor.body",
+        "resource_type": "body",
+        "revision": 8
+      }
+    ],
+    "schema_version": 2,
+    "span_unit": "unicode_code_point",
+    "task_id": "verbal.1",
+    "text": "今は休みたい。休みたい"
+  },
+  "candidate_utf8_json": "{\"attempt_id\":\"attempt.1\",\"based_on\":{\"agent_id\":\"fixture_agent_001\",\"branch_id\":\"fixture_branch_001\",\"config_digest\":\"sha256:0000000000000000000000000000000000000000000000000000000000000000\",\"model_bundle_id\":\"fixture_model_bundle\",\"state_revision\":1200,\"writer_epoch\":1},\"claim_spans\":[{\"claim_kind\":\"self_estimate\",\"communication_claim_id\":\"claim.energy\",\"end\":6,\"grounded_evidence_event_ids\":[\"event.1\"],\"start\":2}],\"communication_intent_id\":\"intent.rest\",\"created_sim_time_ms\":120000,\"direct_dispatch_allowed\":false,\"direct_state_write_authority\":false,\"fact_policy\":\"evidence_bound_no_fabrication\",\"identity\":{\"agent_id\":\"fixture_agent_001\",\"branch_id\":\"fixture_branch_001\",\"run_id\":\"fixture_run_001\"},\"input_scope\":\"verbal_report_view\",\"kind\":\"utterance_output\",\"model_artifact_id\":\"qwen2.5-0.5b-instruct-q4-k-m\",\"model_digest\":\"sha256:74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db\",\"new_external_evidence_credit\":false,\"payload_id\":\"utterance.586161c4296974ce85f2ae8670d1025d\",\"provenance\":{\"confidence\":0,\"created_sim_time_ms\":120000,\"kind\":\"inferred\",\"source_event_ids\":[]},\"read_set\":[{\"resource_id\":\"actor.body\",\"resource_type\":\"body\",\"revision\":8}],\"schema_version\":2,\"span_unit\":\"unicode_code_point\",\"task_id\":\"verbal.1\",\"text\":\"今は休みたい。休みたい\"}",
+  "lineage": {
+    "allowed_memory_ids": [
+      "event.1"
+    ],
+    "intent_sha256": "sha256:16781caf3d25bff36e958dd708ceb49f837aff029a3adb8bab534ab1bb5b386f",
+    "model_sha256": "sha256:74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "source_self_model_id": "self.1200",
+    "source_workspace_id": "workspace.1200",
+    "task_sha256": "sha256:630ce312916d820fcaded4d5e2a4428052165659eb2f52ee09b67711da3dfdf0",
+    "verbal_report_view_id": "view.body",
+    "view_sha256": "sha256:305dfa05fe7b23f0e85c6be2eca9b2534ab754c31343d4daaa72d3fd40e3f49a"
+  },
+  "mode": "REFERENCE_ONLY",
+  "qualification": "unqualified_local_inference",
+  "worker_result": {
+    "attempt_id": "attempt.1",
+    "based_on": {
+      "agent_id": "fixture_agent_001",
+      "branch_id": "fixture_branch_001",
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "model_bundle_id": "fixture_model_bundle",
+      "state_revision": 1200,
+      "writer_epoch": 1
+    },
+    "cancellation_generation": 0,
+    "elapsed_ms": 0,
+    "embodiment_epoch": 1,
+    "error_code": null,
+    "goal_epoch": 1,
+    "identity": {
+      "agent_id": "fixture_agent_001",
+      "branch_id": "fixture_branch_001",
+      "run_id": "fixture_run_001"
+    },
+    "kind": "worker_result",
+    "model_artifact_id": "qwen2.5-0.5b-instruct-q4-k-m",
+    "outputs": [
+      {
+        "artifact_id": "utterance.586161c4296974ce85f2ae8670d1025d",
+        "byte_length": 1297,
+        "digest": "sha256:f10564be552b6004ced316f1790977d887476caaa95a2346bd76d041f1633a0d",
+        "media_type": "application/json",
+        "schema_digest": "sha256:593e066d467a7e4c53d057bc136d1fb1ed969988211c6992801fe7b075590494",
+        "schema_id": "urn:emotion-ai:payloads:2026-12-08-v2#/$defs/UtteranceOutput"
+      }
+    ],
+    "provenance": {
+      "confidence": 0,
+      "created_sim_time_ms": 120000,
+      "kind": "inferred",
+      "source_event_ids": []
+    },
+    "read_set": [
+      {
+        "resource_id": "actor.body",
+        "resource_type": "body",
+        "revision": 8
+      }
+    ],
+    "record_id": "result.586161c4296974ce85f2ae8670d1025d",
+    "schema_version": 2,
+    "source": {
+      "source_boot_id": "boot.586161c4296974ce85f2ae8670d1025d",
+      "source_id": "reference_language_worker",
+      "source_seq": 1
+    },
+    "status": "proposed",
+    "task_id": "verbal.1"
+  }
+}

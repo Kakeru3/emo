@@ -1,7 +1,7 @@
 use crate::Result;
 use crate::issuer::Publication;
-use emo_contracts::{Contracts, sha256};
-use language_worker::{OUTPUT, RESULT, inference::Backend};
+use emo_contracts::{Contracts, parse_bounded_json};
+use language_worker::{Job, inference::Backend};
 use postgres::Client;
 use serde_json::{Value, json};
 use std::{io::Write, path::PathBuf};
@@ -36,60 +36,74 @@ fn eligible(output: &Value, claim: &Value) -> Option<String> {
         }
     })
 }
+fn archive(
+    contracts: &Contracts,
+    job: &Job,
+    material: &Value,
+    worker: &Value,
+) -> Result<(Value, Option<String>)> {
+    let control = serde_json::from_value(material["control"].clone())?;
+    job.validate_fixed_result(contracts, &control, worker)?;
+    let selected = eligible(
+        &worker["candidate"],
+        &material["intent"]["selected_claims"][0],
+    );
+    let report = json!({
+        "id":material["id"], "source_episode":material["source_episode"],
+        "actual_material":material, "worker":worker,
+        "selected_span":selected, "offered":selected.is_some()
+    });
+    Ok((report, selected))
+}
+
+fn reuse_or_issue(
+    contracts: &Contracts,
+    job: &Job,
+    material: &Value,
+    stored: Option<(Vec<u8>, Option<String>)>,
+    issue: impl FnOnce() -> Result<Value>,
+) -> Result<Value> {
+    // Only absence permits inference and publication. A malformed row is final.
+    let Some((bytes, sentence)) = stored else {
+        return issue();
+    };
+    let saved = parse_bounded_json(&bytes)?;
+    let (expected, selected) = archive(contracts, job, material, &saved["worker"])?;
+    if sentence != selected || serde_json::to_vec(&saved)? != serde_json::to_vec(&expected)? {
+        return Err("cached report or sentence differs from the authorized publication".into());
+    }
+    Ok(saved)
+}
+
 pub fn report(db: &mut Client, rev: i64, executable: PathBuf, model: PathBuf) -> Result<Value> {
     let source = Publication::load(db, rev)?;
     let contracts = Contracts::new()?;
     let m = source.material(&contracts)?;
     let job = source.authorize(&contracts, &m)?;
     let id = m["id"].as_str().ok_or("missing report identity")?;
-    if let Some(row) = db.query_opt(
-        "SELECT candidate FROM emo_episode.my_reports WHERE id=$1",
-        &[&id],
-    )? {
-        let cached: Value = serde_json::from_slice(&row.get::<_, Vec<u8>>(0))?;
-        if cached["id"] != id
-            || cached["source_episode"] != m["source_episode"]
-            || cached["actual_material"] != m
-        {
-            return Err("cached report differs from enrolled publication".into());
+    let stored = db
+        .query_opt(
+            "SELECT candidate,sentence FROM emo_episode.my_reports WHERE id=$1",
+            &[&id],
+        )?
+        .map(|row| (row.get(0), row.get(1)));
+    reuse_or_issue(&contracts, &job, &m, stored, || {
+        let mut control = tempfile::NamedTempFile::new()?;
+        control.write_all(&serde_json::to_vec(&m["control"])?)?;
+        control.flush()?;
+        let worker = Backend {
+            executable,
+            model,
+            control: control.path().into(),
         }
-        return Ok(cached);
-    }
-    let mut control = tempfile::NamedTempFile::new()?;
-    control.write_all(&serde_json::to_vec(&m["control"])?)?;
-    control.flush()?;
-    let worker = Backend {
-        executable,
-        model,
-        control: control.path().into(),
-    }
-    .run(&contracts, &job)?;
-    let result =
-        contracts.validate_record(RESULT, &serde_json::to_vec(&worker["worker_result"])?)?;
-    let selected = if result["status"] == "proposed" {
-        let bytes = worker["candidate_utf8_json"]
-            .as_str()
-            .ok_or("worker omitted proposal bytes")?
-            .as_bytes();
-        let candidate = contracts.validate_record(OUTPUT, bytes)?;
-        if result["outputs"][0]["digest"] != sha256(bytes)
-            || worker["candidate"] != candidate
-            || candidate["based_on"] != m["task"]["state"]
-            || worker["lineage"]["view_sha256"] != m["control"]["view_sha256"]
-            || candidate["communication_intent_id"] != m["intent"]["communication_intent_id"]
-        {
-            return Err("unbound verbal proposal".into());
-        }
-        eligible(&candidate, &m["intent"]["selected_claims"][0])
-    } else {
-        None
-    };
-    let archive = json!({"id":id,"source_episode":m["source_episode"],"actual_material":m,"worker":worker,"selected_span":selected,"offered":selected.is_some()});
-    db.query_one(
-        "SELECT emo_episode.offer($1,$2,$3,$4)",
-        &[&id, &rev, &serde_json::to_vec(&archive)?, &selected],
-    )?;
-    Ok(archive)
+        .run(&contracts, &job)?;
+        let (report, selected) = archive(&contracts, &job, &m, &worker)?;
+        db.query_one(
+            "SELECT emo_episode.offer($1,$2,$3,$4)",
+            &[&id, &rev, &serde_json::to_vec(&report)?, &selected],
+        )?;
+        Ok(report)
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -106,4 +120,48 @@ mod tests {
         bad["claim_spans"][0]["grounded_evidence_event_ids"] = json!(["x"]);
         assert!(eligible(&bad, &claim).is_none());
     }
+}
+
+#[cfg(test)]
+mod replay_tests;
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires the external T04m fresh and upgrade CLI archives"]
+fn historical_reports() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("EMO_T08Q_ARCHIVES").ok_or("missing archives")?);
+    let contracts = Contracts::new()?;
+    for history in ["fresh", "upgrade"] {
+        let read = |name| language_worker::inference::bounded(&root.join(history).join(name));
+        let m = parse_bounded_json(&read("material-before.json")?)?;
+        let job = Job::validate(
+            &contracts,
+            &serde_json::to_vec(&m["task"])?,
+            &serde_json::to_vec(&m["view"])?,
+            &serde_json::to_vec(&m["intent"])?,
+        )?;
+        let control = contracts.validate_language_control(&serde_json::to_vec(&m["control"])?)?;
+        job.check(&serde_json::from_value(control)?)?;
+        assert!(m["prompt"] == job.prompt()?);
+        let queue = parse_bounded_json(&read("queue.json")?)?;
+        let receipt = parse_bounded_json(&read("private-reception.json")?)?;
+        let sentence = queue[0]["offered"].as_str().ok_or("missing offer")?;
+        let id = m["id"].as_str().ok_or("missing report id")?;
+        assert!(queue == json!([{"id":id,"offered":sentence}]));
+        assert!(receipt == json!({"id":id,"heard":sentence}));
+        let bytes = read("worker.json")?;
+        let original = parse_bounded_json(&bytes)?;
+        let saved = reuse_or_issue(
+            &contracts,
+            &job,
+            &m,
+            Some((bytes, Some(sentence.into()))),
+            || panic!("historical report must not be reissued"),
+        )?;
+        assert!(saved["offered"] == true && saved["selected_span"] == sentence);
+        assert!(saved["worker"]["candidate_utf8_json"].is_string());
+        assert!(serde_json::to_vec(&saved)? == serde_json::to_vec(&original)?);
+        println!("{history}: preserved report, candidate and delivered sentence");
+    }
+    Ok(())
 }
