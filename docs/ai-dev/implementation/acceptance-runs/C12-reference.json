@@ -1,0 +1,212 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "C12",
+  "specification": ["VAL-001", "VAL-004", "VAL-007", "VAL-011", "C-020", "C-057", "GR-D02"],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "scenario": "11のC12・04のVAL-007 技術停止。保存後に停止し、worldだけ進行させて再開する。",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "subjective_experience_verdict": "not_determined",
+  "assessment": {
+    "task": "T00af",
+    "decision": "D-T00af-01",
+    "base": "9d3dfea11d80381c66b61c35ae6babbb2c0e2b4c",
+    "scope": "T10q採用時とT00ae時点で正式C12はNOT_RUN。今回、保存済み統合試行の全4版と対照2系列を契約条件ごとに評価する。T10qの実装検査と今回の正式判定を区別する。",
+    "integration_trials": 1,
+    "excluded_integration_trials": 0,
+    "new_trials": 0,
+    "counting": "1人・1世界・通常接続2回で1試行。別登録の開発試行は対象外。取得直後の再起動、独立SQL照合、別配置や今回の私有複製での再読は同一試行の検証。"
+  },
+  "source": {
+    "task": "T10q",
+    "implementation_commit": "58170d2c63666fbe1720c65632597168a4c0d211",
+    "tree": "686c2819291cd0741146b6e6fa58a0ee033dd80f",
+    "base": "6d17db8801240db222d59a138341c87e448256bd",
+    "workflow_source_sha256": "54808289073c0ec2c53ec6afadc7b907b8b9a80c1e4a0aa68ecd6075c2951f17",
+    "workflow_task_sha256": "fffaa7dad89b8cd028f692a3d8257a2f7ac62776b202bc083925bf9ecd1f2def",
+    "attempt": 1,
+    "check": "7 planned-pause-private-world",
+    "started_utc": "2026-12-12T12:39:17.899510Z",
+    "finished_utc": "2026-12-12T12:40:57.355703Z",
+    "evidence": "当時の7検査は全て終了0。第7検査はplanned_pause_private_worldの明示実行1件、失敗・無視・除外0件。両報告とも同じ仕様・source・treeでpass。reviewerのtester照合値、gateの3段階の通過、finishの採用commit・tree・sourceを突合。",
+    "private_files_sha256": {
+      "T10q-source.json": "c44f1ca0a21906e68e9f6a385776f775d2e98e951428645997f895ce23eb8a79",
+      "T10q-checks.json": "5e674f11fa7ffd5b7a135c1c9aa7dee03da536e5eccfccff171008fb1c78bd41",
+      "T10q-tester.json": "9a16e675ce49a2f1c2628920019a34c4711d9966f8f5e19652cf68e07b895301",
+      "T10q-reviewer.json": "babd4b20719cc7a8c32fbfda5455cd033e6f8cd397fc827cef913f9f944c4879",
+      "T10q-gate.json": "72854fca377cd005ef70ccf1f595cb4ff8f79306b22ef53b49701853aa2bbea1",
+      "T10q-finish.json": "3b46baa70f5424af6f6c87e91fd1642b63581a5d7b0144305503b630b75beb6e",
+      "check-7.log": "3f5f06b84e0d7ae71963486a0eab761bc3017680de9594292ea591d06a618845"
+    }
+  },
+  "environment": {
+    "machine": "Linux 6.18.66 x86_64、Core i9-9900K、許可CPU 0–15、MemTotal 32798216 KiB。取得後に登録時と同じホスト起動中に確認。",
+    "runtime": "Rust nightly-2026-12-09、ローカルStore、PostgreSQL 17.12、TCP無効、fsync・同期commit有効。Pumpkin 26.3、プロトコル777。",
+    "azalea_revision": "d9735f79bb9837503eb4e72af2090d8c1ed2aee7",
+    "trained_model": null,
+    "trained_model_calls": 0,
+    "executables_sha256": {
+      "planned-pause": "ee6f5751bc5ce6c32830e3325ef2c610fae1c11ce2e4289cc65645e01fa9dfdc",
+      "emo-minecraft-probe": "30516073544920b98e937e44cee17e124171af8d5c4710adfdb180b01d7a6c9e",
+      "emo-contracts": "00d92391984a30feafc0bec03278ab56d15505de68a112f2b5b7d323386642ca",
+      "pumpkin": "220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9",
+      "postgres": "41bc8eaf07249db0a36e251156bdc4005bfab851136c961c059c75a80bbfc2b8",
+      "initdb": "22b78c771ec5a3654b7f5ad9ab16f85e3dc3d562013a7f2ed7024f3ee789c1d1",
+      ".initdb-wrapped": "5632ab92f30263011dc5ec8709f5a50ce20905bcbfb9039f3fc31fcf633426ae"
+    }
+  },
+  "budget": {
+    "check_seconds": 99.456,
+    "check_limit_seconds": 900,
+    "world_us": 15586388,
+    "world_limit_seconds": 180,
+    "connection_limit_seconds": 55,
+    "logical_interval_ms": [0, 200],
+    "basis": "検査の経過時間と、履歴1行目の開始から63行目の終了までの単調時計を区別。各接続は入場要求から退出終了まで。本人の確定版は100〜200論理ms。CPU時間・RSSは未測定。"
+  },
+  "protocol": {
+    "fixture": "crates/minecraft-probe/fixture/planned-pause-v1.md",
+    "version": "planned-pause-reference.v1",
+    "decision": "D-T10q-01",
+    "decision_sha256": "fbed6a5bcf2a1c3a96423918d1fe1ce04823232acdec7a426dbdebf8e838cd47",
+    "role": "integration",
+    "world_seed": "1798626643491924375",
+    "world_epoch": 1,
+    "tps": 20,
+    "projection_rs_sha256": "2e3cf632879069446db271961ec12b70af4998be997fe0b51b958ef0479152be",
+    "registration": "起動前に登録票のid、artifacts、命令・期待応答・期限を保存。protocol.mdはfixtureと同一。input.tomlのJavaポートだけを変更したexpanded.tomlを渡し、入場前のeffective.tomlと終了時のサーバー設定が一致。ポートを戻した実効設定も照合。",
+    "normalized_effective_sha256": "b338b0ee1c0820fa42937f8a283c21bda9b101c79eebdd7f2b21804c6091690e",
+    "private_evidence_sha256": {
+      "registration.json": "0bd3111861dc264dff5d80dbae6c71cf606c2c65ce8ef6115f2bd37ba971765f",
+      "protocol.md": "18ba2c91d98b2063e1546619e10dd5360deb5d447f09dec3a1a0921bc912ad5a",
+      "input.toml": "8c12f6808ff80b23c44db857c61f63ccd58cf816b7ae24c2d407f9302c668baf",
+      "expanded.toml": "366c7045155ac21ec0bd41fe7f88fdbc8c8985c1490751402ed5c9701f48c1d2",
+      "effective.toml": "4318ea28c9b3a85fe59e8c4df16307e6f1dd33963ebe7b268844642029bf1d8c",
+      "commands": "c24f97b5123f9477e697f9f45cd6e7c55e05c98fb3ebb980a52d39fbc97394dd",
+      "history.jsonl": "db1f8ee744235d2ff990473a3e477a4a39e5916b02907e22fd2edc4269c8a892",
+      "server.log": "6e2796b5410283777f2f29f083cd86b3d8049634eee519eac7ec7d8383718e2e",
+      "revision2.json": "94591829080bd6ce425e1686e92126989adf513fb90839c13d8bbf0b0e7495ca",
+      "revision4.json": "206f26c9755e92a2d66196417efebb1081f12f4cf31b828024c51563df17a490",
+      "controls.json": "0207300d7d59e0c1047a67ae5c3a16d386c1c7ae6e1e4df93c05971af39e8379"
+    }
+  },
+  "trial": {
+    "index": "履歴と実行命令は各63行、行は1始まりで両端を含む。server.logのバイト範囲は各履歴のbefore以上after未満。1〜21行で準備、63行で停止。各runは登録票の位置から原本のrun_idを引き、同番号のplayer全3行、core全2行、入力と確定版を照合する。",
+    "continuity": "全履歴で同じサーバープロセスと待受ソケット。両端の世界・起動世代・world_epochと本人・branchが一致。通常接続の本人をログイン、サーバー照会、終了時の保存記録と照合。新しいCoreと通常子に交代し、run・接続sessionを更新。writer_epochとembodiment_epochはともに1から2へ進んだ。",
+    "runs": [
+      {
+        "run_id_ref": "registration.json#/id/runs/0",
+        "history_lines": [22, 38],
+        "server_bytes": [2770, 3460],
+        "player1_jsonl_sha256": "11bea529968962f3d0ac1c602dcf1874a21cbf97c9970db218d964eb2da9ed46",
+        "core1_jsonl_sha256": "1a16667ea6859be742e93f8fe47642c7a2014204959479ab2d1089f2231de5f4",
+        "connection_us": 4413103,
+        "cycle_with_commit_us": 1839954,
+        "revision_range": [1, 2],
+        "received_utc": "2026-12-12T12:40:24.099051Z",
+        "lower_tick": 37,
+        "received_tick": 79,
+        "upper_tick": 87,
+        "world_sim_time_ms": 3950,
+        "marker": "glowstone"
+      },
+      {
+        "run_id_ref": "registration.json#/id/runs/1",
+        "history_lines": [46, 62],
+        "server_bytes": [3756, 4450],
+        "player2_jsonl_sha256": "c9674d7df76663b47629d263bdafc926e8f414e8b62483a12a7fa7b5a3c5bbaa",
+        "core2_jsonl_sha256": "7942d39f007b878066e164b0d6fc345c951af1fccead16a6e1d92f355c3893fd",
+        "connection_us": 5506764,
+        "cycle_with_commit_us": 129734,
+        "revision_range": [3, 4],
+        "received_utc": "2026-12-12T12:40:31.817020Z",
+        "lower_tick": 190,
+        "received_tick": 219,
+        "upper_tick": 241,
+        "world_sim_time_ms": 10950,
+        "marker": "sea_lantern"
+      }
+    ],
+    "intervention": {
+      "history_lines": [39, 45],
+      "server_bytes": [3460, 3756],
+      "order": "36行目でr1と未決操作のない停止版r2をDBから照合して保存。37で通常子の離脱と終了、38でCore終了を確認。40で材質を確認し、41で監督が座標(8,201,11)の光源を1回変更、42で再確認。44の保存内容は36と同一。45の対照検査後、46で別Coreがr2を復元し48で再入場。60でr3・r4を照合。",
+      "supervisor_ticks": [126, 167],
+      "lower_bound_us": 2042570,
+      "minimum_us": 2000000,
+      "calculation": "履歴43の要求開始から39の応答終了を引く。両者終了後に世界が進んだ区間の下限。本人が受信した両端のSetTimeは各接続内の前後照会で挟み、世界時刻を受信tick×50msで求める。"
+    }
+  },
+  "observations": {
+    "evidence": "revision2.jsonとrevision4.jsonの先頭2版・3入力・3適用が一致。以下はrevision4.jsonのframesを版順に展開し、stateの原バイトと各入力の由来を照合した値。",
+    "revision": [1, 2, 3, 4],
+    "state_sha256": [
+      "1315f55474e3d781acd58640c12502206dd3891fbf7dddc2b9313ff1300fe153",
+      "384ecd1349c355ce880047cc6593429e091bca58f6f73ec029c6330e0ad383d9",
+      "749da3c8e052866c43a1c68c897b93eaf6138a2b3aaa72efc4ca93caa4038bfe",
+      "7d9d3c4dba316f4b88283aa6bff1d4b0c7032f326060be186b5052dd214d4a89"
+    ],
+    "lifecycle": ["running", "paused", "running", "running"],
+    "core_step": [1, 1, 1, 2],
+    "sim_time_ms": [100, 100, 100, 200],
+    "active_life_ms": [100, 100, 100, 200],
+    "memory_count": [1, 1, 2, 2],
+    "applied_count": [3, 0, 4, 0],
+    "total_unique_credited_outcomes": [0, 0, 0, 0],
+    "last_commit_sim_ms": [100, 100, 100, 200],
+    "weight_update_count": [0, 0, 0, 0],
+    "last_update_sim_ms": [0, 0, 0, 0],
+    "pause_age_delta_ms": 0,
+    "pause_active_life_delta_ms": 0,
+    "fabricated_experiences": 0,
+    "inputs": "本人のread原文と各接続の在庫・知覚を照合。同一標本のログイン観測は重複計上しない。両端とも生存、接地、体力20、完全な46枠は全て空。各50セル中49個が石、残る光源の変化を再観測。2組のInventorySnapshot・PerceptionFrameとObservationGapのv2原文5件をemo-contractsで検査。",
+    "gap": {
+      "count": 1,
+      "input_sha256": "e100c65f20f810740ffabad2538f803b65c7eb0af990b336a192e3525dcdc354",
+      "reason": "planned_pause",
+      "unobserved_events_imported_as_experience": false,
+      "last_perception_sha256": "a20a6fb670bcad7a9224236fe68c11bc381b2e68e6582b67fd2bbe7585f9b9c1",
+      "first_perception_sha256": "476075209dd2afdc01c5013c34951dea9d83c66fa613fcb0f8a22d4cb66a8275",
+      "binding": "新run専用のgap入力。last_observed_clock・last_confirmed_sourceと明示のtick・論理msがr1の知覚と一致。clock・first_available_sourceとidentityがr3の知覚に一致。両端とも論理100ms。"
+    },
+    "application": "r1は原文・在庫・知覚を適用。r3は同一取引でgap→原文→在庫→知覚の順に適用し復帰。r1の記憶は全版で不変。追加1件はr3の知覚の版・原文参照・SHA・時計・可視面に一致し、停止中の原因・行為者・時刻の補完は0。r4は別に100ms待った初稼働で入力追加0。",
+    "persistence": "全7入力を各1回適用。再送は既存ACK、再要求は同じr3、旧writer拒否、異内容の隔離1件は無適用。送信関連5表は空。本人の信用・比重更新履歴は全版で空、8軸は各0.125。"
+  },
+  "controls": {
+    "purpose": "本人は信用0件で件数条件に届かない。時刻条件を分離するため、本人と別scopeの合成対照で第1軸に由来付きの確定結果を与えた。",
+    "clock": "crates/minecraft-probe/src/planned_pause/のcore.rsとclock.rsで本人と対照が同じLife::applyを使う。PauseとResumeは時刻を維持し、Cycleだけ100ms加算。各遷移でその論理時刻をCreditLedger::commitに渡す。",
+    "timing": "run.rsのExit(1)でCore終了後に両対照を停止。履歴39〜43の実測下限は閾値までの残り1000msを超える。履歴45で停止時の台帳と復帰時の台帳の一致を確認して10周期を実行。再読時は保存値を待機なしの同じ計算と照合。",
+    "ten_cycles_us": 1033521,
+    "pause_ms": 599000,
+    "resume_ms": 599000,
+    "cycles_1_to_9_ms": [599100, 599200, 599300, 599400, 599500, 599600, 599700, 599800, 599900],
+    "updates_through_cycle_9_each": 0,
+    "last_update_through_cycle_9_ms_each": 0,
+    "cycle_10_ms": 600000,
+    "cycle_10": [
+      {"controls_json_index": 0, "confirmed": 19, "updates": 0, "last_update_ms": 0, "unconsumed": 19},
+      {"controls_json_index": 1, "confirmed": 20, "updates": 1, "last_update_ms": 600000, "unconsumed": 0}
+    ],
+    "aggregation": "controls.jsonの各journalの件数とat_resume、全stepsの台帳時刻・更新累計・残件数、weightsの件数を突合。20件側の第10周期だけで8軸均等の比重が変わった。壁時間だけでの更新は両側とも0。"
+  },
+  "replication": {
+    "external_receipt_sha256": "68a77710ad32d3d6d7e1e872d5f7678a70408a6668079e54c99db1bceb6d47be",
+    "sealed_evidence_files": 67,
+    "stopped_archive_files": 1095,
+    "separate_full_inventory_sha256": "0806efe7e6cd81796750f09e52bea3c0c216bfd863d6a9eabaa5ab5f4af5b87a",
+    "reader_inventory_sha256": "42d775e877b04fefba1e14baa80c6b466abb4905b3368d9d0c1ee84ec2f91d40",
+    "historical_sql_export_sha256": "21b5dee1cfcbb9b53d3259bf95c2733be07cfcaa96ca14b3e1f4ceecee51438a",
+    "historical_sql_check_sha256": "5e5f794cba43b437aa2d5232d6fafcfd94417d3aa5502d435a533e8977b6d31c",
+    "historical_integration_and_relocated_line_sha256": "1d4209f799f6efdef7f8449a3c6670bc097029cf72b444084b2fd74e64689cbd",
+    "historical_recheck": "第7検査の統合結果と別配置での再読（終了0）のJSON行は改行込みで一致。PG再起動を確認し、外部pin不一致、入力交換、時計・記憶・gapの改変、二重適用、世界の停止など31件を拒否。",
+    "preconditions": "当時の第7検査ログから外部pinを取得。receipt.jsonの対象はevidenceのみ。別保管の全体目録で停止済み原本と新しい独立複製の全ファイルを事前照合する。リンクや稼働中のPGがあれば中止する。複製先は専用0700領域とし、原本は起動しない。実行物の全照合値も登録票と突合する。",
+    "variables": "binに当時のplanned-pause、emo-minecraft-probe、emo-contractsを並べ、saved_pumpkinとsaved_pg_binに当時のPumpkinとPG17.12一式を指定。copyは停止済み複製、pinは外部照合値。パスは全て絶対指定。",
+    "command": "env -u EMO_C12_OUTPUT EMO_C12_CONTRACTS=\"$bin/emo-contracts\" EMO_C12_PUMPKIN=\"$saved_pumpkin\" EMO_C12_PG_BIN=\"$saved_pg_bin\" \"$bin/planned-pause\" read \"$copy\" \"$pin\"",
+    "timeout_seconds": 180,
+    "side_effects": "ゲームの起動なし。複製のPGを専用Unixソケットで起動し、読取専用の反復可能読取りでDBの同一性と保存列を照合して停止する。稼働ファイルは変動するため再検査は新規複製を用いる。",
+    "acceptance": "今回の採用には終了0、複製PGの起動と停止、原本全1095ファイルの前後一致を要求。混在ログから統合JSONを1行だけ取り出し、第7検査18行目および同一ホスト別配置の再読出力と末尾改行込みでバイト比較する。再起動確認、拒否31件と各理由の一致を確認し、同一対象の独立テスト・別担当レビューを通過した場合に限りこの判定を採用する。",
+    "public_limit": "厳密な再読には私有原本・目録・外部ログ・同じ実行物・同じ信頼環境が必要。公開記録だけでは実行できない。所有者の悪意、他ホストや別ビルドでの一致は検証していない。"
+  },
+  "limits": "未決操作のない短い計画停止に限定。本人による実世界での20件取得、別参加者、R-021全体、障害復旧、長時間性能、研究仮説、学習個体の出生資格、M6-LIVEは評価外。"
+}

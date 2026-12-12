@@ -10,7 +10,7 @@ C08	VAL-007/C-070	GR-D06	workspace-core/language-worker	実言語worker・履歴
 C09	VAL-007/R-017	GR-D06	persistence/workspace-core	全ログ・PostgreSQL・列指向export	参照個体の完全な保存frameとWorkspaceの復元を個別に検証。DB正本から派生したParquetの1,025版15列が非圧縮とZstdで一致。別のHUD3履歴で保存座標と保持・応答を照合	10Hzで1時間記録し、確定後・Parquet出力前の障害から全列を再構成して全確定版・証拠台帳と照合	NOT_RUN
 C10	VAL-007/R-017	GR-D02	persistence/reference-run/training-model	旧版と現行版のartifact・PostgreSQL	旧履歴を当時の実行ファイルで再計算し保存値に照合	乱数・外部結果・pass・信用IDを同じ採用列で端から端まで比較	NOT_RUN
 C11	VAL-007/R-010	GR-D02	minecraft-probe/persistence	資源の実体を持つMinecraft・PostgreSQL	譲渡・工作・食事の個別試行でUNKNOWNを保存	使用・取得・譲渡の各操作で実在庫・未確定信用・再送件数を照合	NOT_RUN
-C12	VAL-007/C-020	GR-D02	reference-run/persistence/minecraft-probe	進行中の専用世界・PostgreSQL	参照runnerの停止再開とゲーム再接続を個別に確認。未決なしの短い統合試行で停止前後の4版を照合。19件・20件の時計は別の合成対照	正式試験で世界だけが進む間のgap・論理年齢・記憶・世界世代・比重更新時計を照合	NOT_RUN
+C12	VAL-007/C-020	GR-D02	reference-run/persistence/minecraft-probe	進行中の専用世界・PostgreSQL	REFERENCE_ONLYの1試行で停止中の加齢・架空経験0、同一世界世代でgapと再観測を確定。別の合成対照は600論理秒で20件側だけ更新	学習個体に適用する際は当該版で再試験（参照試行は acceptance-runs/C12-reference.json）	PASS
 C13	VAL-007/R-017	GR-D05	persistence/local-runner/training-model/worker-rpc	PostgreSQL・worker・モデル	参照個体を同じIDで再開し学習checkpointも個別に復元	worker・Core・接続を別々に止めて個体と未決状態を突合	NOT_RUN
 C14	VAL-007/R-017	GR-D06	persistence/workspace-core/minecraft-probe	親と研究branch・専用世界	分岐の識別子と参照履歴を保存	介入・学習・実世界操作後の親の状態と世界を比較	NOT_RUN
 C15	VAL-007/VAL-005	GR-D02	observer/persistence/training-model/post-reflection	PostgreSQL・実checkpoint・ブラウザ	実Firefoxで潜在2048座標の閲覧・export、指定版とUTCで元の行為と後日の解釈・注釈を追跡	全明示状態・対象関係・Workspace・根拠の一覧を版ごとに突合	NOT_RUN
