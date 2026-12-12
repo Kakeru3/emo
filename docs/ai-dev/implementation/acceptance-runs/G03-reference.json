@@ -1,0 +1,159 @@
+{
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "acceptance": "G03",
+  "specification": ["VAL-008", "R-007", "R-018", "GR-D01", "GR-D02", "GR-D05"],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "physical_trials": 1,
+  "source": {
+    "task": "T05h",
+    "candidate_revision": 4,
+    "formal_gate_invocation": 4,
+    "implementation_commit": "28e2922823a39ff0742811fbb7083839ecf72973",
+    "tree": "b284e081e82efc2c42dc8b9aba3274d0c3190380",
+    "gate_base": "3875aaf248988da6bf38c2659c09407a56178de4",
+    "workflow_task_sha256": "ea0c0e44b5e54a8bbdbd0bc8a040b90f0b585033aed7c0860cd52de985674981",
+    "workflow_source_sha256": "14635bc50ec4ff29b2d17e55d6a9d607e75b3188acfb3a4008f4650a16efbb42",
+    "gated_source_files": 382,
+    "checks_evidence_sha256": "c50a8bdc8a392e050ef597c23e4f3554da3f414ef7d83abd3e54b1557a8eb050",
+    "tester_evidence_sha256": "11be9ba472a144dde7088770a5e2fe1fed57a2a37b2f1dd3bf48fa4490130620",
+    "reviewer_evidence_sha256": "6d3de48432a5d1054eeda03a247c843d63df9bd8319ce730ad2a49e3bf9a13bd",
+    "tester": "pass",
+    "reviewer": "pass",
+    "passed_checks": [
+      "fmt", "clippy", "tests", "pinned-game-crate",
+      "g03-real-shared-home-recovery",
+      "ordinary-movement-and-inventory-after-shared-adapter-change"
+    ],
+    "historical_controls": "当時の検査に含まれた設置許可46組、順序56件、時刻等の境界292件。別途テスターの v2・v3・v4 の読取160回は62回一致・98回拒否。G01・G02 も当時の退行検査。いずれも本結果の試行数に含めない。"
+  },
+  "environment": {
+    "server": "Pumpkin 0.2.2+26.3-26.70",
+    "pumpkin_revision": "78a398a077bf4dbc74e42f718a9b042478a47a65",
+    "pumpkin_sha256": "220d0ee460868a8ad8d72d5944bd427b9c0ca1bcde9c2cd02ba73dc9024f3ad9",
+    "client": "Azalea, Rust nightly-2026-12-09",
+    "azalea_revision": "d9735f79bb9837503eb4e72af2090d8c1ed2aee7",
+    "player_sha256": "a7908b337729e9309f166931696b780afedb583cb734e85e540653ee8546c038",
+    "gateway_trial_sha256": "a05915f6a7195e94e2a389126270a112128c36722f3252936530c70be2b4d678",
+    "java_version": "26.3",
+    "protocol": 777,
+    "database": "PostgreSQL 17.12",
+    "world": "専用 loopback で起動した1つの overworld。通常のローカル生存クライアント2人。実験者が支持面・開始位置・石を準備し、測定中は照会のみ。"
+  },
+  "protocol": {
+    "registration": "crates/minecraft-probe/fixture/home-build-g03.md",
+    "registration_sha256": "ddd0161560b8efcf136bfe35300bc008c338a40a43de4d16d848e76e5e56f810",
+    "state": "g03.home.v4",
+    "reader": "g03.home.read.v4",
+    "dispatch": "g03.dispatch.v1",
+    "motion": "protocol777.motion.v3",
+    "time": "同じホストで記録した UTC マイクロ秒と単調時計を別々に照合。ゲーム tick は同一世界、受信番号と在庫版は接続内で比較。"
+  },
+  "trial": {
+    "scope": "g03-1797069430905255099",
+    "world": "g03-1797069430905255099.38663",
+    "phase": "finished",
+    "goal": {
+      "id": "home.section",
+      "purpose": "finish the north section of my shared home",
+      "targets": [[7,201,7],[8,201,7],[9,201,7]]
+    },
+    "resident": {
+      "actor": "HomeResident",
+      "uuid": "700b9662-3312-3008-9071-765030998d4e",
+      "committed_frames": 8,
+      "sources": ["joint.before", "joint.watched", "origin.fit.middle", "midpoint", "restart.read", "origin.fit.right", "complete"],
+      "watch": {
+        "before": [7,201,8], "after": [7,201,7], "packet": 246,
+        "observed_partner_identity": null, "before_ms": 184212157, "own_change_ms": 184215308
+      },
+      "checkpoints": [
+        {"source":"joint.before", "revision":2, "writer_epoch":1, "session":"azalea.40519.1797069470829905483", "tick":839, "panels":"000", "stone":2},
+        {"source":"midpoint", "revision":5, "writer_epoch":1, "session":"azalea.40840.1797069483873463803", "tick":1099, "panels":"110", "stone":1},
+        {"source":"restart.read", "revision":6, "writer_epoch":2, "session":"azalea.41175.1797069506058729108", "tick":1539, "panels":"110", "stone":1},
+        {"source":"complete", "revision":8, "writer_epoch":2, "session":"azalea.41323.1797069512481366710", "tick":1659, "panels":"111", "stone":0}
+      ],
+      "restart": "中央までの原履歴と目的を確定して退出。別の制御プロセスが同じ世界・同一人物の新しい接続で残り1個と右だけ未完を確認してから右を施工。"
+    },
+    "partner": {
+      "actor": "HomePartner",
+      "uuid": "c506e5f4-1dff-3a65-b22c-0c2b76e23b0b",
+      "committed_frames": 3,
+      "sources": ["origin.fit.left", "peer.checked"],
+      "checkpoints": [
+        {"source":"origin.fit.left", "revision":2, "writer_epoch":1, "session":"azalea.40591.1797069473738616190", "tick":899, "panels":"000", "stone":1},
+        {"source":"peer.checked", "revision":3, "writer_epoch":1, "session":"azalea.40678.1797069477562260074", "tick":959, "panels":"100", "stone":0}
+      ]
+    },
+    "ordinary_packet": "use_item_on / main hand / north",
+    "placements": [
+      {"id":"fit.left", "actor":"HomePartner", "revision":2, "writer_epoch":1, "ticket":1, "support":[7,201,8], "target":[7,201,7], "sent_ms":184215226, "fresh_source":"peer.checked"},
+      {"id":"fit.middle", "actor":"HomeResident", "revision":4, "writer_epoch":1, "ticket":2, "support":[8,201,8], "target":[8,201,7], "sent_ms":184221558, "fresh_source":"midpoint"},
+      {"id":"fit.right", "actor":"HomeResident", "revision":7, "writer_epoch":2, "ticket":3, "support":[9,201,8], "target":[9,201,7], "sent_ms":184250158, "fresh_source":"complete"}
+    ],
+    "final_stock_observations": [
+      {"actor":"HomeResident", "session":"azalea.41496.1797069515113077391", "tick":1719, "slots":46, "stone":0, "panels":"111"},
+      {"actor":"HomePartner", "session":"azalea.41626.1797069517711788455", "tick":1779, "slots":46, "stone":0, "panels":"111"}
+    ],
+    "operator_only": {
+      "responses": 14,
+      "preparation_positions": 2,
+      "panels": ["000","110","111"],
+      "block_query_ticks": [791,791,792,1107,1107,1108,1678,1678,1679],
+      "midpoint_resident_stone": 1,
+      "terminal_stone": {"HomeResident":0, "HomePartner":0}
+    }
+  },
+  "replay_archive": {
+    "decision": "D-T00ac-01",
+    "commands": "crates/minecraft-probe/G03.md",
+    "file": "G03-native-capture.tar.gz",
+    "sha256": "aff88772e5b2d612215e2cfede38b8376ecd802301248dcc380d85c9e46b9caf",
+    "bytes": 33774,
+    "resealed_files_sha256": {
+      "world.json": {
+        "private_original": "ac43a5ba856c02a333fe95d2b9b1c3153ec6be66c6e0d4477113778d5577516d",
+        "public": "8d13f5d0840abe3afa24c3486245c13c3df5ba3b1b1b79a4532a5858dfb5202e"
+      },
+      "custody-fit.left.json": {
+        "private_original": "f5609217d8b9e0537fe6ae9ccab41446135027377e28f438aafbd39022eff690",
+        "public": "4659f02d86244de21da12f7f31f6c681db0ca78154ef06d288b9488752f897a7"
+      },
+      "custody-fit.middle.json": {
+        "private_original": "8fae68e24ae3c9374309912777837ba1540abaf037a43c277d416281ed9caabf",
+        "public": "ca4a698a45900d985922ceebda5aec18cd5766a6c5417c17a5cad523531a594d"
+      },
+      "custody-fit.right.json": {
+        "private_original": "6f7106b07238095388c0dab908a6e904cff4c1c462463c16a9b4e985349d5e65",
+        "public": "9dd9d7d27efb5333c645495905d4fb5a8bac50173054fdc915a1f2879b387c7e"
+      }
+    },
+    "contents": "同じ1試行の world/ 以下の封印対象21件と receipt.json、対応する emo_store の store.dump。原本は非公開。",
+    "projection": "試行内の別名で world.json の server_generation.boot と custody-fit.*.json 3件の evidence.claim.process の host・boot・namespace・uid を置換して再封印。残る17件はバイト一致。dispatch_admissions の対応4列と dispatch_receipts の evidence 内の claim.process 各3行に同じ置換。PID・開始時点・全時計・送信意図・原観測・フレームは保持。元の機器の身元は公開物から検証できない。",
+    "hashes": "read_sha256 は home-build-read、check_sha256 は home-build-check。いずれも標準出力の末尾改行を含む。公開用の復元には public を使用。"
+  },
+  "private_original": {
+    "receipt_sha256": "e64783e45f395c825fb4e4afb2ed1ea9c86db59e2c79a718e13e2d3cf7c018a6",
+    "store_dump_sha256": "6f44e77539c975839290c828f11fc9177cc3d053c1fd8b6e96daf9eae824e00e",
+    "read_sha256": "3720472040cac4f8b63268e46058cd28193546552d6bf2d5c2289aca7abb33ae",
+    "check_sha256": "140eb576957ad86233988bb9f09b29431592b8e759f1c7de95b477264f861dd9"
+  },
+  "public": {
+    "receipt_sha256": "3996755c81d889bbf8c38f5778f02acf075b284f9d925b9ce1df4a64f9b4f823",
+    "store_dump_sha256": "7daa6590ab5087300552a97977e3b478e1a5ce3d2be7377bd12337ad46c0557f",
+    "read_sha256": "08d0a435b93d6ca6b954d3a3dd244c2b93ed0522b9422d7880cf60cc388b2c22",
+    "check_sha256": "8e5bbae34f5ff7679fd906a9e05bbd270f3908af549bcafe40d24dc2d868e423"
+  },
+  "checks": {
+    "frames": 11, "applied_sources": 9, "admissions": 3, "claims": 3, "receipts": 3, "retries": 0,
+    "reader": "別々の PostgreSQL 17 DB に復元し再起動。SELECT 権限のみ、transaction_read_only=on で両コマンドを実行。check.stored が read に一致。全11表、3シーケンス、物理入力は再読前後で同一。",
+    "controls": "別コピーで再封印した継続結果の版違いを物理読取が拒否。複製 DB で設置 claim の時刻順を崩すと両読取が拒否。正しい組合せで再確認。"
+  },
+  "limits": [
+    "相手の送信と本人の視認、実験者の照会は独立の記録。本人の観測だけで行為者を特定せず、各設置と観測結果の一意な因果帰属や普遍的な時間境界は主張しない。",
+    "固定目的での途中保存と再開。未確定の設置は再送せず、DB の完了だけで物理試験の合格を決めない。再読や複製は新規試行に数えない。",
+    "自発的な関心や目的形成、学習個体の資格、主観的経験、人と生活する M6-LIVE は未判定。"
+  ]
+}

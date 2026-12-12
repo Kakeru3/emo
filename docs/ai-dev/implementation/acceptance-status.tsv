@@ -19,7 +19,7 @@ C17	VAL-007/C-035	GR-D06	workspace-core/worker-rpc	1pass・2pass・遅延worker�
 C18	VAL-007/C-057	GR-D07/08	value-formation/reference-run/online-head	合成列・PostgreSQL	比重の件数かつ時間条件とheadの独立した開始条件を検証	全入力種・有効cycle・根拠を同じ統合個体で境界比較	NOT_RUN
 G01	VAL-008/R-007	GR-D05	minecraft-probe	Minecraftの通路と障害物	REFERENCE_ONLYの私有3世界で通常歩行・前後の目印の視認・壁面での停止・再接続後の本人観測をサーバーと照合	登録した形状・版での機能試験（実測・再読は acceptance-runs/G01-reference.json）	PASS
 G02	VAL-008/R-007	GR-D05	minecraft-probe/body-life	食料・受領者・Minecraft	REFERENCE_ONLYの2試行で取得・所持・使用・譲渡を確認。2回の欠測後に再接続し46枠と版を照合。本人3→2→1個、相手と本人各1個でサーバーと一致	固定選択、汎用結果UNKNOWN、獲得信用0。公開記録と復元根拠は acceptance-runs/G02-reference.json	PASS
-G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・建築資材・共同作業者	設置・採掘・工作の個別操作が可能	自宅建築途中で停止し世界と目的と元の共同作業歴を突合	NOT_RUN
+G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・建築資材・共同作業者	REFERENCE_ONLYの1試行で共同施工の原履歴・目的と石1個・残り右1区画を保存。同一世界で本人が再接続し3区画が完成、双方の石0個を照合	固定目的、本人の観測による行為者の帰属はnull。実参加者との生活は別枠。記録と再読は acceptance-runs/G03-reference.json	PASS
 G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN
 G05	VAL-008/R-007	GR-D05	minecraft-probe/persistence	Minecraft・既存の個体と記憶	専用世界で二回の再出現時に身体世代と受領の有無を観測	既存記憶への到達と同一agent_id・身体の再同期を一緒に確認	NOT_RUN
 G06	VAL-008/R-007	GR-D01	minecraft-probe/value-formation	Minecraft・行動する他個体	向き・遮蔽・盲目で見える内容が変わる	可視・不可視の同一操作を結果信用と意味の台帳まで追う	NOT_RUN
