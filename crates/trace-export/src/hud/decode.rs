@@ -49,7 +49,7 @@ pub(super) struct Sample {
     pub new_carriers: Vec<Carrier>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Input {
     position: i64,
@@ -432,6 +432,9 @@ impl Snapshot {
 
 pub(super) struct Step {
     pub sample: Sample,
+    pub applied: Value,
+    pub input_bits: Vec<u32>,
+    pub slot_reads: Value,
     pub state_sha: String,
     pub snapshot_sha: String,
     pub input_sha: String,
@@ -611,6 +614,9 @@ impl History {
         }
         self.input_bytes += input.payload_length;
         self.steps.push(Step {
+            applied: serde_json::to_value(&input)?,
+            input_bits: s.input_bits,
+            slot_reads: s.slot_reads,
             sample,
             state_sha,
             snapshot_sha: state["snapshot_sha256"]
@@ -736,6 +742,36 @@ mod tests {
 
     const BRANCH: &str = "continuous-hud-test";
 
+    #[test]
+    fn another_applied_reference_is_rejected_even_with_valid_sample_digest() {
+        let s = sample();
+        let wire = s.wire().unwrap();
+        let hash = sha(&wire);
+        let state = json!({"source_id":s.sample_id,"source_sha256":hash});
+        let input = json!({
+            "position":0,"record_id":s.sample_id,"world_id":s.scope,"world_epoch":s.epoch,
+            "world_boot_id":sha(s.world_incarnation.as_bytes()),"source_id":"ordinary.hud.samples",
+            "source_boot_id":s.session,"source_seq":1,"ingest_seq":1,"received_unix_us":1,
+            "payload_length":wire.len(),"sha256":hash
+        });
+        s.input(&json!([input]).to_string(), &state).unwrap();
+        for (key, wrong) in [
+            ("record_id", json!("hud.2")),
+            ("source_boot_id", json!("azalea.another")),
+            ("world_id", json!("continuous-hud-other")),
+            ("ingest_seq", json!(2)),
+            ("world_boot_id", json!(sha(b"other"))),
+            ("sha256", json!(sha(b"other"))),
+        ] {
+            let mut mixed = input.clone();
+            mixed[key] = wrong;
+            assert!(
+                s.input(&json!([mixed]).to_string(), &state).is_err(),
+                "{key}"
+            );
+        }
+    }
+
     fn sample() -> Sample {
         serde_json::from_value(json!({
             "format":"ordinary.hud.cycle.v1","actor":"HudResident","epoch":1,"scope":BRANCH,
@@ -859,6 +895,9 @@ mod tests {
             let read_ms = s.capture_ms + 2;
             let finished = read_ms + 3;
             history.steps.push(Step {
+                applied: Value::Null,
+                input_bits: Vec::new(),
+                slot_reads: Value::Null,
                 sample: s,
                 read_ms,
                 started: read_ms,

@@ -20,6 +20,13 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Read one pinned v2 HUD history as local observer JSON.
+    HudHistory {
+        #[arg(long)]
+        source: PathBuf,
+        #[arg(long)]
+        manifest_sha256: String,
+    },
     /// Derive the stored T07w latent trajectory from a pinned v2 Core archive, offline.
     HudLatents {
         #[arg(long)]
@@ -56,6 +63,15 @@ enum Command {
 fn main() -> Result<()> {
     let started = Instant::now();
     let result = match Args::parse().command {
+        Command::HudHistory {
+            source,
+            manifest_sha256,
+        } => {
+            use std::io::Write;
+            let bytes = trace_export::hud_history(&source, &manifest_sha256)?;
+            std::io::stdout().lock().write_all(&bytes)?;
+            return Ok(());
+        }
         Command::HudLatents {
             source,
             manifest_sha256,

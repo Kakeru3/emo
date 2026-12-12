@@ -2,7 +2,7 @@
 mod format;
 mod hud;
 use anyhow::{Context, Result, bail, ensure};
-pub use hud::hud_latents;
+pub use hud::{hud_history, hud_latents};
 use parquet::{
     basic::{Compression, ZstdLevel},
     file::{properties::WriterProperties, writer::SerializedFileWriter},

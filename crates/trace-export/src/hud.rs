@@ -1,5 +1,7 @@
 //! Versioned analytical view of an already committed T07w prefix.
 mod decode;
+mod history;
+pub use history::hud_history;
 mod write;
 use crate::{
     Codec, Registration, Stage, create_output, file_sha, publish, publish_json, sha, staging,

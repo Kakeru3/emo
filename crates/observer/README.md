@@ -115,3 +115,37 @@ cargo build --locked --offline --bin emo-observer --bin emo-local-runner \
 ```
 
 検査は新規コピーに専用DBを作り、Firefoxで保存済み100件の一覧、原文、注釈と訂正元を照合する。PGと観測プロセスを再起動して固定時点のHTMLを比較し、20表のバイナリCOPYを照合する。その後別の個体履歴を通常のlocal-runnerで作り、対応する振り返りを用意して同じrunを再開し、local-runner自身が案内したURLからFirefoxで後日の解釈を開く。証拠の取得は元のPGDATAに書き込まない。
+
+### 保存した本人 HUD の履歴で潜在次元をたどる
+
+T07w の本人 HUD を観測したときに保存した、1 パスの内部状態を閲覧する。対象は出生から始まる一つの v2 Core アーカイブ。管理者は保存時に別途保管した元 manifest の SHA-256 を指定する。T06h の派生表は再検証時だけ使う。モデル・ゲーム・DB は不要。
+
+```sh
+cargo build --locked --offline -p trace-export -p observer \
+  --bin trace-export --bin emo-hud-observer
+bin="${CARGO_TARGET_DIR:-target}/debug"
+"$bin/emo-hud-observer" --source "$HUD_ARCHIVE" --manifest-sha256 "$HUD_MANIFEST_SHA256"
+```
+
+同じビルド先の信頼できる `trace-export` を隣に置く。起動時に `hud-history` が全 part と HUD の専用条件を検証する。検証完了後、標準出力に表示された `127.0.0.1` の専用 URL を管理者のブラウザで開く。ポートは自動選択で、必要なら `--port` を指定する。検証に失敗すると閲覧を開始しない。画面と保存は起動時に固定した同じ記録を使う。URL を共有せず、終了時は端末で Ctrl+C を押す。再起動時は同じ元資料と SHA-256 を指定し、新しい URL で全体番号と版を再選択する。URL を知るローカル利用者は全履歴を取得できる。データ・保存ファイル・画面証跡は私有領域に置く。
+
+1. 全体番号 0〜2047 と標本版を入力するか、セルと時系列上の位置を選ぶ。Fast、Mid、Slow の群内番号はそれぞれ全体 0、512、1536 から 0 始まり。地図の色の濃さはその版の群別の最大絶対値を基準にする。時系列の点は保存済みの値で、縦軸は選択した次元の全期間の最大絶対値を基準にする。版は論理 tick に 1 を加えた番号。出生は版 1、終端・未適用の試行は標本から除外している。
+2. 完走履歴で全体 1536、版 600 を開く。Slow 0 は tick 599 で初期値を保持し、次の版で初回更新、その次の版で保持になる。値の差がなくても更新と保持は保存した時計で区別する。「最終更新」から更新版へ、「直前の状態」から更新前の全群へ移動できる。Fast、Mid、Slow の更新周期は 1、10、600 tick。最後の更新 tick を u、周期を p とすると、対象の入力は u−p+1 から u まで。初回更新前には更新入力がない。
+3. 版 602 の「この版の入力」は tick 601。Slow 0 の更新に使われ得た入力は tick 1〜600。「窓内の tick」で指定した標本から、入力 512 語、マスク、HUD の新着と保持、採用事象の元受信、適用参照と SHA-256 を調べる。画面の戻り先やブラウザの「戻る」、再読込で選択を保てる。受信した周期と事象を採用した周期は異なる場合がある。窓の集約や更新前の自己・他群にも依存するため、個別入力の因果効果は確定できない。
+4. 更新の論理時計は 1 tick あたり 100 ms。採取・処理・確定応答はホストの単調時計、journal 受領は UTC の Unix µs。終端未記録の末尾で確定応答が不明な場合や、不完了側で起床・ECS 取得が未記録の場合は補完しない。教師・新規信用は 0、記憶参照と行動候補は記録なし。研究用の REFERENCE_ONLY / NOT_QUALIFIED で、感情名・主観性・資格や正式受入を判定しない。
+5. 「全標本を保存」で取得する `emo.hud-history.v1` は私有 JSON。元の登録と pin、モデル識別、出生・終端と `steps` を含む。各標本の `latent_bits` は Fast 512、Mid 1024、Slow 512 の順。`input_bits` は 512 語。各整数を Rust の `f32::from_bits` で戻せる。端末で同じ JSON を得る場合は `"$bin/trace-export" hud-history --source "$HUD_ARCHIVE" --manifest-sha256 "$HUD_MANIFEST_SHA256"` を使う。
+
+#### 実 Firefox での再検証
+
+Firefox と geckodriver を PATH に置き、DuckDB の実行ファイルを `EMO_DUCKDB` に指定する。T06h 検証で保管した `inputs.json` の絶対パスを `EMO_HUD_TRACE_INPUTS`、その独立した SHA-256 を `EMO_HUD_TRACE_INPUTS_SHA256` に設定する。各キー `complete`、`open`、`incomplete` が元アーカイブの `source` と `manifest_sha256` を持つ。これらと同名の派生表ディレクトリを含む親を `EMO_HUD_HISTORY_VIEWS`、派生 manifest の独立した SHA-256 を上記順にカンマ区切りで `EMO_HUD_HISTORY_VIEWS_SHA256` に設定し、すべて export する。
+
+```sh
+umask 077
+export EMO_HUD_HISTORY_PROOF_ROOT="$(mktemp -d "$PRIVATE_ROOT/hud-history.XXXXXXXX")"
+cargo build --locked --offline -p trace-export -p observer \
+  --bin trace-export --bin emo-hud-observer --bin emo-latent-observer
+cargo test --locked --offline -p observer -p trace-export --bin emo-hud-observer --lib
+cargo run --locked --offline -p observer --example verify_hud_history
+```
+
+`PRIVATE_ROOT` は既存の私有ディレクトリの絶対パス。検査ごとに新しい空の出力先を使う。Firefox で各履歴の操作と保存を行い、DuckDB で別に読み出した元の入力・出典と派生表の全 3,016,704 座標を照合する。破損・混入・検証後の交換には専用コピーを使う。実ダウンロード、画面、件数・版・照合結果を出力先に残す。
