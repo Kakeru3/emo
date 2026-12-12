@@ -160,3 +160,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 同一分岐へ配送された署名付き観測を周期ごとに採用し、元の受領順・正規化した適用順・場所と身体の記録を再起動後に照合できる。[参照個体の観測受領と再計算](crates/cycle-intake/README.md)
 
 本人が実際に観測した結果、他者から聞いた発言、想像、想起、後日の反省を、元の生活記録に結び付けて確認できる。本人がその時点で読めた記憶と、実験者が後から加えた注釈は別々に閲覧できる。[個人記憶の登録・検索と観察の手順](crates/episode-memory/README.md)
+
+## 確定済み Core 履歴を Parquet で読む
+
+`trace-export export` は個体・枝・revision 範囲を指定し、PostgreSQL の読み取り専用スナップショットからフレーム原本と由来を Parquet に書き出す。返された manifest の SHA-256 で `trace-export verify` をオフライン実行できる。[操作手順と収録範囲](crates/trace-export/README.md)
