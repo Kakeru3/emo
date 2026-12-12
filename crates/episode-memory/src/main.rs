@@ -1,5 +1,6 @@
 //! Source-bound episode memory for one registered synthetic reference life.
 mod capture;
+mod issuer;
 mod verbal;
 use clap::{Parser, Subcommand};
 use postgres::{Client, NoTls};

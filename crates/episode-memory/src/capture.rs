@@ -264,6 +264,23 @@ pub fn capture(
         let observed=w.put(event,Origin{schema:"reference-run.receipt.v1",producer:"reference-run:apply",id:event,data:raw},
     Proposition::facts(json!({"before":receipt.intent.observation,"after":receipt.after,"selected":receipt.intent.selected,"credit_record":entry["record"]["outcome_id"]})),None)?;
         let pass = frame.passes.last().ok_or("missing real workspace pass")?;
+        // The publisher has no Core access. Bind the opaque workspace and
+        // writer coordinates here, while the replayed commit is available.
+        let branch = inspected["derived_branch"]
+            .as_str()
+            .ok_or("missing derived branch")?;
+        let writer:i64=w.tx.query_one("SELECT writer_epoch FROM emo_store.core_frames WHERE agent_id=$1 AND branch_id=$2 AND revision=$3",
+            &[&scope.agent_id,&branch,&rev])?.get(0);
+        let workspace = emo_workspace_core::hash(&(&origin.frame_sha256, branch, pass))?;
+        if frame.passes.len() != 1
+            || pass.index != 1
+            || frame.profile != Profile::OnePass
+            || frame.calibration.is_some()
+            || view["source_workspace_id"] != format!("workspace.{workspace}")
+            || view["source_state"]["writer_epoch"] != writer
+        {
+            return Err("unbound one-pass publication".into());
+        }
         let use_ = pass
             .uses
             .iter()

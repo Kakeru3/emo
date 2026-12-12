@@ -221,3 +221,35 @@ fn safe_transport_counts_preserve_decimal_values_and_original_digest_bindings() 
         .unwrap();
     j.check(&serde_json::from_value(bound).unwrap()).unwrap();
 }
+
+#[test]
+fn independently_reject_a_ninth_distinct_feature_or_third_memory() {
+    let mut view = parse(VIEW_BYTES);
+    let feature = view["items"][0].clone();
+    let mut intent = parse(INTENT_BYTES);
+    let evidence = json!(["m1", "m2"]);
+    intent["selected_memory_ids"] = evidence.clone();
+    view["selected_memory_evidence_ids"] = evidence;
+    let features: Vec<_> = (0..9)
+        .map(|i| {
+            let mut value = feature.clone();
+            value["feature_id"] = json!(format!("feature{i}"));
+            value["memory_evidence_ids"] = json!(["m1", "m2"]);
+            value
+        })
+        .collect();
+    let validate = |v: &Value| {
+        rebuilt(
+            parse(TASK),
+            &serde_json::to_vec(v).unwrap(),
+            &serde_json::to_vec(&intent).unwrap(),
+        )
+    };
+    view["items"] = json!(&features[..8]);
+    assert!(validate(&view).is_ok());
+    let mut nine = view.clone();
+    nine["items"] = json!(features);
+    assert!(validate(&nine).is_err());
+    view["selected_memory_evidence_ids"] = json!(["m1", "m2", "m3"]);
+    assert!(validate(&view).is_err());
+}
