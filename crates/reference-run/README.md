@@ -137,3 +137,59 @@ A durably recorded `research.enrollment` fixes the scene, individual, branch, or
 If a historical database already contains a pending enrollment and a contradictory register, recovery reports the discrepancy and preserves both original facts. An initializer cannot overwrite either record. Keep the conflicting branch for investigation and use a separate new branch for a fresh experiment.
 
 For a new dedicated PostgreSQL database, `reference-run init AGENT BRANCH --frame-storage anchored-v1` chooses exact one-hop frame storage. Subsequent step, inspect, recompute and resume commands use the installed profile automatically. Omitting the flag on a new database retains the original raw storage. Scope, grants, compatibility with SQL readers and the measurement procedure are documented in the [state-store operator guide](../persistence/README.md#exact-frame-storage-profiles).
+
+## C18 合成実験での同一個体の結果信用と予測候補
+
+`credit` は専用の `emo.reference-credit-head-cycle.v1` 形式を使う
+`REFERENCE_ONLY` 実験。通常の CLI、既存の研究分岐、学習済みモデルの資格には変更を加えない。
+Rust と PostgreSQL 17 の `initdb`、`pg_ctl` を使える一般ユーザーで実行する。
+
+```sh
+cargo test --locked -p reference-run --test credit
+EMO_C18_PG_BIN=/path/to/postgresql-17/bin cargo run --locked -p reference-run --example c18-credit -- prove
+```
+
+実行ごとに `/tmp` に専用クラスタと私有の Unix ソケットを作り、TCP で待ち受けない。
+既存の DB 接続指定を使わない。検証終了後にクラスタを停止・削除し、標準出力の
+`evidence=` に示す別ディレクトリに証拠を残す。保存先の親は既定で `/tmp`。
+`EMO_C18_OUTPUT` で作業ツリー外の既存ディレクトリを指定できる。
+
+### 実験手順と保存単位
+
+1. 別の合成個体 2 名で通常の `Run` を 21 行為ずつ完了する。`Profile::experiment`
+   の既定名は `archive` と `validation`、分岐は `life`。両履歴の先頭から
+   revision 43 までを再検証し、各 2 組の選択と実測を replay と留保に分ける。
+   `Resident::open` に元の `Profile` と専用 DB のローカル接続を渡す。
+   開始時に時刻列、測定方法、帰属先、モデル、過去資料を固定する。
+2. `resident.prepare()?.commit()?` が入力を適用し、発行時だけ一回限りの
+   `Claim` を返す。そこで `claim.apply()?` すると世界が別取引で変化し、
+   世界の受領証が残る。`complete()` まで繰り返す。選択には身体と安全の
+   合成 Q と文脈圧を使用する。未採用の予測 head は同じ選択を旧モデルで予測し、
+   行為後の照合まで発行時の入力と版を保つ。発行・結果資料の番号、PG revision、
+   head 内の各イベントの revision はそれぞれ別に記録する。
+3. 身体の教師は本人による観測で帰属が確かめられた栄養不足の減少量。
+   energy を 1000 で割り、疲労は欠測とする。head の教師は照合済みの
+   物理的な energy の増減量。測定不能、因果イベントなし、確信度ゼロには教師を与えない。
+   確信度 0.25 の身体測定は、物理的な前後値を独立に確認できる例。
+   別名での再配信後、実行器の確認と本人が選んだ活動の成立が揃ったときに
+   agency 軸だけを追補する。再検討は一つの観測を二回読み直す台帳の試験。
+4. 入力の先行保存と世界側の処理を分け、適用済み参照、意図、Core の postcard、
+   head の全状態、学習記録を一つの `Store::commit` で確定する。再開時は
+   全履歴を原資料と再照合して保存済みバイトを読み戻す。取得済みの操作権限は再発行しない。
+   未確認の操作には対応する受領証が必要で、存在しない場合は未解決のまま残る。
+   学習候補は保留し、次の境界で研究採用を要求せず棄却する。
+
+### 証拠と限界
+
+`continuous.jsonl` と `recovered.jsonl` は同一の予定を別 DB で実行した各サイクルの
+入力、判断、適用軸、時計、キュー、候補、更新記録。前者は連続実行、後者は
+未確認、ロールバック後の未適用入力、候補保留の各時点で PG とプロセスを再起動する。
+`*-hashes.json` は全フレーム SHA-256、`*-world.jsonl` は観測者が後から取り出した
+世界の原受領証。`observer.json` は観測者専用の注釈。個体には渡さない。
+`permutation` と `*-mapped.json` は名前と ID の置換、`zero` は測定値 0 のみの
+更新試行、`edge` は非ゼロ、欠測、実測 0 の順で履歴を確認する例。
+`rollback.json` と `negative.json` に重複、衝突、未送信操作の再開等の結果を残す。
+
+この検査は対照可能な短い合成履歴に限る。二回の再検討から Workspace の複数パスの
+効果は判断しない。長期的な選択の偏り、達成の一般的な因果推定、主観性、学習済み
+モデルの採用、Minecraft や LIVE の適格性、受入一覧の合否は評価していない。

@@ -1,4 +1,5 @@
 //! Single-actor REFERENCE_ONLY coordinator over the PostgreSQL Core store and fixture world.
+pub mod credit;
 mod model;
 mod projection;
 mod research;
