@@ -61,6 +61,10 @@ cargo run --locked -p persistence --bin emo-store -- --help
 
 同じ手順の `diagnose-commit-waits` では、入力と状態を確定する2回のCOMMITについて、クライアントが応答を待った時間を調べる。追加計時なし・ありの順に各6分間動かす。終了コード0、両試行の `report.json` と全体の `pair.json` で `complete` が真、失敗記録なしを確認する。
 
+同じ合成入力で1パスと2パスを比較し、遅れた予測と再起動後の状態を追うには、[再帰と時間進行の検査](crates/workspace-core/RECURRENCE.md)を使う。`storage-clock prove-recurrence` はLinuxの私有SSD領域、PostgreSQL 17、slow16の保存点とreleaseビルドが必要な新規試行。
+
+[受信者の予約と退役](crates/receiver-reservation/README.md)の `verify-reservation` は、新規の専用PostgreSQL 17と固定した旧版の保存CLIを使う。局所信号を扱う子プロセスが権限を持つ間、同じ分岐の書き手を交代できないことを調べる。
+
 ## Minecraft で移動と再接続を確認する
 
 [実サーバーの起動手順](crates/minecraft-probe/README.md)に従って専用の Pumpkin ワールドを起動し、別の端末で次を実行する。クライアントが自身の座標を読み取り、移動後に再ログインする。
@@ -69,6 +73,8 @@ cargo run --locked -p persistence --bin emo-store -- --help
 cd crates/minecraft-probe
 cargo run --locked -- run 25579 EmoWalk
 ```
+
+計画停止の前後で世界が進んだ時間を確かめるには、[世界時計の読取手順](crates/minecraft-probe/fixture/world-clock-v1.md)に従う。`world-clock read RUN SAVED_DIGEST` には当時の実行物、私有の試行原本と取得時に別保管したSHA-256を使う。ゲームの再起動は不要。
 
 ## 合成世界の住人を一歩進める
 
@@ -164,6 +170,8 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 
 単一プロセスで合成の計画を受領時と利用直前に再審査するには、[`review-plan` の手順](crates/worker-rpc/README.md#local-plan-review)を使う。
 
+[操作の継続と入力解除](crates/worker-rpc/GATEWAY_LEASE.md)の合成例 `gateway_lease` では、更新の応答を失ったときの再送、失効と解除の期限を追える。通信やゲームの操作は行わない。
+
 ## 一周期の入力と学習済み予測の寄与を調べる
 
 イベント・身体・目標・想起・行為の512成分について、観測元と欠測をたどり、イベントや想起を外した場合の予測を比較できる。保留系列の誤差、現在値を維持する対照、保存モデルの再実行方法を[入力encoderの実験手順](crates/cycle-encoder/README.md)に示す。
@@ -211,3 +219,5 @@ cargo run --locked --offline -p commitments -- replay crates/commitments/example
 ```
 
 末尾の `7` は受領履歴の版を指定する。7件目でLeeの同意が届き、世界時刻の期限は1000から1400に延びる。出力の `current_terms_revision` は2、本人が寄り道を選んだときの `state.decisions[0].terms_revision` は1で、当時の期限1000が残る。[約束の参照台帳](crates/commitments/README.md)では、6件目までの判断と、8件目で確認する期限内の配達もたどれる。実世界のG04とLIVEは未検証。
+
+この配達例で期限変更が本人の評価にどう反映されるかは、[対象ごとの予測と観測の評価](crates/workspace-core/TARGET_APPRAISAL.md)で確認できる。同じビルド先とプロファイルで `commitments` を先にビルドし、合成例 `target_appraisal` を実行する。

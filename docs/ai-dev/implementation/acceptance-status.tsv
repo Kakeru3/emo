@@ -8,19 +8,19 @@ C06	VAL-007/C-060	GR-D01	episode-memory/reference-run/workspace-core/post-reflec
 C07	VAL-007/C-070	GR-D02	post-reflection/workspace-core/observer/persistence	PostgreSQL・反省の生成器・観察者	REFERENCE_ONLYで100件の反省と訂正を追記し、元13表・全406フレーム・結果信用101件の不変性を冷起動後に照合	学習個体に適用する際は当該版で再試験（参照試行は acceptance-runs/C07-reference.json）	PASS
 C08	VAL-007/C-070	GR-D06	workspace-core/language-worker	実言語worker・履歴	確定済みWorkspaceから限定した言語viewを作れる。2履歴の自己説明入力各877バイトが一致し、改変各20件を起動前に拒否。別分岐で想起の共有を確認	全Core状態で識別値を使い入力・発言・非言語共有の境界と要約・根拠の上限を追う	NOT_RUN
 C09	VAL-007/R-017	GR-D06	persistence/workspace-core	全ログ・PostgreSQL・列指向export	参照個体の完全な保存frameとWorkspaceの復元を個別に検証。DB正本から派生したParquetの1,025版15列が非圧縮とZstdで一致。別のHUD3履歴で保存座標と保持・応答を照合	10Hzで1時間記録し、確定後・Parquet出力前の障害から全列を再構成して全確定版・証拠台帳と照合	NOT_RUN
-C10	VAL-007/R-017	GR-D02	persistence/reference-run/training-model	旧版と現行版のartifact・PostgreSQL	旧履歴を当時の実行ファイルで再計算し保存値に照合	乱数・外部結果・pass・信用IDを同じ採用列で端から端まで比較	NOT_RUN
-C11	VAL-007/R-010	GR-D02	minecraft-probe/persistence	資源の実体を持つMinecraft・PostgreSQL	譲渡・工作・食事の個別試行でUNKNOWNを保存	使用・取得・譲渡の各操作で実在庫・未確定信用・再送件数を照合	NOT_RUN
+C10	VAL-007/R-017	GR-D02	persistence/reference-run/training-model	旧版と現行版のartifact・PostgreSQL	旧履歴を当時の実行ファイルで再計算し保存値に照合。T09xの読取試験でR6原本17件を受理し、ソース変更22通りと固定表変更2通りを拒否	乱数・外部結果・pass・信用IDを同じ採用列で端から端まで比較	NOT_RUN
+C11	VAL-007/R-010	GR-D02	minecraft-probe/persistence	資源の実体を持つMinecraft・PostgreSQL	譲渡・工作・食事の個別試行でUNKNOWNを保存。T06nで局所信号の追加投入を防止し、別の合成例T05acで更新再送時の期限と一度限りの解除判断を確認	使用・取得・譲渡の各操作で実在庫・未確定信用・再送件数を照合	NOT_RUN
 C12	VAL-007/C-020	GR-D02	reference-run/persistence/minecraft-probe	進行中の専用世界・PostgreSQL	REFERENCE_ONLYの1試行で停止中の加齢・架空経験0、同一世界世代でgapと再観測を確定。別の合成対照は600論理秒で20件側だけ更新	学習個体に適用する際は当該版で再試験（参照試行は acceptance-runs/C12-reference.json）	PASS
 C13	VAL-007/R-017	GR-D05	persistence/local-runner/training-model/worker-rpc	PostgreSQL・worker・モデル	参照個体を同じIDで再開し学習checkpointも個別に復元	worker・Core・接続を別々に止めて個体と未決状態を突合	NOT_RUN
 C14	VAL-007/R-017	GR-D06	persistence/workspace-core/minecraft-probe	親と研究branch・専用世界	分岐の識別子と参照履歴を保存	介入・学習・実世界操作後の親の状態と世界を比較	NOT_RUN
 C15	VAL-007/VAL-005	GR-D02	observer/persistence/training-model/post-reflection	PostgreSQL・実checkpoint・ブラウザ	実Firefoxで潜在2048座標の閲覧・export、指定版とUTCで元の行為と後日の解釈・注釈を追跡	全明示状態・対象関係・Workspace・根拠の一覧を版ごとに突合	NOT_RUN
 C16	VAL-007/VAL-006	GR-D02	observer/training-model	複数版のモデル・ブラウザ	復元したlatent間の未確認の座標対応を画面で識別	schema・正規化・モデル移行の全時系列表示とexportを検査	NOT_RUN
-C17	VAL-007/C-035	GR-D06	workspace-core/worker-rpc	1pass・2pass・遅延worker・PostgreSQL	参照Workspaceのpass別履歴と復旧・共有先を記録	遅延と再起動を組み合わせて各commitの時間・身体・impulse・信用を照合	NOT_RUN
+C17	VAL-007/C-035	GR-D06	workspace-core/worker-rpc	1pass・2pass・遅延worker・PostgreSQL	参照Workspaceのpass別履歴と復旧・共有先を記録。T08yで同じ合成入力を100 ms刻みで1・2パス各602周期に適用。t301後にDBを再起動し各603版を照合。周期内のworker同期待ち0、信用各3件	遅延と再起動を組み合わせ、各commitの時間進行・身体更新・時間減衰・event impulse・新規証拠計上が各1回かを照合。証拠IDと信用、潜在時間更新、16枠・最大2パス、外部同期待ち0、共有先の参照と実使用を正式に検証	NOT_RUN
 C18	VAL-007/C-057	GR-D07/08	value-formation/reference-run/online-head	合成列・PostgreSQL	REFERENCE_ONLYの11系列526版で新規結果20件以上かつ600論理秒以上の比重更新9回を確認。対象別の根拠と注釈・独立置換の対照を照合	学習個体への適用は当該版で再試験。長期の偏りとLIVE資格は別に評価（参照試行は acceptance-runs/C18-reference.json）	PASS
 G01	VAL-008/R-007	GR-D05	minecraft-probe	Minecraftの通路と障害物	REFERENCE_ONLYの私有3世界で通常歩行・前後の目印の視認・壁面での停止・再接続後の本人観測をサーバーと照合	登録した形状・版での機能試験（実測・再読は acceptance-runs/G01-reference.json）	PASS
 G02	VAL-008/R-007	GR-D05	minecraft-probe/body-life	食料・受領者・Minecraft	REFERENCE_ONLYの2試行で取得・所持・使用・譲渡を確認。2回の欠測後に再接続し46枠と版を照合。本人3→2→1個、相手と本人各1個でサーバーと一致	固定選択、汎用結果UNKNOWN、獲得信用0。公開記録と復元根拠は acceptance-runs/G02-reference.json	PASS
 G03	VAL-008/C-090	GR-D01/05	minecraft-probe/interests/persistence	Minecraft・建築資材・共同作業者	REFERENCE_ONLYの1試行で共同施工の原履歴・目的と石1個・残り右1区画を保存。同一世界で本人が再接続し3区画が完成、双方の石0個を照合	固定目的、本人の観測による行為者の帰属はnull。実参加者との生活は別枠。記録と再読は acceptance-runs/G03-reference.json	PASS
-G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN
+G04	VAL-008/C-051	GR-D03/04	decision-witness/interests/minecraft-probe	実参加者または試験相手・版付き提案	記録に指定された元の約束を前提に、変更提案に対する当事者の応答を判断時点まで再読できる。T08zの合成配達例で受領第5〜8版の期限とgap、変更前の判断を照合	約束の確定・実操作・完了帰属を遅配と未回答条件で検証	NOT_RUN
 G05	VAL-008/R-007	GR-D05	minecraft-probe/persistence	Minecraft・既存の個体と記憶	REFERENCE_ONLYの1試行で同一個体と死亡前の一記憶を全12版で確認。2回とも通常再出現後に本人が体力・位置・46枠を再観測。最後の要求はUNKNOWN	学習個体での履歴継続と実参加者との生活は別途評価（参照試行は acceptance-runs/G05-reference.json）	PASS
 G06	VAL-008/R-007	GR-D01	minecraft-probe/value-formation	Minecraft・行動する他個体	向き・遮蔽・盲目で見える内容が変わる。G06.1は全12枠が準備中断、適格0枠。別の開発配置で単独・二人の接地と障害時の入場前拒否を確認	中断枠は再取得せず、床・空間と両者の生存を確認する別計画を事前登録し、可視・不可視の同一操作を本人の観測から結果信用・意味形成の台帳まで追う	NOT_RUN
 R01	VAL-009/H-01	GR-D01	body-life/reference-run/learned-life/training-model	身体不足fixture・比較個体	合成身体の学習済みエネルギー予測24件を再計算し、6回の選択のうち3回でスコアが変化、順位変化0件	F-HELP-01の60秒着手率と回復後の可能性を事前登録比較	NOT_RUN
