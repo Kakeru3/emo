@@ -1,8 +1,8 @@
 # emo
 
-Minecraftの共有世界で生活史を持つ個体を研究するためのRust実装。現段階で動かせるものは、合成世界の参照個体、契約検査、PostgreSQLの保存・再生、Minecraftの実接続試験である。各入口を以下に示す。
+Minecraftの共有世界で生活史を持つ個体を研究するためのRust実装。合成世界の参照個体、契約検査、PostgreSQLの保存・再生、予測モデルの訓練、記憶を使った発話、専用のMinecraft世界での実接続試験を扱う。
 
-[実装状況と正式判定](docs/ai-dev/implementation/implementation-status.md)で、参照試験の範囲と保存資料の再読条件を確認できる。
+[実装状況と正式判定](docs/ai-dev/implementation/implementation-status.md)で、参照試験の範囲と保存資料の再読条件を確認できる。作業を引き継ぐときは[開発環境と再開](docs/ai-dev/implementation/development.md)を参照する。
 
 ## 実行
 
@@ -42,7 +42,7 @@ cargo run --locked -p emo-contracts -- validate-package docs
 cargo run --locked -p value-formation --example history-choice
 ```
 
-同じ候補・予測・費用で、八軸の履歴から変わった長期比重がどのcommitの選択に作用するかを表示する。引数に `0` を渡すと、観測結果がゼロの対照を実行する。入力と解釈の範囲は[参照選択の手順](crates/value-formation/README.md)を参照。
+同じ候補・予測・費用で、八軸の履歴から変わった長期比重がどのcommitの選択に作用するかを表示する。引数に `0` を渡すと、観測結果がゼロの対照を実行する。入力と解釈の範囲は[参照選択の手順](crates/value-formation/README.md#固定候補の参照選択)を参照。
 
 ## 状態を保存・再生する
 
@@ -56,6 +56,10 @@ cargo run --locked -p persistence --bin emo-store -- --help
 [保存CLIの操作例](crates/persistence/README.md)では、入力の受領、状態と操作意図の同時確定、過去revisionの読出し、結果不明の操作の照合までを別々のプロセスで実行する。フレームの内容はこの段階では呼び出し元が指定する。
 
 [`c03-g02-replay` の手順](crates/reference-run/C03_REPLAY.md)で、専用のPostgreSQL 17を新規に起動し、G02の本人記録を繰り返し配送したときの確定状態を比較できる。
+
+合成個体を100 ms周期で動かし、書き込み停止後に全版を復旧するには[時計と保存履歴の検査手順](crates/workspace-core/STORAGE_CLOCK.md)を使う。Linux、専用のSSD領域、PostgreSQL 17、DuckDB CLI、指定のslow16保存点を用意する。`storage-clock` の引数は、待機なしの短期試行が `prove --ticks 1201`、別の実時間1時間の試行が `prove --ticks 36000 --paced`。終了コード0と `report.json` の `complete` が真であることを確認する。
+
+同じ手順の `diagnose-commit-waits` では、入力と状態を確定する2回のCOMMITについて、クライアントが応答を待った時間を調べる。追加計時なし・ありの順に各6分間動かす。終了コード0、両試行の `report.json` と全体の `pair.json` で `complete` が真、失敗記録なしを確認する。
 
 ## Minecraft で移動と再接続を確認する
 
@@ -107,7 +111,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 ## 以前の参照個体の保存データを再計算する
 
-参照ループの保存対象には数値のJSON表現も含まれる。旧版の履歴と新しい確定形式の扱い、再計算と記録閲覧の違いは [reference-run の手順](crates/reference-run/README.md) を参照する。
+参照ループの保存対象には数値のJSON表現も含まれる。旧版の履歴と新しい確定形式の扱い、再計算と記録閲覧の違いは [reference-run の手順](crates/reference-run/README.md#保存済み-v1-と継続時の符号化) を参照する。
 
 ## Minecraftで本人の知覚範囲を確認する
 
@@ -117,9 +121,18 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 実験用PostgreSQLに、合成環境での身体・行動予測・受け取った結果を別々に保存する。疲労、食料、相手の過去の応答が変わったときの選択を参照個体で比較できる。[実行と再開の手順](crates/body-life/README.md)
 
+Minecraftの専用世界でリンゴの使用を調べる手順は二つある。どちらも固定した指示を使い、操作の成功を認定せず、学習や信用の加算も行わない。
+
+- [使用開始から完了・途中解除まで](crates/minecraft-probe/fixture/use-route-v1.md)で、本人の操作がサーバーのどの処理まで進んだかを追う。
+- [食料と主手の所持数の書き込み](crates/minecraft-probe/fixture/use-effects-v1.md)で、サーバーが変更した値と本人が受け取った値を照合する。別の原因による変更や、食料の更新より後に所持数の更新が届く例も確認できる。
+
 ## 三つの時間尺度のモデルを訓練する
 
 [学習・再開・評価の手順](crates/training-model/README.md)から、合成生活史を使ったBurnのCPU学習を実行できる。標準形状は512/1024/512次元。小規模profileでは三つの段階と復元後の更新を短時間で試せる。保留した生活史での予測と対照の評価結果、重み・optimizerの保存先を記録する。
+
+[複数履歴での訓練と復元](crates/training-model/profiles/training-campaign.md)では、保存した重みとAdamWの状態を訓練位置に照合し、既に観測した同じ検証履歴の先頭1時間と全6時間の予測を比較できる。生活用のモデル資格は未取得。
+
+[食事か休息を一度だけ要求する合成実験](docs/ai-dev/implementation/single-request-study.md)では、同じ履歴から分岐し、1秒後に両条件で生じる差を栄養・疲労の軸ごとに予測する。登録済みの親モデルの訓練記録と既知の検証履歴8の原本が必要になる。両軸とも観測した現在値を維持する予測の方が誤差は小さかった。
 
 固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)
 
@@ -128,6 +141,8 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 選別済みの自己報告から発話候補を生成する
 
 [言語workerの手順](crates/language-worker/README.md)に従って、固定したGGUFとローカルのllama.cppを指定する。CLI は合成の発話意図と限定された自己報告を受け取り、提案文と根拠を返す。期限切れや取消しは別の結果として確認できる。
+
+[発話ごとの記憶選択](crates/language-worker/README.md#発話ごとの記憶選択)では、選ばなかった記憶を根拠に含む推定を入力から除く。[自己説明と非言語共有の検査](crates/episode-memory/README.md#c08-の通常の自己説明と非言語共有を対にして検査する)には、指定のQwenとデコーダー、専用クラスタを作れるPostgreSQL 17環境を用意する。`c08-proof` で合成履歴ごとに私有宛先が受け取った文を、DBの再起動後に照合できる。
 
 ## 同じ生活史で非言語の想起と自己予測を調べる
 
@@ -147,7 +162,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 [通常の採掘・取得・クラフトを試す](crates/minecraft-probe/RESOURCES.md)。専用世界のプレイヤーが視認した原木から板材4個を得る過程と、途中で切断したときの所持品・未解決の操作を再読取りできる。
 
-学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。
+学習窓の終端で保存した再帰状態は[潜在状態の観察画面](crates/observer/README.md#保存した-2048-座標を開く)で閲覧できる。Fast・Mid・Slowの全2,048座標を選択して検証済みの元データを取り出し、2つの記録の対応が確認できる範囲を比較する。
 
 [保存した本人 HUD の履歴で潜在次元をたどる](crates/observer/README.md#保存した本人-hud-の履歴で潜在次元をたどる)手順から、各版の値と更新入力を確認できる。
 
@@ -169,7 +184,7 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 同一分岐へ配送された署名付き観測を周期ごとに採用し、元の受領順・正規化した適用順・場所と身体の記録を再起動後に照合できる。[参照個体の観測受領と再計算](crates/cycle-intake/README.md)
 
-本人が実際に観測した結果、他者から聞いた発言、想像、想起、後日の反省を、元の生活記録に結び付けて確認できる。本人がその時点で読めた記憶と、実験者が後から加えた注釈は別々に閲覧できる。[個人記憶の登録・検索と観察の手順](crates/episode-memory/README.md)
+本人が実際に観測した結果、他者から聞いた発言、想像、想起、後日の反省を、元の生活記録に結び付けて確認できる。本人がその時点で読めた記憶と、実験者が後から加えた注釈は別々に閲覧できる。[個人記憶の手順](crates/episode-memory/README.md)では、保存した自己説明を再利用するときに発行時の依頼、候補の原文、提示文を照合する方法も扱う。
 
 ## 確定済み Core 履歴を Parquet で読む
 
@@ -179,8 +194,10 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 
 ## 約束の引受と変更合意を再生する
 
+リポジトリ直下で、依存パッケージをローカルに用意して実行する。合成の配達記録を使うため、DBやゲームは不要。
+
 ```sh
-cargo run --locked --offline -p commitments -- replay crates/commitments/examples/delivery.json 6
+cargo run --locked --offline -p commitments -- replay crates/commitments/examples/delivery.json 7
 ```
 
-[約束の参照台帳](crates/commitments/README.md)で、本人が寄り道を選んだ時点の期限、後から届いた同意、実際の配達を別々に確認できる。合成記録を使う研究用の例であり、G04 や LIVE の資格は扱わない。
+末尾の `7` は受領履歴の版を指定する。7件目でLeeの同意が届き、世界時刻の期限は1000から1400に延びる。出力の `current_terms_revision` は2、本人が寄り道を選んだときの `state.decisions[0].terms_revision` は1で、当時の期限1000が残る。[約束の参照台帳](crates/commitments/README.md)では、6件目までの判断と、8件目で確認する期限内の配達もたどれる。実世界のG04とLIVEは未検証。
