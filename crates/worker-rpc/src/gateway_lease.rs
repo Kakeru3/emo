@@ -2,6 +2,7 @@
 //!
 //! The host serializes independent local facts with each event. This component
 //! has no storage, transport, socket, execution, or result-publication path.
+pub mod bound;
 mod clock;
 mod records;
 mod rpc;
