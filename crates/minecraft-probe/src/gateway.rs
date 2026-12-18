@@ -94,6 +94,7 @@ mod motion_packets;
 use motion_packets::MotionPackets;
 struct Capture {
     record_use_route: bool,
+    record_use_effects: bool,
     record_motion: bool,
     record_home: bool,
 }
@@ -101,6 +102,9 @@ impl Plugin for Capture {
     fn build(&self, app: &mut App) {
         if self.record_use_route {
             use_player::install(app);
+        }
+        if self.record_use_effects {
+            effects_player::install(app);
         }
         if self.record_home {
             app.init_resource::<home_player::Placements>()
@@ -126,8 +130,15 @@ fn receive(
     mut packets: MessageReader<ReceiveGamePacketEvent>,
     mut c: ResMut<Receiver>,
     mut motion: Option<ResMut<MotionPackets>>,
+    mut effects: Option<ResMut<effects_player::Trace>>,
 ) {
+    if let Some(t) = effects.as_deref_mut() {
+        t.begin();
+    }
     for (event, id) in packets.read_with_id() {
+        if let Some(t) = effects.as_deref_mut() {
+            t.record(event.packet.as_ref(), id.id as u64 + 1, c.seq, c.actor);
+        }
         if id.id as u64 != c.seq {
             if let Some(journal) = motion.as_deref_mut() {
                 journal.gap(c.seq, id.id as u64);
@@ -433,6 +444,9 @@ fn frame_from_ecs(
 #[path = "use_route/player.rs"]
 mod use_player;
 pub(crate) use use_player::authorize_route;
+#[path = "use_effects/player.rs"]
+mod effects_player;
+pub(crate) use effects_player::authorize_effects;
 #[path = "g02_player.rs"]
 mod g02_player;
 #[path = "home_player.rs"]
@@ -458,6 +472,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     let client = crate::ordinary_client(mode == "_hud-decision")
         .add_plugins(Capture {
             record_use_route: mode == "_use-route",
+            record_use_effects: mode == "_use-effects",
             record_motion: mode.starts_with("_g01-") || mode.starts_with("_home-"),
             record_home: mode.starts_with("_home-"),
         })
@@ -510,6 +525,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
             sleep(Duration::from_millis(250)).await;
             if mode == "_use-route" {
                 return use_player::run(&bot, &source_session).await;
+            }
+            if mode == "_use-effects" {
+                return effects_player::run(&bot, account, &source_session).await;
             }
             if mode.starts_with("_home-") {
                 return home_player::run(&bot, account, mode, &source_session).await;

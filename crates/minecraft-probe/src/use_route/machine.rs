@@ -229,6 +229,12 @@ impl Sockets {
     /// Keep only owned network sockets and competitors on this port. No
     /// unrelated users' remote addresses enter the archive.
     pub fn read(server: u32, port: u16, actor: Option<u32>) -> Result<Self> {
+        let sockets = Self::scan(server, port, actor)?;
+        sockets.validate(server, port, actor)?;
+        Ok(sockets)
+    }
+
+    pub(super) fn scan(server: u32, port: u16, actor: Option<u32>) -> Result<Self> {
         let mut rows = vec![];
         let a = descriptors(server)?;
         let b = actor.map(descriptors).transpose()?.unwrap_or_default();
@@ -260,12 +266,10 @@ impl Sockets {
                 }
             }
         }
-        let sockets = Self {
+        Ok(Self {
             stamp_ms: millis()?,
             rows,
-        };
-        sockets.validate(server, port, actor)?;
-        Ok(sockets)
+        })
     }
 
     pub fn validate(&self, server: u32, port: u16, actor: Option<u32>) -> Result<(u64, String)> {

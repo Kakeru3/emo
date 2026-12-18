@@ -35,6 +35,9 @@ pub(super) fn stack(slot: u8, s: &ItemStack, packet: u64) -> Stack {
     }
 }
 pub(super) fn sample(w: &World, entity: Entity, session: &str) -> Result<Hud> {
+    sample_for(w, entity, session, ACTOR)
+}
+pub(super) fn sample_for(w: &World, entity: Entity, session: &str, actor: &str) -> Result<Hud> {
     let a = w.entity(entity);
     let r = w.resource::<Receiver>();
     let inv = a.get::<Inventory>();
@@ -61,7 +64,7 @@ pub(super) fn sample(w: &World, entity: Entity, session: &str) -> Result<Hud> {
     Ok(Hud {
         transfer,
         session: session.into(),
-        actor: ACTOR.into(),
+        actor: actor.into(),
         world: a.get::<WorldName>().map(ToString::to_string),
         entity: r.actor,
         login: r.hud_login,
