@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emo:private:nutrition-pair:input:1",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "counter": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "pin": {
+      "type": "object",
+      "properties": {
+        "record_id": {"$ref": "#/$defs/id"},
+        "digest": {"$ref": "#/$defs/digest"}
+      },
+      "required": ["record_id", "digest"],
+      "additionalProperties": false
+    },
+    "mask": {
+      "type": "object",
+      "properties": {
+        "nutrition": {"type": "boolean"},
+        "fatigue": {"type": "boolean"}
+      },
+      "required": ["nutrition", "fatigue"],
+      "additionalProperties": false
+    },
+    "sample": {
+      "type": "object",
+      "properties": {
+        "food": {"type": "integer", "minimum": 0, "maximum": 20},
+        "food_carrier": {"$ref": "#/$defs/counter"},
+        "hand_carrier": {"$ref": "#/$defs/counter"},
+        "cut": {"$ref": "#/$defs/counter"},
+        "sim_time_ms": {"$ref": "#/$defs/counter"},
+        "fatigue": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "fatigue_status": {"enum": ["known", "unavailable"]},
+        "known": {"$ref": "#/$defs/mask"}
+      },
+      "required": ["food", "food_carrier", "hand_carrier", "cut", "sim_time_ms", "fatigue", "fatigue_status", "known"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "kind": {"const": "own_nutrition_input"},
+    "version": {"const": 1},
+    "method_id": {"$ref": "#/$defs/id"},
+    "method_digest": {"$ref": "#/$defs/digest"},
+    "observation_profile_id": {"$ref": "#/$defs/id"},
+    "normalization_profile_id": {"$ref": "#/$defs/id"},
+    "target_ref": {"$ref": "#/$defs/id"},
+    "context_ref": {"$ref": "#/$defs/id"},
+    "action_id": {"$ref": "#/$defs/id"},
+    "step_id": {"$ref": "#/$defs/id"},
+    "outcome_id": {"$ref": "#/$defs/id"},
+    "originals": {
+      "type": "object",
+      "properties": {
+        "before": {"$ref": "#/$defs/pin"},
+        "after": {"$ref": "#/$defs/pin"},
+        "inventory_before": {"$ref": "#/$defs/pin"},
+        "inventory_after": {"$ref": "#/$defs/pin"},
+        "delta": {"$ref": "#/$defs/pin"},
+        "intent": {"$ref": "#/$defs/pin"},
+        "receipt": {"$ref": "#/$defs/pin"}
+      },
+      "required": ["before", "after", "inventory_before", "inventory_after", "delta", "intent", "receipt"],
+      "additionalProperties": false
+    },
+    "before": {"$ref": "#/$defs/sample"},
+    "after": {"$ref": "#/$defs/sample"},
+    "paired": {"$ref": "#/$defs/mask"},
+    "claimed_use": {"$ref": "#/$defs/mask"}
+  },
+  "required": [
+    "kind", "version", "method_id", "method_digest", "observation_profile_id", "normalization_profile_id",
+    "target_ref", "context_ref", "action_id", "step_id", "outcome_id", "originals", "before", "after", "paired", "claimed_use"
+  ],
+  "additionalProperties": false
+}

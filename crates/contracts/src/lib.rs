@@ -1,4 +1,5 @@
 //! Offline v2 validation at the raw UTF-8 JSON and protobuf Envelope boundaries.
+pub mod nutrition_pair;
 pub mod package;
 mod semantics;
 mod strict_json;

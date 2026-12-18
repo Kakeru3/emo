@@ -1,0 +1,11 @@
+{
+  "kind": "own_nutrition_attribution_convention",
+  "version": 1,
+  "scope": "REFERENCE_ONLY",
+  "method_digest": "sha256:cdb8992b739e079232fafbd70bbf346ed5384fb396c694d57eb7917d22987293",
+  "target_ref": "activity.own.consume.apple",
+  "context_ref": "survival.mainhand.default-apple.food-below20.v1",
+  "resource_events": ["inventory_before", "inventory_after", "delta"],
+  "additional_nutrition_pair": ["before", "after"],
+  "independent_gateway_match_required": true
+}

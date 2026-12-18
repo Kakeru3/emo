@@ -1,0 +1,15 @@
+測定法原文
+method_id = private.java777.apple.nutrition-pair.v1
+version = 1
+normalization_profile_id = c050.food20.deficit16.weight06.v1
+method_kind = observed_delta
+axis = body_balance
+target_ref = activity.own.consume.apple
+context_ref = survival.mainhand.default-apple.food-below20.v1
+対象は同じ生存中の本人が空腹時に選択し、通常の主手で実行した既定リンゴ一個の消費。食料の直後の実測にのみ適用する。
+前端 P はその選択に採用・保存した本人の実標本。後端 Q は同じ接続の通常使用の実投入終了を記録後、同一ホストの単調時計で 3600 ms 以上経過した時点で最初の一回だけ採る所定の事後標本。接続前の開始記録から退出まで 45000 ms 以内。期限外、未採取、途中の断絶、別の標本による置換を許さない。観測窓に操作許可を延長する効力はない。
+入力は本人が通常受信した各端の SetHealth.food 整数 p,q（各 0〜20、前端は 20 未満）。各端をその PerceptionFrame の record_id、実測原本、採取時計、処理済み範囲に固定する。nutrition_fraction は各値を20で割る。before、after はそれぞれ p、q、unit は minecraft.food_points とする。
+前後各々の栄養と人工疲労の既知性、両端を突合できるか、この方法に使用したかを別に残す。栄養は両端が揃って帰属が確定した場合だけ使用する。人工疲労は本法の使用対象外。既知の値は別に保存し、欠測を0としない。
+D_N(x) = 3 × max(0,16−x)² / 1280。normalized_result は D_N(p) − D_N(q)。正は不足の改善、負は悪化。範囲は −0.6〜+0.6。単位の再拡大なし。整数で分子差を取り最後に binary64 で 1280 で割る。0は正の0とする。
+独立の帰属契約で同一の実行・完了と本人資源の照合、両変化の本人観測、当該区間の栄養への一意な帰属が全て確認できる場合に限り栄養成分の測定確信度を1とする。この値は当該記録の検査充足を表す。条件不足なら食事の当該軸は未観測、確信度0。ほかの七軸は全て未観測。
+測定法終
