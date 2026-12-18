@@ -141,25 +141,12 @@ fn source_hashes() -> Value {
         "fork":sha(include_bytes!("../../training-data/src/action_fork.rs")),"cli":sha(include_bytes!("bin/single-request-study.rs"))})
 }
 
+#[cfg(test)]
+mod reader_tests;
+
 #[test]
 fn reader_pins_reject_a_different_implementation_or_profile_before_archive_access() {
-    let sources = registered_campaign_sources().unwrap();
-    for name in sources.as_object().unwrap().keys() {
-        let mut changed = sources.clone();
-        changed[name] = Value::String(cycle_encoder::sha(b"replacement"));
-        assert!(check_reader(PARENT_READER, changed).is_err(), "{name}");
-    }
-    let mut incomplete = sources;
-    assert!(
-        incomplete
-            .as_object_mut()
-            .unwrap()
-            .remove("binding")
-            .is_some()
-    );
-    assert!(check_reader(PARENT_READER, incomplete.clone()).is_err());
-    let substitute = serde_json::to_vec(&incomplete).unwrap();
-    assert!(check_reader(&substitute, incomplete).is_err());
+    reader_tests::reject_changed_inputs();
 }
 fn families() -> Vec<u32> {
     (0..40).filter(|v| v % 10 < 8).collect()
