@@ -132,6 +132,14 @@ async fn main() -> Result<()> {
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["--help"] | ["-h"] => println!("{HELP}"),
+        ["_use-route", port, account] => {
+            let port = parse_port(port)?;
+            gateway::authorize_route(port.get(), account)?;
+            let version = status::read(port).await?;
+            ensure!(version.name == "26.3", "unexpected use-route version");
+            let result = gateway::run(port.get(), account, args[0]).await?;
+            println!("{}", serde_json::to_string(&result)?);
+        }
         ["status", port] => println!(
             "{}",
             serde_json::to_string(&status::read(parse_port(port)?).await?)?

@@ -34,7 +34,7 @@ pub(super) fn stack(slot: u8, s: &ItemStack, packet: u64) -> Stack {
         packet,
     }
 }
-fn sample(w: &World, entity: Entity, session: &str) -> Result<Hud> {
+pub(super) fn sample(w: &World, entity: Entity, session: &str) -> Result<Hud> {
     let a = w.entity(entity);
     let r = w.resource::<Receiver>();
     let inv = a.get::<Inventory>();

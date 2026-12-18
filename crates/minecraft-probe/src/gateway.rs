@@ -93,11 +93,15 @@ impl Receiver {
 mod motion_packets;
 use motion_packets::MotionPackets;
 struct Capture {
+    record_use_route: bool,
     record_motion: bool,
     record_home: bool,
 }
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
+        if self.record_use_route {
+            use_player::install(app);
+        }
         if self.record_home {
             app.init_resource::<home_player::Placements>()
                 .add_observer(home_player::sent);
@@ -426,6 +430,9 @@ fn frame_from_ecs(
         "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
     )
 }
+#[path = "use_route/player.rs"]
+mod use_player;
+pub(crate) use use_player::authorize_route;
 #[path = "g02_player.rs"]
 mod g02_player;
 #[path = "home_player.rs"]
@@ -450,6 +457,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let client = crate::ordinary_client(mode == "_hud-decision")
         .add_plugins(Capture {
+            record_use_route: mode == "_use-route",
             record_motion: mode.starts_with("_g01-") || mode.starts_with("_home-"),
             record_home: mode.starts_with("_home-"),
         })
@@ -500,6 +508,9 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
             sleep(Duration::from_secs(2)).await;
             bot.set_direction(0., 0.)?;
             sleep(Duration::from_millis(250)).await;
+            if mode == "_use-route" {
+                return use_player::run(&bot, &source_session).await;
+            }
             if mode.starts_with("_home-") {
                 return home_player::run(&bot, account, mode, &source_session).await;
             }
