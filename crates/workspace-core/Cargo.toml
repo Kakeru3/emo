@@ -5,6 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 publish = false
 [dependencies]
+body-life = { path = "../body-life" }
+value-formation = { path = "../value-formation" }
 reference-run = {path="../reference-run"}
 persistence = {path="../persistence"}
 serde = {version="1",features=["derive"]}
@@ -13,7 +15,6 @@ hex="0.4"
 clap={version="4",features=["derive"]}
 
 [dev-dependencies]
-body-life = { path = "../body-life" }
 anyhow = "1"
 burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
 emo-training-data = { path = "../training-data" }

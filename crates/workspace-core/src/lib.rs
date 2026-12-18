@@ -2,6 +2,7 @@ pub mod appraisal;
 mod report;
 pub mod repository;
 pub mod source;
+pub mod target_appraisal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use source::{Calibration, Intent, Receipt, Source};
