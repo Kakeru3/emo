@@ -4,6 +4,7 @@ pub mod wire {
     tonic::include_proto!("emotionai.v1");
 }
 pub mod coordinator;
+pub mod game_tick;
 pub mod gateway_lease;
 pub mod guard;
 pub mod plan;
