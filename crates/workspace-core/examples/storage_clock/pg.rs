@@ -33,15 +33,23 @@ fn run(cmd: &mut Command) -> Result<Vec<u8>> {
 pub struct Cluster {
     bin: PathBuf,
     data: PathBuf,
-    socket: TempDir,
+    socket: PathBuf,
     running: bool,
     startup: Value,
     pub url: String,
     pub reader_url: String,
 }
 
+// The outermost supervisor owns the socket, even if it has to stop a worker.
+pub fn socket() -> Result<TempDir> {
+    Ok(tempfile::Builder::new()
+        .prefix("emo-clock-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir_in("/tmp")?)
+}
+
 impl Cluster {
-    pub fn new(dir: &Path) -> Result<Self> {
+    pub fn new(dir: &Path, socket: &Path) -> Result<Self> {
         let bin = PathBuf::from(env::var("EMO_PG17_BIN")?).canonicalize()?;
         let data = dir.canonicalize()?.join("pgdata");
         // pg_ctl and initdb construct shell commands internally.
@@ -71,15 +79,18 @@ impl Cluster {
             fs::read_to_string(data.join("PG_VERSION"))?.trim() == "17",
             "PostgreSQL 17 required"
         );
-        let socket = tempfile::Builder::new()
-            .prefix("emo-clock-")
-            .permissions(fs::Permissions::from_mode(0o700))
-            .tempdir_in("/tmp")?;
-        let base = format!("host={} port=5432 dbname=postgres", socket.path().display());
+        let suffix = socket
+            .to_str()
+            .and_then(|p| p.strip_prefix("/tmp/emo-clock-"));
+        ensure!(
+            suffix.is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_alphanumeric())),
+            "invalid socket directory"
+        );
+        let base = format!("host={} port=5432 dbname=postgres", socket.display());
         let mut cluster = Self {
             bin,
             data,
-            socket,
+            socket: socket.to_owned(),
             running: false,
             startup: Value::Null,
             url: format!("{base} user=clock_owner"),
@@ -100,7 +111,7 @@ impl Cluster {
     }
 
     fn start(&mut self) -> Result<Value> {
-        let socket = self.socket.path().to_str().context("socket path")?;
+        let socket = self.socket.to_str().context("socket path")?;
         let opts = format!(
             "-p 5432 -k {socket} -c unix_socket_permissions=0700 -c listen_addresses='' \
                             -c fsync=on -c synchronous_commit=on -c full_page_writes=on"

@@ -1,6 +1,8 @@
 //! PostgreSQL boundary for synthetic, opaque Core frames. All rows are scoped to a life branch.
+pub mod diagnostics;
 mod enqueue;
 mod frame_storage;
+use diagnostics::{CommitWait, Kind, finish};
 pub use enqueue::{EnqueueAuthority, EnqueueGuard};
 pub use frame_storage::FrameStorage;
 use postgres::{Client, NoTls, Row, Transaction};
@@ -235,6 +237,17 @@ impl Store {
         source: Source,
         bytes: &[u8],
     ) -> Result<IngestAck> {
+        self.ingest_inner(writer, record_id, source, bytes, None)
+    }
+
+    fn ingest_inner<'a>(
+        &mut self,
+        writer: Writer<'a>,
+        record_id: &str,
+        source: Source,
+        bytes: &[u8],
+        waits: Option<&mut Vec<CommitWait<'a>>>,
+    ) -> Result<IngestAck> {
         let mut tx = self.0.transaction()?;
         lock_head(&mut tx, writer)?;
         let parameters: &[&(dyn postgres::types::ToSql + Sync)] = &[
@@ -269,14 +282,23 @@ impl Store {
                  (agent_id,branch_id,record_id,world_id,world_epoch,world_boot_id,source_id,source_boot_id,source_seq,payload)
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING quarantine_id", parameters,
             )?;
-            tx.commit()?;
+            finish(tx, writer, Kind::Quarantine, source.source_seq, waits)?;
             return Err(Error::ConflictingInput(row.get(0)));
         };
-        tx.commit()?;
+        finish(tx, writer, Kind::Journal, source.source_seq, waits)?;
         Ok(ack)
     }
 
     pub fn commit(&mut self, writer: Writer, commit: Commit) -> Result<i64> {
+        self.commit_inner(writer, commit, None)
+    }
+
+    fn commit_inner<'a>(
+        &mut self,
+        writer: Writer<'a>,
+        commit: Commit,
+        waits: Option<&mut Vec<CommitWait<'a>>>,
+    ) -> Result<i64> {
         if digest(commit.state) != commit.digest {
             return Err(Error::DigestMismatch);
         }
@@ -332,7 +354,7 @@ impl Store {
             "UPDATE agent_heads SET state_revision=$3 WHERE agent_id=$1 AND branch_id=$2",
             &[&agent_id, &branch_id, &revision],
         )?;
-        tx.commit()?;
+        finish(tx, writer, Kind::State, commit.expected_revision, waits)?;
         Ok(revision)
     }
 

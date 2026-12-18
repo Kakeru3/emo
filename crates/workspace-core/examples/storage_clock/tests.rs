@@ -3,13 +3,29 @@ use state::{Snapshot, clocks, genesis, ms, selecting, settling};
 use value_formation::{UNIFORM_WEIGHTS, update_weights};
 
 #[test]
+fn diagnostic_has_no_shortening_reordering_or_retry_options() {
+    let command = ["storage-clock", "diagnose-commit-waits"];
+    assert!(matches!(
+        Cli::try_parse_from(command),
+        Ok(Cli::DiagnoseCommitWaits)
+    ));
+    for option in ["--ticks", "--paced", "--mode", "--retry", "--on-first"] {
+        assert!(Cli::try_parse_from(command.into_iter().chain([option, "1"])).is_err());
+    }
+    assert_eq!(waits::TICKS, 3600);
+}
+
+#[test]
 fn tick_limits_and_boundaries() {
     for end in ["0", "36001", "-1", "4294967296"] {
         assert!(Cli::try_parse_from(["storage-clock", "prove", "--ticks", end]).is_err());
     }
     for end in ["1", "1201", "36000"] {
         let Cli::Prove { paced, ticks } =
-            Cli::try_parse_from(["storage-clock", "prove", "--ticks", end]).unwrap();
+            Cli::try_parse_from(["storage-clock", "prove", "--ticks", end]).unwrap()
+        else {
+            panic!("expected prove");
+        };
         assert!(!paced);
         assert_eq!(ticks.to_string(), end);
     }
@@ -45,6 +61,9 @@ fn tick_limits_and_boundaries() {
         }
         if t == 1201 {
             assert_eq!((actions, results, count), (5, 4, [1201, 120, 2]));
+        }
+        if t == waits::TICKS {
+            assert_eq!((actions, results, count), (12, 12, [3600, 360, 6]));
         }
     }
     assert_eq!((actions, results, count), (120, 120, [36_000, 3600, 60]));

@@ -1,23 +1,30 @@
 //! Single-scope reference clock. See ../STORAGE_CLOCK.md for the evidence layout.
 #[path = "storage_clock/audit.rs"]
 mod audit;
+#[path = "storage_clock/pair.rs"]
+mod pair;
 #[path = "storage_clock/pg.rs"]
 mod pg;
 #[path = "storage_clock/state.rs"]
 mod state;
+#[path = "storage_clock/supervisor.rs"]
+mod supervisor;
 #[cfg(test)]
 #[path = "storage_clock/tests.rs"]
 mod tests;
 #[path = "storage_clock/timing.rs"]
 mod timing;
+#[path = "storage_clock/waits.rs"]
+mod waits;
 
 use anyhow::{Context, Result, ensure};
 use burn::tensor::Device;
 use clap::Parser;
 use emo_training_model::{Forward, Profile, RecurrentPass, checkpoint::Manifest};
-use persistence::{Commit, FrameStorage, Scope, Source, Store, digest};
+use persistence::{Commit, FrameStorage, Scope, Source, Store, diagnostics, digest};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use state::{BRANCH, Run, Sample};
 use std::{
     env,
@@ -30,6 +37,7 @@ use std::{
 };
 use timing::{Tick, now};
 use trace_export::sha;
+use waits::Mode;
 
 const MANIFEST: &str = "aac54bd926dd952512ddca6d517c800a147d1eeb046670125d3cc95a88cdce47";
 const WEIGHTS: &str = "eb0e44987f56ad2082f7380b7f627bf5cf7e0ca4ce0aadf4af7a450ecf1c4da2";
@@ -44,6 +52,8 @@ enum Cli {
         #[arg(long)]
         paced: bool,
     },
+    /// Two isolated, paced 3600-tick trials in fixed order, OFF then ON.
+    DiagnoseCommitWaits,
 }
 
 fn put(dir: &Path, name: &str, report: &Value) -> Result<()> {
@@ -58,6 +68,12 @@ fn read(dir: &Path, name: &str) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(dir.join(name))?)?)
 }
 
+fn file_sha(path: impl AsRef<Path>) -> Result<String> {
+    let mut hasher = Sha256::new();
+    io::copy(&mut File::open(path)?, &mut hasher)?;
+    Ok(hex::encode(hasher.finalize()))
+}
+
 // The supervisor only passes a newly created cluster's connection via a pipe.
 // No user-facing subcommand accepts an existing database, scope or output path.
 #[derive(Serialize, Deserialize)]
@@ -67,11 +83,17 @@ struct Trial {
     ticks: u32,
     paced: bool,
     plan_sha256: String,
+    mode: Option<Mode>,
 }
 
 impl Trial {
     fn child(&self, url: &str, writer: bool) -> Result<ExitStatus> {
-        let mut child = Command::new(env::current_exe()?)
+        let executable = if self.mode.is_some() {
+            PathBuf::from("/proc/self/exe")
+        } else {
+            env::current_exe()?
+        };
+        let mut child = Command::new(executable)
             .arg("--internal-phase")
             .env_remove("EMO_DATABASE_URL")
             .env_remove("EMO_TEST_DATABASE_URL")
@@ -125,8 +147,10 @@ impl Trial {
         })?;
         ensure!(writer.epoch == 1, "unexpected writer epoch");
         let mut log = File::create_new(self.dir.join("ticks.jsonl"))?;
+        let mut waits = waits::buffer(self.mode);
         let setup_ns = now(warmup);
         let mut origin = Instant::now();
+        let birth = origin;
         for t in 0..=self.ticks {
             let due_ns = timing::scheduled(t, t > 0 && self.paced);
             timing::wait(origin, due_ns);
@@ -146,7 +170,15 @@ impl Trial {
                     source_boot_id: &self.agent,
                     source_seq: i64::from(t),
                 };
-                let ack = store.ingest(writer, &id, source, raw)?;
+                let ack = if let Some(events) = &mut waits {
+                    let ack = diagnostics::ingest(&mut store, writer, &id, source, raw, events);
+                    if ack.is_err() {
+                        waits::write(&self.dir, events, birth, origin)?;
+                    }
+                    ack?
+                } else {
+                    store.ingest(writer, &id, source, raw)?
+                };
                 ensure!(
                     !ack.duplicate && ack.sequence == i64::from(t),
                     "unexpected ingest at {t}"
@@ -168,7 +200,15 @@ impl Trial {
                 messages: &[],
             };
             let before_commit = now(origin);
-            let result = store.commit(writer, request)?;
+            let result = if let Some(events) = &mut waits {
+                let result = diagnostics::commit(&mut store, writer, request, events);
+                if result.is_err() {
+                    waits::write(&self.dir, events, birth, origin)?;
+                }
+                result?
+            } else {
+                store.commit(writer, request)?
+            };
             let ack = Instant::now();
             let ack_ns = ack.duration_since(origin).as_nanos() as u64;
             ensure!(result == i64::from(rev), "wrong commit acknowledgment");
@@ -204,10 +244,14 @@ impl Trial {
                 );
             }
         }
-        let receipt = json!({"phase":"acknowledged_before_export","writer_pid":process::id(),
+        let mut receipt = json!({"phase":"acknowledged_before_export","writer_pid":process::id(),
             "revision":self.ticks+1,"head_sha256":run.parent_sha256,"plan_sha256":self.plan_sha256,
-            "log_sha256":sha(&fs::read(self.dir.join("ticks.jsonl"))?),
+            "log_sha256":file_sha(self.dir.join("ticks.jsonl"))?,
             "setup_ns":setup_ns,"manifest":manifest,"samples":samples});
+        if let Some(events) = waits {
+            receipt["commit_waits_sha256"] =
+                json!(waits::write(&self.dir, &events, birth, origin)?);
+        }
         put(&self.dir, "ack.json", &receipt)?;
         // Deliberately bypass destructors, including the live Store connection.
         process::exit(AFTER_ACK);
@@ -228,6 +272,10 @@ impl Trial {
             ticks.len() == self.ticks as usize + 1,
             "incomplete timing receipts"
         );
+        let diagnostic = self
+            .mode
+            .map(|mode| waits::report(self, mode, &ticks, &ack))
+            .transpose()?;
         let mut audit = audit::Audit::default();
         let archive = pg::recover(
             &self.dir,
@@ -259,16 +307,16 @@ impl Trial {
             self.paced,
             &archive,
         )?;
-        put(
-            &self.dir,
-            "readback.json",
-            &json!({"reader_pid":process::id(),"semantics":semantics,
-            "archive":archive,"timing":timing,"recovery_us":start.elapsed().as_micros()}),
-        )
+        let mut readback = json!({"reader_pid":process::id(),"semantics":semantics,
+            "archive":archive,"timing":timing,"recovery_us":start.elapsed().as_micros()});
+        if let Some(report) = diagnostic {
+            readback["commit_waits"] = report;
+        }
+        put(&self.dir, "readback.json", &readback)
     }
 
-    fn prove(&self) -> Result<Value> {
-        let mut cluster = pg::Cluster::new(&self.dir)?;
+    fn prove(&self, socket: &Path) -> Result<Value> {
+        let mut cluster = pg::Cluster::new(&self.dir, socket)?;
         let status = self.child(&cluster.url, true)?;
         ensure!(
             status.code() == Some(AFTER_ACK),
@@ -317,10 +365,33 @@ impl Trial {
     }
 }
 
+fn registered(trial: &Trial, parent: u32) -> Result<()> {
+    let actual = fs::read_to_string("/proc/self/status")?;
+    ensure!(
+        actual.lines().any(|l| l == format!("PPid:\t{parent}"))
+            && fs::read_link(format!("/proc/{parent}/exe"))? == env::current_exe()?
+            && trial.dir == fs::canonicalize(env::var("EMO_CLOCK_ROOT")?)?.join(&trial.agent)
+            && sha(&fs::read(trial.dir.join("plan.json"))?) == trial.plan_sha256,
+        "unregistered internal phase"
+    );
+    if let Some(mode) = trial.mode {
+        let plan = read(&trial.dir, "plan.json")?;
+        ensure!(
+            trial.paced
+                && trial.ticks == waits::TICKS
+                && plan["agent"] == trial.agent
+                && plan["commit_waits"] == json!(mode)
+                && plan["executable_sha256"] == file_sha("/proc/self/exe")?,
+            "wrong paired trial registration"
+        );
+    }
+    Ok(())
+}
+
 fn internal_phase() -> Result<()> {
     let (trial, url, writer, parent): (Trial, String, bool, u32) =
         serde_json::from_reader(io::stdin())?;
-    let actual = fs::read_to_string("/proc/self/status")?;
+    registered(&trial, parent)?;
     let role = if writer {
         "clock_owner"
     } else {
@@ -330,12 +401,7 @@ fn internal_phase() -> Result<()> {
         .strip_prefix("host=/tmp/emo-clock-")
         .and_then(|u| u.strip_suffix(&format!(" port=5432 dbname=postgres user={role}")));
     ensure!(
-        actual.lines().any(|l| l == format!("PPid:\t{parent}"))
-            && fs::read_link(format!("/proc/{parent}/exe"))? == env::current_exe()?
-            && socket
-                .is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_alphanumeric()))
-            && trial.dir == fs::canonicalize(env::var("EMO_CLOCK_ROOT")?)?.join(&trial.agent)
-            && sha(&fs::read(trial.dir.join("plan.json"))?) == trial.plan_sha256,
+        socket.is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_alphanumeric())),
         "unregistered internal phase"
     );
     if writer {
@@ -345,12 +411,7 @@ fn internal_phase() -> Result<()> {
     }
 }
 
-fn main() -> Result<()> {
-    if env::args().nth(1).as_deref() == Some("--internal-phase") {
-        return internal_phase();
-    }
-    let Cli::Prove { ticks, paced } = Cli::parse();
-    let root = fs::canonicalize(env::var("EMO_CLOCK_ROOT")?)?;
+fn prepare(root: &Path, ticks: u32, paced: bool, mode: Option<Mode>) -> Result<Trial> {
     let dir = tempfile::Builder::new()
         .prefix("clock-")
         .permissions(fs::Permissions::from_mode(0o700))
@@ -368,7 +429,7 @@ fn main() -> Result<()> {
         "measurement":"observed-unit-energy-change/v1","confidence":1,
         "weight_gate":{"outcomes":20,"elapsed_ms":600000},
         "latent_unit":"dimensionless f32","timing_unit":"ns since birth ack"});
-    let plan = json!({"format":state::FORMAT,"design":design,"trial":agent,"agent":agent,"branch":BRANCH,
+    let mut plan = json!({"format":state::FORMAT,"design":design,"trial":agent,"agent":agent,"branch":BRANCH,
         "mode":"REFERENCE_ONLY","qualification":"NOT_QUALIFIED","candidate":"slow16",
         "manifest_sha256":MANIFEST,"weights_sha256":WEIGHTS,"model_backend":"burn-0.22.1-flex-f32",
         "model":"Full","input_profile":emo_training_model::INPUT_PROFILE,"dims":Profile::Full.dims(),
@@ -379,23 +440,49 @@ fn main() -> Result<()> {
         "energy":{"initial":500,"unit":"per thousand","range":[0,1000],"source":"energy",
             "world":"synthetic","epoch":1,"boot":agent,"recover":1,"spend":-1,
             "selection":"1+300k","receipt":"2+300k","context":["Recovery","Rest"]},
-        "executable_sha256":sha(&fs::read(env::current_exe()?)?),"debug_assertions":cfg!(debug_assertions),
+        "executable_sha256":file_sha(env::current_exe()?)?,"debug_assertions":cfg!(debug_assertions),
         "started_unix_us":SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?.as_micros(),
         "initial_free_bytes":timing::free_bytes(&dir)?});
+    if let Some(mode) = mode {
+        plan["commit_waits"] = json!(mode);
+    }
     put(&dir, "plan.json", &plan)?;
-    let trial = Trial {
+    Ok(Trial {
         plan_sha256: sha(&fs::read(dir.join("plan.json"))?),
         agent,
         dir,
         ticks,
         paced,
-    };
+        mode,
+    })
+}
+
+fn execute(trial: &Trial, socket: &Path) -> Result<()> {
     let report = trial
-        .prove()
+        .prove(socket)
         .context("incomplete trial, retain all evidence")?;
     put(&trial.dir, "report.tmp", &report)?;
     fs::rename(trial.dir.join("report.tmp"), trial.dir.join("report.json"))?;
     File::open(&trial.dir)?.sync_all()?;
-    println!("{}", serde_json::to_string(&report)?);
+    if trial.mode.is_none() {
+        println!("{}", serde_json::to_string(&report)?);
+    }
     Ok(())
+}
+
+fn main() -> Result<()> {
+    let start = Instant::now();
+    match env::args().nth(1).as_deref() {
+        Some("--internal-phase") => return internal_phase(),
+        Some("--internal-trial") => return pair::internal_trial(),
+        _ => {}
+    }
+    let trial = match Cli::parse() {
+        Cli::Prove { ticks, paced } => {
+            let root = fs::canonicalize(env::var("EMO_CLOCK_ROOT")?)?;
+            prepare(&root, ticks, paced, None)?
+        }
+        Cli::DiagnoseCommitWaits => return pair::diagnose(start),
+    };
+    execute(&trial, pg::socket()?.path())
 }

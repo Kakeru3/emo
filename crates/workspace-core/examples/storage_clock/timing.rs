@@ -74,7 +74,7 @@ pub fn sample(dir: &Path, url: &str, tick: u32) -> Result<Value> {
     )
 }
 
-fn distribution(mut data: Vec<u64>) -> Value {
+pub(crate) fn distribution(mut data: Vec<u64>) -> Value {
     let n = data.len();
     data.sort_unstable();
     let q = |pct: usize| data[(n * pct).div_ceil(100) - 1];
