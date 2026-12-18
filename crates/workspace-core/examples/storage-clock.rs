@@ -5,6 +5,8 @@ mod audit;
 mod pair;
 #[path = "storage_clock/pg.rs"]
 mod pg;
+#[path = "storage_clock/recurrence/mod.rs"]
+mod recurrence;
 #[path = "storage_clock/state.rs"]
 mod state;
 #[path = "storage_clock/supervisor.rs"]
@@ -54,6 +56,8 @@ enum Cli {
     },
     /// Two isolated, paced 3600-tick trials in fixed order, OFF then ON.
     DiagnoseCommitWaits,
+    /// Two research branches, delayed predictions and a cold continuation.
+    ProveRecurrence,
 }
 
 fn put(dir: &Path, name: &str, report: &Value) -> Result<()> {
@@ -475,6 +479,9 @@ fn main() -> Result<()> {
     match env::args().nth(1).as_deref() {
         Some("--internal-phase") => return internal_phase(),
         Some("--internal-trial") => return pair::internal_trial(),
+        Some("--recurrence-control") => return recurrence::control(),
+        Some("--recurrence-writer") => return recurrence::writer(),
+        Some("--recurrence-predict") => return recurrence::predict(),
         _ => {}
     }
     let trial = match Cli::parse() {
@@ -483,6 +490,7 @@ fn main() -> Result<()> {
             prepare(&root, ticks, paced, None)?
         }
         Cli::DiagnoseCommitWaits => return pair::diagnose(start),
+        Cli::ProveRecurrence => return recurrence::prove(start),
     };
     execute(&trial, pg::socket()?.path())
 }

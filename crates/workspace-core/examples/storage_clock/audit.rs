@@ -41,14 +41,14 @@ pub(super) fn held(s: &Snapshot, p: Option<&Snapshot>) -> Result<()> {
     Ok(())
 }
 
-fn ledger(s: &Snapshot, prev: Option<&Snapshot>, sample: &Sample, agent: &str) -> Result<()> {
+pub(super) fn ledger(s: &Snapshot, prev: Option<&Snapshot>, sample: &Sample) -> Result<()> {
     let l = s.core.ledger();
     let state = l.state();
     let t = s.tick;
     let outcomes = u64::from((t + 298) / 300);
     let weights = u64::from(t / 6000);
     ensure!(
-        l.scope() == &scope(agent)
+        l.scope() == &sample.scope()
             && s.core.revision() == u64::from(t)
             && state.last_commit_sim_ms == ms(t)
             && state.last_update_sim_ms == weights * 600_000
@@ -62,7 +62,7 @@ fn ledger(s: &Snapshot, prev: Option<&Snapshot>, sample: &Sample, agent: &str) -
     );
     let Some(old) = prev else {
         ensure!(
-            s.core == genesis(agent)? && s.decision.is_null(),
+            s.core == genesis_in(sample.scope())? && s.decision.is_null(),
             "invalid birth state"
         );
         return Ok(());
@@ -166,10 +166,19 @@ fn digest<T: serde::Serialize>(v: &T) -> Result<String> {
 }
 
 pub(super) fn workspace(f: &Frame, prev: Option<&Frame>, t: u32) -> Result<()> {
+    workspace_in(f, prev, t, emo_workspace_core::Profile::TwoPass)
+}
+
+pub(super) fn workspace_in(
+    f: &Frame,
+    prev: Option<&Frame>,
+    t: u32,
+    expected_profile: emo_workspace_core::Profile,
+) -> Result<()> {
     let src = &f.source;
     ensure!(
         f.format == emo_workspace_core::FORMAT
-            && f.profile == emo_workspace_core::Profile::TwoPass
+            && f.profile == expected_profile
             && f.parent == prev.map(digest).transpose()?
             && f.body_ref
                 == digest(&("reference-run.v1.synthetic-energy", &src.agent, &src.branch))?
@@ -178,7 +187,12 @@ pub(super) fn workspace(f: &Frame, prev: Option<&Frame>, t: u32) -> Result<()> {
             && f.dt_ms == if t == 0 { 0 } else { 100 }
             && f.source_input_count == u64::from(t != 0)
             && f.new_source_credits == u64::from(settling(t))
-            && f.passes.len() == 2,
+            && f.passes.len()
+                == if expected_profile == emo_workspace_core::Profile::OnePass {
+                    1
+                } else {
+                    2
+                },
         "workspace clock or lineage"
     );
     for (key, blob) in &f.blobs {
@@ -436,7 +450,7 @@ impl Audit {
             "model input mismatch"
         );
         held(s, p)?;
-        ledger(s, p, &sample, agent)?;
+        ledger(s, p, &sample)?;
         let source = sample.source(w, &s.input_sha256, &s.core, &s.decision)?;
         ensure!(
             json!(source) == json!(s.workspace.source),

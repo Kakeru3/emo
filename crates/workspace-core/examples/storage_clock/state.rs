@@ -94,6 +94,10 @@ pub struct Sample {
 
 impl Sample {
     pub fn observe(agent: &str, t: u32, prev: Option<&Frame>) -> Result<Self> {
+        Self::observe_in(agent, BRANCH, t, prev)
+    }
+
+    pub fn observe_in(agent: &str, branch: &str, t: u32, prev: Option<&Frame>) -> Result<Self> {
         let mut energy = prev.map_or(500, |p| p.source.body.energy);
         let open = prev.and_then(|p| p.source.open.as_ref());
         ensure!(settling(t) == open.is_some(), "unmatched synthetic action");
@@ -120,7 +124,7 @@ impl Sample {
         };
         Ok(Self {
             agent: agent.into(),
-            branch: BRANCH.into(),
+            branch: branch.into(),
             tick: t,
             sim_ms: ms(t),
             source: "energy".into(),
@@ -203,7 +207,7 @@ impl Sample {
             confidence: 1.,
         });
         let outcome = Outcome {
-            scope: scope(&self.agent),
+            scope: self.scope(),
             record_id: event.clone(),
             outcome_id: format!("result-{}", self.tick),
             milestone_id: Some(r.intent.message_id.clone()),
@@ -233,9 +237,20 @@ impl Sample {
         Some((outcome, binding))
     }
 
-    fn commit(&self, core: &mut ReferenceCore, digest: &str) -> Result<Value> {
+    pub fn scope(&self) -> Scope {
+        Scope {
+            instance: self.agent.clone(),
+            branch: self.branch.clone(),
+        }
+    }
+
+    pub fn commit_evidence(
+        &self,
+        core: &mut ReferenceCore,
+        evidence: Option<(Outcome, Binding)>,
+    ) -> Result<Value> {
         let (signals, candidates) = self.scene();
-        let (outcomes, bindings): (Vec<_>, Vec<_>) = self.evidence(digest).into_iter().unzip();
+        let (outcomes, bindings): (Vec<_>, Vec<_>) = evidence.into_iter().unzip();
         let target = target();
         let scene = Scene {
             context: &target.context,
@@ -264,7 +279,7 @@ impl Sample {
             .as_str()
             .map(|name| Intent {
                 agent: self.agent.clone(),
-                branch: BRANCH.into(),
+                branch: self.branch.clone(),
                 message_id: format!("action-{}", self.tick),
                 request: id(self.tick),
                 revision,
@@ -283,7 +298,7 @@ impl Sample {
         };
         let mut source = Source {
             agent: self.agent.clone(),
-            branch: BRANCH.into(),
+            branch: self.branch.clone(),
             revision,
             sim_ms: self.sim_ms,
             phase: phase.into(),
@@ -314,7 +329,7 @@ impl Sample {
     ) -> Result<(Value, Frame)> {
         let decision = match input {
             None => Value::Null,
-            Some(hash) => self.commit(core, hash)?,
+            Some(hash) => self.commit_evidence(core, self.evidence(hash))?,
         };
         let source = self.source(prev, input, core, &decision)?;
         let workspace =
@@ -383,6 +398,9 @@ pub fn scope(agent: &str) -> Scope {
     }
 }
 pub fn genesis(agent: &str) -> Result<ReferenceCore> {
+    genesis_in(scope(agent))
+}
+pub fn genesis_in(scope: Scope) -> Result<ReferenceCore> {
     let methods = std::array::from_fn(|axis| {
         if axis == 0 {
             BTreeSet::from([method()])
@@ -390,7 +408,7 @@ pub fn genesis(agent: &str) -> Result<ReferenceCore> {
             BTreeSet::new()
         }
     });
-    let ledger = CreditLedger::new(scope(agent), 0, methods)?;
+    let ledger = CreditLedger::new(scope, 0, methods)?;
     Ok(ReferenceCore::new(
         ledger,
         BTreeSet::from([BindingRule {

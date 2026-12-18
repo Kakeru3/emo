@@ -2932,6 +2932,7 @@ name = "emo-workspace-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "body-life",
  "burn",
  "clap",
  "emo-training-data",

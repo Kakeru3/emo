@@ -39,7 +39,7 @@ fn tree_bytes(path: &Path) -> io::Result<u64> {
     Ok(bytes)
 }
 
-struct Budget {
+pub(super) struct Budget {
     start: Instant,
     initial_free: u64,
     min_free: u64,
@@ -50,7 +50,7 @@ struct Budget {
 }
 
 impl Budget {
-    fn new(start: Instant, initial_free: u64) -> Self {
+    pub(super) fn new(start: Instant, initial_free: u64) -> Self {
         Self {
             start,
             initial_free,
@@ -85,7 +85,7 @@ impl Budget {
         Ok(())
     }
 
-    fn sample(&mut self, dir: &Path, force: bool) -> Result<()> {
+    pub(super) fn sample(&mut self, dir: &Path, force: bool) -> Result<()> {
         self.min_free = self.min_free.min(timing::free_bytes(dir)?);
         self.samples += 1;
         if force
@@ -100,7 +100,7 @@ impl Budget {
         self.check(self.start.elapsed())
     }
 
-    fn report(&self) -> Value {
+    pub(super) fn report(&self) -> Value {
         json!({"elapsed_ns":timing::now(self.start),"max_seconds":MAX_SECS,"stop_seconds":STOP_SECS,
             "max_bytes":MAX_BYTES,"stop_bytes":STOP_BYTES,"samples":self.samples,
             "initial_free_bytes":self.initial_free,"minimum_free_bytes":self.min_free,
