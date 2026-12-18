@@ -2902,6 +2902,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "emo-receiver-reservation"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "libc",
+ "persistence",
+ "postgres",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "emo-training-data"
 version = "0.1.0"
 dependencies = [

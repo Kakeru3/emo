@@ -122,3 +122,16 @@ The anchored history used 17 full anchors and 1,008 one-hop deltas, with no extr
 Use `EMO_TEST_ANCHORED_DATABASE_URL` for the focused `cargo test -p persistence --test anchored -- --ignored --nocapture` test. The existing persistence and reference-run PostgreSQL tests can also use a dedicated preinitialized database of either profile via `EMO_TEST_DATABASE_URL`.
 
 The Rust encoder looks up nearby anchor positions using a partition search over ordered offsets. The measurement program explicitly starts a read-only repeatable-read source transaction with the pinned PostgreSQL client. [Rust slice partition search](https://doc.rust-lang.org/std/primitive.slice.html#method.partition_point) · [rust-postgres transaction builder](https://docs.rs/postgres/latest/postgres/struct.TransactionBuilder.html)
+
+## 物理受信者を一度だけ予約する検証用 DB
+
+通常の `init` と `init_with_frame_storage` は従来の 2 件の登録を使う。
+新しい私有 PG17 DB で、無害な局所信号の実験に限って
+`Store::init_with_receiver_reservation(FrameStorage::Raw)` または
+`Store::init_with_receiver_reservation(FrameStorage::AnchoredV1)` を選べる。
+空の確認、既存 2 件、選択した保存形式、0003 の登録と制約を共通の初期化ロック内で一括確定する。
+選択済みの保存形式の変更や通常 DB からの変換には対応しない。
+専用 DB では `claim`、`confirm`、従来のローカル投入の経路を閉じる。
+新しい専用 DB での照会・退役は
+[受信者の予約と検証手順](../receiver-reservation/README.md) を参照。
+旧 `recover-enqueue` が閉鎖済みの境界を読んで成功しても物理的な保持は残り得る。

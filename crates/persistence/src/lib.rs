@@ -11,6 +11,7 @@ use thiserror::Error;
 
 const MIGRATION: &str = include_str!("../migrations/0001_state_store.sql");
 const ANCHORED: &str = include_str!("../migrations/anchored_v1.sql");
+const RESERVATION: &str = include_str!("../migrations/0003_receiver_reservation_v1.sql");
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -143,13 +144,23 @@ impl Store {
 
     /// With no explicit profile, open the existing profile or create a raw store.
     pub fn init_with_frame_storage(&mut self, requested: Option<FrameStorage>) -> Result<()> {
+        self.initialize(requested, false)
+    }
+
+    /// Create a dedicated store in an empty local PG17 database, or check an
+    /// existing one. No upgrade path from an ordinary store, even without data.
+    pub fn init_with_receiver_reservation(&mut self, profile: FrameStorage) -> Result<()> {
+        self.initialize(Some(profile), true)
+    }
+
+    fn initialize(&mut self, requested: Option<FrameStorage>, reservation: bool) -> Result<()> {
         let mut tx = self.0.transaction()?;
         tx.query_one("SELECT pg_advisory_xact_lock(7104383441792380)", &[])?;
         let fresh: bool = tx
             .query_one("SELECT to_regnamespace('emo_store') IS NULL", &[])?
             .get(0);
         let create_anchor = fresh && requested == Some(FrameStorage::AnchoredV1);
-        if create_anchor
+        if (create_anchor || (reservation && fresh))
             && let Some(row) = tx.query_opt(include_str!("first_anchored_object.sql"), &[])?
         {
             return Err(Error::DatabaseNotEmpty {
@@ -157,10 +168,23 @@ impl Store {
                 object: row.get(1),
             });
         }
-        tx.batch_execute("CREATE SCHEMA IF NOT EXISTS emo_store;
+        if !fresh {
+            let registered: bool = tx
+                .query_one(
+                    "SELECT to_regclass('emo_store.receiver_registration') IS NOT NULL",
+                    &[],
+                )?
+                .get(0);
+            if reservation != registered {
+                return Err(Error::MigrationMismatch);
+            }
+        }
+        if !reservation || fresh {
+            tx.batch_execute("CREATE SCHEMA IF NOT EXISTS emo_store;
             CREATE TABLE IF NOT EXISTS emo_store.schema_versions (
                 version integer PRIMARY KEY, sql_digest bytea NOT NULL CHECK (octet_length(sql_digest) = 32)
             )")?;
+        }
         let versions = tx.query(
             "SELECT version, sql_digest FROM schema_versions ORDER BY version",
             &[],
@@ -179,7 +203,9 @@ impl Store {
             MIGRATION,
             include_str!("../migrations/0002_enqueue_admission.sql"),
         ];
-        if versions.len() > migrations.len() {
+        if (reservation && !fresh && versions.len() != 3)
+            || (!reservation && versions.len() > migrations.len())
+        {
             return Err(Error::MigrationMismatch);
         }
         for (i, migration) in migrations.into_iter().enumerate() {
@@ -210,6 +236,34 @@ impl Store {
                     "INSERT INTO frame_storage_registration VALUES ('anchored-v1',$1)",
                     &[&hash.as_slice()],
                 )?;
+            }
+        }
+        if reservation {
+            let hash = digest(RESERVATION.as_bytes());
+            if fresh {
+                tx.execute(
+                    "INSERT INTO schema_versions VALUES (3,$1)",
+                    &[&hash.as_slice()],
+                )?;
+                tx.batch_execute(RESERVATION)?;
+            } else if versions[2].get::<_, i32>(0) != 3 || versions[2].get::<_, &[u8]>(1) != hash {
+                return Err(Error::MigrationMismatch);
+            }
+            use std::os::unix::fs::MetadataExt;
+            let row = tx
+                .query_opt(
+                    "SELECT sockets FROM emo_store.current_receiver_database WHERE anchored=$1",
+                    &[&anchored],
+                )?
+                .ok_or(Error::MigrationMismatch)?;
+            let socket = std::path::Path::new(row.get::<_, &str>(0));
+            let metadata = std::fs::symlink_metadata(socket)?;
+            if socket.canonicalize()? != socket
+                || !metadata.is_dir()
+                || metadata.uid() != std::fs::metadata("/proc/self")?.uid()
+                || metadata.mode() & 0o777 != 0o700
+            {
+                return Err(Error::MigrationMismatch);
             }
         }
         tx.commit()?;
