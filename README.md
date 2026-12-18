@@ -97,6 +97,8 @@ cargo run --locked -p observer --bin emo-observer -- --agent example --branch ma
 
 保存先の `EMO_DATABASE_URL` を設定し、ブラウザで `http://127.0.0.1:8741` を開く。[観察画面の操作手順](crates/observer/README.md)から、現在と過去の状態、二つの版の比較、入力の原文、未確認・確認済みの操作と根拠を調べられる。
 
+合成資料の[対象評価と配達の約束](crates/observer/README.md#対象評価と配達の約束をたどる)は、DBを使わず専用画面 `emo-appraisal-observer` で読める。「本人の約束」で評価版7のFとXを比べると、変更への同意が届いたFでは期限が世界1400 msに延び、未着のXでは1000 msのままで履行の確認を保留している。
+
 [停止後の再観測](crates/minecraft-probe/fixture/planned-pause-v1.md)と[再出現後の記憶の検索](crates/episode-memory/RESPAWN_RECALL.md)には当時の私有資料を使う。
 
 ## 関心が選択に与える作用を比較する
@@ -126,6 +128,8 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 ## 食事・作業・休息と次の選択を再生する
 
 実験用PostgreSQLに、合成環境での身体・行動予測・受け取った結果を別々に保存する。疲労、食料、相手の過去の応答が変わったときの選択を参照個体で比較できる。[実行と再開の手順](crates/body-life/README.md)
+
+[食料点を比較するRustの読取API](crates/contracts/NUTRITION_PAIR.md)を合成資料で試せる。栄養だけの変化は食料点6→10で +0.15、10→6で −0.15、16→20で既知の +0。片端が欠測なら値はなく、疲労の補完や合算もしない。同じ +0.15 でも、資源だけの成功記録では食事への帰属を保留する。
 
 Minecraftの専用世界でリンゴの使用を調べる手順は二つある。どちらも固定した指示を使い、操作の成功を認定せず、学習や信用の加算も行わない。
 
@@ -171,6 +175,10 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 単一プロセスで合成の計画を受領時と利用直前に再審査するには、[`review-plan` の手順](crates/worker-rpc/README.md#local-plan-review)を使う。
 
 [操作の継続と入力解除](crates/worker-rpc/GATEWAY_LEASE.md)の合成例 `gateway_lease` では、更新の応答を失ったときの再送、失効と解除の期限を追える。通信やゲームの操作は行わない。
+
+合成例 [`game_tick`](crates/worker-rpc/GAME_TICK.md) では、本人の同期値と起動前の時計から操作の期限を求める。直前の検査に通っても、終了時刻が期限に達すると期限内に終えたことを証明できない。
+
+合成の統合検査 [`bound_lease`](crates/worker-rpc/BOUND_LEASE.md) では、本人の全受信をGatewayの判断に結び付け、継続が失効した後も入力の解除を判断できる時間を調べる。実際の操作や解除は行わない。
 
 ## 一周期の入力と学習済み予測の寄与を調べる
 
