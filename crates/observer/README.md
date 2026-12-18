@@ -149,3 +149,56 @@ cargo run --locked --offline -p observer --example verify_hud_history
 ```
 
 `PRIVATE_ROOT` は既存の私有ディレクトリの絶対パス。検査ごとに新しい空の出力先を使う。Firefox で各履歴の操作と保存を行い、DuckDB で別に読み出した元の入力・出典と派生表の全 3,016,704 座標を照合する。破損・混入・検証後の交換には専用コピーを使う。実ダウンロード、画面、件数・版・照合結果を出力先に残す。
+
+## 対象評価と配達の約束をたどる
+
+`emo-appraisal-observer`（target-appraisal-observer 1）は [T08z の合成例](../workspace-core/TARGET_APPRAISAL.md) と [T04p の配達履歴](../commitments/README.md) を管理者がローカルで読む画面です。3条件とも個体 agent、分岐 main、対象 pat の保存済み記録です。約束は独立した読取列です。条件変更や分岐の実行、本人への入力はできません。
+
+これは研究用の REFERENCE_ONLY / NOT_QUALIFIED です。主観的経験は not_determined のままです。相手の人格・感情名・学習済みの意味や本人の発言を判定しません。C15・C16 のうち対象評価と約束を追う例を扱います。全状態の閲覧、版移行、C17、学習・研究の採用、資格、出生・LIVE の正式判定は別に残ります。
+
+### 原本を準備する
+
+Linux の管理者本人のアカウントで、同じ checkout と同じ Cargo のビルド先・debug profile を使います。以下はリポジトリ直下で実行します。`PRIVATE_ROOT` には、指定したビルド先と同じ SSD にある作業ツリー外の私有ディレクトリを実絶対パスで設定します。保存先や作業ツリー、実行物をほかの利用者が変更できないようにしてください。
+
+```sh
+umask 077
+export EMO_APPRAISAL_PROOF_ROOT="$(mktemp -d "$PRIVATE_ROOT/appraisal.XXXXXXXX")"
+cargo build --locked --offline -p commitments --bin commitments
+cargo build --locked --offline -p emo-workspace-core --example target_appraisal
+cargo build --locked --offline -p observer --bin emo-appraisal-observer --example verify_appraisal
+cargo run --locked --offline -p observer --example verify_appraisal -- prepare
+```
+
+`prepare` は新しい本人所有・0700 の空ディレクトリを使います。シンボリックリンクや別名、既存の内容は拒否します。`appraisal.json` は正式例の標準出力、`delivery.json` は追跡中の原票、`replay-A.json` 〜 `replay-G.json` と `replay-X.json` は独立に実行した8読取の標準出力です。末尾改行を含めた長さと SHA-256、引数、終了状態、実行物を `manifest.json` で確認できます。表示された appraisal.json の SHA-256 を `appraisal.sha256` と照合して別途保管してください。64桁の小文字16進表記を `APPRAISAL_SHA256` に設定します。後日、開こうとしているファイル自身から pin を作り直すと、取り違えの検出に使えません。
+
+### 通常の起動と停止
+
+```sh
+bin="${CARGO_TARGET_DIR:-target}/debug"
+"$bin/emo-appraisal-observer" --source "$EMO_APPRAISAL_PROOF_ROOT/appraisal.json" \
+  --source-sha256 "$APPRAISAL_SHA256" --port 0
+```
+
+入口は本人所有の通常ファイルを一つ受け取ります。同じビルド先の `examples/target_appraisal` を再生し、原本の全バイトと照合します。さらに隣の `commitments` で同じツリーの [配達例](../commitments/examples/delivery.json) を読み、8点すべての投影と根拠を照合します。読取上限は合成例 2 MiB、原票と各 replay はそれぞれ 8 MiB です。実行物を同一権限で置換できる相手に対する認証は提供しません。
+
+全件一致したら、端末に一度だけ表示される 127.0.0.1 の専用 URL を専用の Firefox プロファイルで開きます。`--port` は省略時も自動選択です。URL を知るローカル利用者は全原本にアクセスできます。共有や同期を避け、端末の出力、閲覧履歴、画像、保存ファイルを非公開で管理してください。記録は起動中メモリに固定され、原本が交換されても変わりません。停止は端末で Ctrl+C。再開時は同じ原本と別に保管した pin で起動し、新しい URL から版を選び直します。古い専用 URL は失効します。
+
+1. **現在** は選択条件の終端です。条件、版、成分、系列を指定し「表示する」を押します。版 1 は初期状態で、標本は版 2 〜 15 です。時点のリンクや前後の版、表の数値から移動できます。同じ起動中は選択を含む URL で再読込できます。リンクは Tab と Enter でも開けます。
+2. **時間をたどる** で成分の点図を開きます。行は現在値、短期、中期、長期。横軸は版、縦軸は保存値です。点を選び、表の値・確信度・欠測、旧値の印と比較します。× は入力欠測で残る値もない点、○ は入力がなくても群に値が残る点、◆ は一部の入力で計算した点です。小さい符号付き値の拡大は目盛で示します。三群は毎周期更新し、時定数は 2 / 120 / 7200 秒です。潜在座標の更新間隔はこの画面で扱いません。
+3. 版 13 の「進行の阻害」で delay の前後と優先度を見て「delay を受けた翌周期の圧力（版 14）」を開きます。版 14 の計画軸の緊急度・阻害・圧力・相対比重を、版 15 の「今回の評価用」と照合します。「根拠を読む」から seen の否定応答、翌周期の期待、重複した観測と初回の想起を追えます。発行時の候補へ移り、ブラウザの「戻る」で元の点に戻ります。管理者用の発行記録や栄養の実測まとめは終端で照合した情報です。
+4. **比較実験** で左右の条件と版を指定します。自己予測の誤差を版 13 の通常・未校正と合成校正の仮定で比較すると差が保留されます。同じ版の校正仮定と栄養変更で価値の予測誤差を比べると、身体と安全の2軸での差を確認できます。ほかの6軸は未観測です。尺度・校正・比較軸がそろわない場合や入力を欠く場合は、数値の差を確定しません。
+5. **本人の約束** で D と F を並べ、当時の期限と票を確認します。E から読める choice は受領版 5 の証拠で detour を選んだ記録です。後着の lee.assent は発生と受領の両時計を開いて確かめます。F と X はともに評価版 7 です。X は E から世界 1001 ms で読んだ別の点で、変更への同意が未着です。G では履行の根拠と、除外による既知の 0 を確認できます。
+6. 「出典と再開点」でモデル、入力仕様、復元した版と終端の照合値を読みます。「原本を保存」で例、原票、各読取を個別に保存できます。各読取の `view_sha256` は JSON を Value として再直列化した照合値です。保存したファイルの SHA-256 は `manifest.json` の標準出力の欄と比べます。保存状態の本体は含みません。
+
+### Firefox での再検証
+
+`firefox` と `geckodriver` を PATH に置き、loopback を使用できる外部通信のない環境で実行します。専用単体は原本の生成前にも実行できます。実画面の検査は上記の `prepare` 後、同じ環境・実行物・証跡先で一度だけ実行します。
+
+```sh
+cargo test --locked --offline -p observer --bin emo-appraisal-observer --example verify_appraisal -- --nocapture
+cargo run --locked --offline -p observer --example verify_appraisal -- verify
+```
+
+正式例と読取を再生成し、準備済みの原本、pin、実行物に照合します。通常入口での改変拒否、HTTP の異常な指定、作業用コピー交換後の表示、選択と履歴、広幅・狭幅の実画像、全42画面の可視表、10原本の実ダウンロードを検査します。再起動後は新しいプロファイルで旧認証経路の拒否、代表点と全保存内容を再確認します。
+
+`verify/report.json` に結果と照合値、`verify/first` と `verify/restart` に操作と可視文字列の `actions.jsonl`、HTTP の結果、PNG と保存ファイルが残ります。`verify/first` の `forecast-result.png` と `narrow-forecast-result.png` では、発行の説明と価値誤差の見出しの間に両時計の7段階が並びます。`actions.jsonl` の `clock_layout` で要素の順と表示位置を照合できます。画像で長い ID と凡例、選択とフォーカス、表と比較の重なりや欠けを確認し、終了後に子プロセスと待受が残っていないことを確認してください。失敗時も既存の領域を上書きせず、新しい空の証跡先を割り当てて準備からやり直します。証拠は Git に含めません。
