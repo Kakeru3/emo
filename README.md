@@ -176,3 +176,11 @@ cargo run --release --locked -p emo-training-data -- generate long 7 713
 `trace-export export` は個体・枝・revision 範囲を指定し、PostgreSQL の読み取り専用スナップショットからフレーム原本と由来を Parquet に書き出す。返された manifest の SHA-256 で `trace-export verify` をオフライン実行できる。[操作手順と収録範囲](crates/trace-export/README.md)
 
 同じ生活史を読んだローカル言語モデルが、記憶を参照できる場合とできない場合の選択を、192件の事前登録済み条件で比較できる。実行結果には時間切れと、参照個体との計算量の差も記録する。[言語・記憶の比較実験](crates/home-language-baseline/README.md)・[試行ごとの再読](crates/home-language-baseline/ARCHIVE-AUDIT.md)
+
+## 約束の引受と変更合意を再生する
+
+```sh
+cargo run --locked --offline -p commitments -- replay crates/commitments/examples/delivery.json 6
+```
+
+[約束の参照台帳](crates/commitments/README.md)で、本人が寄り道を選んだ時点の期限、後から届いた同意、実際の配達を別々に確認できる。合成記録を使う研究用の例であり、G04 や LIVE の資格は扱わない。

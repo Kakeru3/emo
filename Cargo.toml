@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/home-language-baseline", "crates/trace-export", "crates/episode-memory", "crates/cycle-intake", "crates/post-reflection", "crates/decision-witness", "crates/contracts", "crates/observer", "crates/interests", "crates/training-data", "crates/body-life", "crates/training-model", "crates/language-worker", "crates/workspace-core", "crates/worker-rpc", "crates/cycle-encoder", "crates/bias-study", "crates/online-head", "crates/home-study", "crates/persistence", "crates/reference-run", "crates/local-runner", "crates/value-formation"]
+members = ["crates/home-language-baseline", "crates/trace-export", "crates/episode-memory", "crates/cycle-intake", "crates/post-reflection", "crates/decision-witness", "crates/contracts", "crates/observer", "crates/interests", "crates/training-data", "crates/body-life", "crates/training-model", "crates/language-worker", "crates/workspace-core", "crates/worker-rpc", "crates/cycle-encoder", "crates/bias-study", "crates/online-head", "crates/home-study", "crates/persistence", "crates/reference-run", "crates/local-runner", "crates/value-formation", "crates/commitments"]
 exclude = ["docs/ai-dev/grilling/probes/burn-training", "crates/minecraft-probe"]
 resolver = "3"
 
