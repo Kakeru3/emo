@@ -7,19 +7,19 @@ publish = false
 default-run = "emo-training-model"
 [dependencies]
 burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
-burn-pack = { version = "=0.22.1", optional = true }
+burn-pack = "=0.22.1"
 body-life = { path = "../body-life" }
 emo-training-data = { path = "../training-data" }
 cycle-encoder = { path = "../cycle-encoder" }
 persistence = { path = "../persistence" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.10"
 tempfile = "=3.27.0"
 rustix = { version = "=1.1.6", features = ["fs","time"] }
 
 [features]
-wgpu = ["burn/wgpu", "dep:burn-pack", "serde_json/raw_value"]
+wgpu = ["burn/wgpu", "serde_json/raw_value"]
 
 [[example]]
 name = "compare-devices"

@@ -305,6 +305,9 @@ pub enum SourceKey {
         seed: u64,
         tick: u64,
     },
+    C040CampaignValidationV1 {
+        tick: u64,
+    },
     WorkspaceReferenceR4,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
@@ -354,6 +357,16 @@ pub fn verify(s: &Snapshot) -> Result<Verified> {
                 return Err("study tick outside history".into());
             }
             source::CycleStream::bounded_study(spec)?
+                .nth((tick - 1) as usize)
+                .ok_or("early end")??
+                .1
+        }
+        SourceKey::C040CampaignValidationV1 { tick } => {
+            let spec = source::campaign_validation_spec_v1();
+            if tick == 0 || tick > spec.ticks {
+                return Err("campaign origin outside history".into());
+            }
+            source::CycleStream::campaign_validation_v1(spec)?
                 .nth((tick - 1) as usize)
                 .ok_or("early end")??
                 .1

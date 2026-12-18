@@ -203,3 +203,25 @@ R-017の再実験には起動ごとに一意の `reexperiment_id` が付く。`E
 モデルが途中終了した場合も、`inspect` と `recompute` は読取開始時の最後の確定revisionまでを対象とする。入力journalにだけ届いた標本は除外する。例えば、tick 318が最後なら `recompute CHECKPOINT SCOPE 307` は11周期を照合し、元の未完了状態を記録する。620周期の完走を評価する `verify` では、このprefixを失敗として返す。再接続後の新しい実観測には別scopeを使う。
 
 最後の確定tickそのものを復元すると `checkpoint_roundtrip_equal` は復元した保存値のビット一致を示す。後続周期は0件なので `verified_steps` は0、`all_f32_and_clocks_equal` はfalseを返す。
+
+## 32の訓練familyを使う1パス候補
+
+[訓練日程・停止と再開・比較条件](profiles/training-campaign.md)に従い、fast 64窓・mid 8窓・slow 2窓の実更新を行える。登録済み候補は32の訓練familyから計492,800行を読み、別seedのvalidation履歴8の36,000時点で評価した。1・5・30・600・3,600秒先の栄養と疲労について、各方式を同じ315,971組に照合した。履歴なし回帰と現在値維持の両方より平均絶対誤差が小さいのは10条件中3条件。これらの条件では想起を消しても両方を上回った。学習済み候補の資格確認は保留。
+
+### 32 family campaign の実装と再現
+
+`training-campaign` の訓練・再開・比較器・評価は、登録済みの `training-data/src/registered_v1.rs` の `Stream` と `training-model/registered/bounded.rs` の readout を直接使用する。計画内のソース SHA を起動時に検算する。ポリシーを分岐させる T09a の `ObservedWorld` は独立した `action_fork.rs` に置き、T09o/T07w の部分観測 readout は従来の HUD 経路で動作する。
+
+```sh
+export RAYON_NUM_THREADS=1
+training-campaign execution
+training-campaign verify-implementation "$ARCHIVED_CAMPAIGN" "$ARCHIVED_SCORE"
+training-campaign train "$ORIGINAL_PROJECTION" "$NEW_CAMPAIGN" 1
+training-campaign train "$ORIGINAL_PROJECTION" "$NEW_CAMPAIGN" 2
+training-campaign compare-prefix "$ARCHIVED_CAMPAIGN" "$NEW_CAMPAIGN" 2
+training-campaign score-six-hour archived "$ARCHIVED_CAMPAIGN" "$ARCHIVED_SCORE" "$NEW_SCORE_DIR"
+```
+
+`verify-implementation` は登録済み74窓の原本と、固定した元の採点・fit を検証する。各訓練履歴では、元の行バイト、既定動作による観測、および同じ動作を明示して実行した観測を比較する。H8 の全216,000ステップについても両経路を比較し、1、600、36,000、216,000ステップで保存形式の出典から特徴を再構築する。モデル予測の再現は通常の `score` および `score-six-hour` で行い、登録済みの全出力と recall 除去時出力を独立に検算する。
+
+新たに発行する chunk v3 の manifest には実行バイナリと登録ソースの SHA、訓練呼出しの ID、開始位置、更新範囲が入る。モデル・AdamW・隠れ状態・未完の集約・入力カーソルと同時に公開される。旧 v1・v2 も検証して再開できる。記録のない訓練の起点は不明のまま扱う。採点先には新しい実行の識別子、歴史的な実行ファイルの参照 SHA と今回の report SHA を持つ `execution-*.json` を併置する。既存の数値報告と凍結記録はその形式で引き続き照合できる。資格は全経路で `NOT_QUALIFIED`。

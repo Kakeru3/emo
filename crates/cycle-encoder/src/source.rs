@@ -380,7 +380,9 @@ fn encode_present(
     observation: &Observation,
 ) -> Result<Verified> {
     let mut snapshot = history.observe(tick, tick * emo_training_data::STEP_MS, observation)?;
-    if spec.dataset_seed != SEED {
+    if spec == campaign_validation_spec_v1() {
+        snapshot.0.source = SourceKey::C040CampaignValidationV1 { tick };
+    } else if spec.dataset_seed != SEED {
         snapshot.0.source = SourceKey::C040BoundedStudy {
             kind: spec.kind,
             history: spec.history,
@@ -416,6 +418,9 @@ impl BoundedPrefix {
     }
 }
 
+pub fn campaign_validation_spec_v1() -> Spec {
+    Spec::standard(Kind::Long, 8, 930829)
+}
 impl CycleStream {
     pub fn new(spec: Spec) -> Result<Self> {
         if spec != Spec::standard(spec.kind, spec.history, SEED) {
@@ -435,6 +440,23 @@ impl CycleStream {
         Ok(Self {
             stream: Stream::new(spec)?,
             history: bounded_history(spec)?,
+        })
+    }
+    /// Fixed held-out simulation. The training API cannot use or restore this source.
+    pub fn campaign_validation_v1(
+        spec: Spec,
+    ) -> Result<impl Iterator<Item = Result<(emo_training_data::Row, Verified)>>> {
+        if spec != campaign_validation_spec_v1()
+            || spec.split() != emo_training_data::Split::Validation
+        {
+            return Err("unregistered campaign validation source".into());
+        }
+        let mut history = History::new(spec.history);
+        history.kind = spec.kind;
+        history.previous = digest(&("c040-campaign-32-validation-v1", spec));
+        Ok(Self {
+            stream: Stream::new(spec)?,
+            history,
         })
     }
     pub fn spec(&self) -> Spec {
@@ -630,6 +652,38 @@ mod prospective_tests {
             assert_eq!(row.input, o);
             assert_eq!(a.snapshot(), b.snapshot());
             assert_eq!(present.world().tick(), tick);
+        }
+    }
+}
+
+#[cfg(test)]
+mod campaign_origin_tests {
+    use super::*;
+    #[test]
+    fn campaign_validation_and_source_seek_require_the_exact_registration() {
+        let spec = campaign_validation_spec_v1();
+        assert!(CycleStream::new(spec).is_err());
+        for other in [
+            Spec::standard(Kind::Short, 8, 930829),
+            Spec::standard(Kind::Long, 8, 713),
+            Spec::standard(Kind::Long, 9, 930829),
+            Spec {
+                ticks: spec.ticks - 1,
+                ..spec
+            },
+        ] {
+            assert!(CycleStream::campaign_validation_v1(other).is_err());
+        }
+        let (_, verified) = CycleStream::campaign_validation_v1(spec)
+            .unwrap()
+            .nth(9)
+            .unwrap()
+            .unwrap();
+        let mut saved = verified.snapshot().clone();
+        assert!(crate::verify(&saved).is_ok());
+        for tick in [0, 9, spec.ticks + 1] {
+            saved.source = SourceKey::C040CampaignValidationV1 { tick };
+            assert!(crate::verify(&saved).is_err());
         }
     }
 }
