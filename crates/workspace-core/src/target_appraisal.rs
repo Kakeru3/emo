@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use value_formation::{Axes, UNIFORM_WEIGHTS, choice};
 
+pub mod active_targets;
 mod evidence;
 mod feedback;
 mod input;
@@ -175,7 +176,7 @@ impl State {
         ids(&[id])?;
         check(self.payload_ids.insert(id.into()), Error::Collision)
     }
-    fn step(&mut self, c: &Cycle, history: &[Cycle]) -> Result {
+    fn step(&mut self, c: &Cycle, history: &[Cycle], shared: Option<Weights>) -> Result {
         check(c.scope == self.scope, Error::Scope)?;
         check(c.at == self.at.next(c.at.time.world_ms)?, Error::Clock)?;
         ids(&[&c.context])?;
@@ -187,7 +188,10 @@ impl State {
         )?;
 
         // Only the preceding committed signals can enter this choice.
-        let next = self.reweight()?;
+        let next = match shared {
+            Some(weights) => weights,
+            None => Self::reweight(self.at, self.weights, &self.audit.next)?,
+        };
         let mut f = Frame::default();
         self.prospects(c, &mut f, next.current)?;
         self.obligations(c, &mut f, history)?;
@@ -201,8 +205,7 @@ impl State {
         Ok(())
     }
 
-    fn reweight(&self) -> Result<Weights> {
-        let s = &self.audit.next;
+    fn reweight(previous_at: Stamp, previous: Axes<f64>, s: &Signals) -> Result<Weights> {
         let signals = choice::ContextSignals {
             approach_pull: s.approach_pull.map(f64::from),
             obligation_gap: s.obligation_gap.map(f64::from),
@@ -214,8 +217,8 @@ impl State {
         let p = choice::pressure(&signals, None).map_err(|_| Error::Range)?;
         let choice = choice::choose(UNIFORM_WEIGHTS, p, &[], None).map_err(|_| Error::Range)?;
         Ok(Weights {
-            previous_at: self.at,
-            previous: self.weights,
+            previous_at,
+            previous,
             signals: s.clone(),
             pressure: choice.pressure.values,
             missing_terms: choice
@@ -286,7 +289,7 @@ impl Appraiser {
     /// the complete state, including every application cursor, unchanged.
     pub fn advance(&mut self, cycle: Cycle) -> Result<&State> {
         let mut staged = self.0.state.clone();
-        staged.step(&cycle, &self.0.journal)?;
+        staged.step(&cycle, &self.0.journal, None)?;
         self.0.journal.push(cycle);
         self.0.state = staged;
         Ok(self.state())
