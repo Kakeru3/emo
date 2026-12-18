@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use value_formation::choice::{Candidate, Pressure, choose_with_loss_allowance};
 
+pub mod goal_clock;
+
 pub const FORMAT: &str = "urn:emotion-ai:research:interest:1";
 pub const PROFILE: &str = "episode-cue-trial-v1";
 type Result<T> = std::result::Result<T, String>;
@@ -196,13 +198,69 @@ pub struct Report {
     pub empirical_status: &'static str,
     pub frames: Vec<Frame>,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct State {
     budgets: BTreeMap<String, (Activity, u64, f64)>,
     interests: BTreeMap<String, Interest>,
     episodes: Vec<(String, Episode)>,
     decisions: BTreeMap<String, Option<Activity>>,
 }
+
+// Both callers use the same generation and comparison. A selected policy
+// need not have a confirmed start (and thus need not have a trial budget).
+struct Evaluation<'a> {
+    ongoing: Option<&'a Activity>,
+    budget: Option<(u64, f64)>,
+    forecasts: &'a [OptionForecast],
+    previous_weights: [f32; 8],
+    context_pressure: [f64; 8],
+    promise: Option<&'a PromiseRead>,
+    max_world_ms: u64,
+    config: &'a Config,
+}
+
+struct Generated {
+    ordinary_recall: Vec<String>,
+    attention_topics: Vec<String>,
+    remaining_interest_ms: BTreeMap<String, u64>,
+    recalled: Vec<(String, Activity)>,
+    pool: Vec<Activity>,
+}
+
+struct Comparison {
+    selection: Selection,
+    within_allowance: BTreeSet<String>,
+}
+
+fn validate_forecasts<'a>(forecasts: impl IntoIterator<Item = &'a OptionForecast>) -> Result<()> {
+    let mut f_ids = BTreeSet::new();
+    for f in forecasts {
+        nonempty(&[
+            &f.activity.topic,
+            &f.activity.skill,
+            &f.success_predicate,
+            &f.measurement_method,
+        ])?;
+        if !f_ids.insert(&f.activity) {
+            return Err("duplicate forecast for activity".into());
+        }
+        if !f.q.iter().all(|q| (-1.0..=1.0).contains(q))
+            || !(0.0..=1.0).contains(&f.uncertainty)
+            || !(0.0..=1.0).contains(&f.interruption_cost)
+        {
+            return Err("invalid forecast".into());
+        }
+    }
+    Ok(())
+}
+
+fn validate_loss(limit: f64) -> Result<()> {
+    if !(0.0..=2.18).contains(&limit) {
+        return Err("invalid plan budget".into());
+    }
+    Ok(())
+}
+
 fn nonempty(values: &[&str]) -> Result<()> {
     if values.iter().any(|s| s.trim().is_empty()) {
         Err("empty identifier/reference".into())
@@ -211,9 +269,9 @@ fn nonempty(values: &[&str]) -> Result<()> {
     }
 }
 impl State {
-    fn observe(&mut self, e: &Event, ep: &Episode) -> Result<()> {
+    fn observe(&mut self, id: &str, revision: u64, sim_ms: u64, ep: &Episode) -> Result<()> {
         nonempty(&[&ep.topic, &ep.cue, &ep.skill])?;
-        self.episodes.push((e.id.clone(), ep.clone()));
+        self.episodes.push((id.to_owned(), ep.clone()));
         if ep.origin != Origin::Observed || !ep.self_chosen {
             return Ok(());
         }
@@ -222,28 +280,28 @@ impl State {
             .entry(ep.topic.clone())
             .or_insert_with(|| Interest {
                 status: Status::Active,
-                formed_at_revision: e.revision,
-                changed_at_revision: e.revision,
-                last_observed_ms: e.sim_ms,
+                formed_at_revision: revision,
+                changed_at_revision: revision,
+                last_observed_ms: sim_ms,
                 evidence: Vec::new(),
                 trials_used: 0,
             });
         if interest.status != Status::Active {
-            interest.formed_at_revision = e.revision;
+            interest.formed_at_revision = revision;
             interest.trials_used = 0;
             interest.evidence.clear();
         }
         interest.status = Status::Active;
-        interest.last_observed_ms = e.sim_ms;
-        interest.changed_at_revision = e.revision;
-        interest.evidence.push(e.id.clone());
+        interest.last_observed_ms = sim_ms;
+        interest.changed_at_revision = revision;
+        interest.evidence.push(id.to_owned());
         Ok(())
     }
-    fn expire(&mut self, config: &Config, e: &Event) {
+    fn expire(&mut self, config: &Config, revision: u64, sim_ms: u64) {
         for i in self.interests.values_mut() {
-            if i.status == Status::Active && e.sim_ms - i.last_observed_ms >= config.lifetime_ms {
+            if i.status == Status::Active && sim_ms - i.last_observed_ms >= config.lifetime_ms {
                 i.status = Status::Expired;
-                i.changed_at_revision = e.revision;
+                i.changed_at_revision = revision;
             }
         }
     }
@@ -267,12 +325,11 @@ impl State {
     }
     fn selection(
         &self,
-        r: &Review,
+        r: &Evaluation<'_>,
         pool: &[Activity],
         recalled: &[(String, Activity)],
-        config: &Config,
         use_interest: bool,
-    ) -> Result<Selection> {
+    ) -> Result<Comparison> {
         let mut cs = Vec::new();
         let mut lookup = BTreeMap::new();
         for a in pool {
@@ -300,8 +357,8 @@ impl State {
                 missing_terms: Default::default(),
             },
             &cs,
-            Some(&r.ongoing.id()),
-            r.max_reference_score_loss,
+            r.ongoing.map(Activity::id).as_deref(),
+            r.budget.map_or(0., |(_, loss)| loss),
         )?;
         let baseline = c.selected.as_ref().map(|id| lookup[id].clone());
         let mut ranking = Vec::new();
@@ -314,7 +371,7 @@ impl State {
                     ep.origin == Origin::Observed && ep.skill == a.skill && ep.topic == a.topic
                 })
                 .collect::<Vec<_>>();
-            let estimated = if a == &r.ongoing {
+            let estimated = if Some(a) == r.ongoing {
                 Some(0)
             } else if evidence.is_empty() {
                 None
@@ -329,6 +386,7 @@ impl State {
                 (Some(p), Some(delay)) => Some(
                     p.predicted_delivery_without_trial_world_ms
                         .checked_add(delay)
+                        .filter(|time| *time <= r.max_world_ms)
                         .ok_or("world forecast overflow")?
                         .saturating_sub(p.due_world_ms),
                 ),
@@ -339,7 +397,7 @@ impl State {
                 score: score.score,
                 admissible: score.admissible,
                 predicted_self_delay_ms: estimated,
-                cost_episode_refs: if a == &r.ongoing {
+                cost_episode_refs: if Some(a) == r.ongoing {
                     Vec::new()
                 } else {
                     evidence.into_iter().map(|(id, _)| id.clone()).collect()
@@ -355,18 +413,17 @@ impl State {
             trial_interest_revision: None,
             reason_episode: None,
         };
-        if use_interest {
+        if use_interest && let Some((free_ms, _)) = r.budget {
             for (id, a) in recalled.iter().rev() {
                 let i = &self.interests[&a.topic];
-                if a == &r.ongoing || i.trials_used >= config.max_trials_per_interest {
+                if Some(a) == r.ongoing || i.trials_used >= r.config.max_trials_per_interest {
                     continue;
                 }
                 if s.ranking.iter().any(|x| {
                     &x.activity == a
                         && x.admissible
                         && within_allowance.contains(&a.id())
-                        && x.predicted_self_delay_ms
-                            .is_some_and(|t| t <= r.self_allocated_time_ms)
+                        && x.predicted_self_delay_ms.is_some_and(|t| t <= free_ms)
                 }) {
                     if s.baseline.as_ref() == Some(a) {
                         break;
@@ -378,7 +435,20 @@ impl State {
                 }
             }
         }
-        Ok(s)
+        Ok(Comparison {
+            selection: s,
+            within_allowance,
+        })
+    }
+    fn consume_trial(&mut self, selection: &Selection) -> Result<()> {
+        if selection.reason_episode.is_some() {
+            let a = selection.selected.as_ref().ok_or("trial missing choice")?;
+            self.interests
+                .get_mut(&a.topic)
+                .ok_or("trial missing interest")?
+                .trials_used += 1;
+        }
+        Ok(())
     }
     fn review(&self, e: &Event, r: &Review, config: &Config) -> Result<Trace> {
         nonempty(&[
@@ -407,33 +477,57 @@ impl State {
                 return Err("promise view is from the future".into());
             }
         }
-        let mut f_ids = BTreeSet::new();
-        for f in &r.forecasts {
-            nonempty(&[
-                &f.activity.topic,
-                &f.activity.skill,
-                &f.success_predicate,
-                &f.measurement_method,
-            ])?;
-            if !f_ids.insert(&f.activity) {
-                return Err("duplicate forecast for activity".into());
-            }
-            if !f.q.iter().all(|q| (-1.0..=1.0).contains(q))
-                || !(0.0..=1.0).contains(&f.uncertainty)
-                || !(0.0..=1.0).contains(&f.interruption_cost)
-            {
-                return Err("invalid forecast".into());
-            }
-        }
+        validate_forecasts(&r.forecasts)?;
         for list in [&r.ordinary, &r.fixed_candidates] {
             if list.len() > 12 || list.iter().collect::<BTreeSet<_>>().len() != list.len() {
                 return Err("candidate list repeated or over budget".into());
             }
         }
+        let eval = Evaluation {
+            ongoing: Some(&r.ongoing),
+            budget: Some((r.self_allocated_time_ms, r.max_reference_score_loss)),
+            forecasts: &r.forecasts,
+            previous_weights: r.previous_weights,
+            context_pressure: r.context_pressure,
+            promise: r.promise.as_ref(),
+            max_world_ms: u64::MAX,
+            config,
+        };
+        let generated = self.generate(&r.cue, &r.ordinary, e.sim_ms, &eval);
+        let common = |pool: &[Activity], on| {
+            self.selection(&eval, pool, &generated.recalled, on)
+                .map(|c| c.selection)
+        };
+        Ok(Trace {
+            revision: e.revision,
+            sim_ms: e.sim_ms,
+            decision_inputs: r.clone(),
+            ordinary_recall: generated.ordinary_recall,
+            remaining_interest_ms: generated.remaining_interest_ms,
+            attention_topics: generated.attention_topics,
+            retrieved_episodes: generated
+                .recalled
+                .iter()
+                .map(|(id, _)| id.clone())
+                .collect(),
+            generated_without_interest: r.ordinary.clone(),
+            generated_choice: common(&generated.pool, true)?,
+            generated_with_interest: generated.pool,
+            fixed_with_interest: common(&r.fixed_candidates, true)?,
+            fixed_without_interest: common(&r.fixed_candidates, false)?,
+        })
+    }
+    fn generate(
+        &self,
+        cue: &str,
+        ordinary: &[Activity],
+        sim_ms: u64,
+        r: &Evaluation<'_>,
+    ) -> Generated {
         let ordinary_recall = self
             .episodes
             .iter()
-            .filter(|(_, ep)| ep.cue == r.cue)
+            .filter(|(_, ep)| ep.cue == cue)
             .map(|(id, _)| id.clone())
             .collect::<Vec<_>>();
         // Cue first attracts attention to a topic. Topic search can now retrieve a
@@ -441,7 +535,7 @@ impl State {
         let attention: BTreeSet<_> = self
             .episodes
             .iter()
-            .filter(|(_, ep)| ep.origin == Origin::Observed && ep.cue == r.cue)
+            .filter(|(_, ep)| ep.origin == Origin::Observed && ep.cue == cue)
             .filter(|(_, ep)| {
                 self.interests
                     .get(&ep.topic)
@@ -465,7 +559,7 @@ impl State {
                 )
             })
             .collect::<Vec<_>>();
-        let mut generated = r.ordinary.clone();
+        let mut generated = ordinary.to_vec();
         for (_, a) in recalled.iter().rev() {
             if generated.len() >= 12 {
                 break;
@@ -474,29 +568,21 @@ impl State {
                 generated.push(a.clone());
             }
         }
-        let common = |pool: &[Activity], on| self.selection(r, pool, &recalled, config, on);
-        Ok(Trace {
-            revision: e.revision,
-            sim_ms: e.sim_ms,
-            decision_inputs: r.clone(),
+        Generated {
             ordinary_recall,
             remaining_interest_ms: attention
                 .iter()
                 .map(|topic| {
                     (
                         topic.clone(),
-                        config.lifetime_ms - (e.sim_ms - self.interests[topic].last_observed_ms),
+                        r.config.lifetime_ms - (sim_ms - self.interests[topic].last_observed_ms),
                     )
                 })
                 .collect(),
             attention_topics: attention.into_iter().collect(),
-            retrieved_episodes: recalled.iter().map(|(id, _)| id.clone()).collect(),
-            generated_without_interest: r.ordinary.clone(),
-            generated_choice: common(&generated, true)?,
-            generated_with_interest: generated,
-            fixed_with_interest: common(&r.fixed_candidates, true)?,
-            fixed_without_interest: common(&r.fixed_candidates, false)?,
-        })
+            recalled,
+            pool: generated,
+        }
     }
 }
 pub fn replay(s: &Scenario) -> Result<Report> {
@@ -521,20 +607,18 @@ pub fn replay(s: &Scenario) -> Result<Report> {
             return Err("revision or logical clock regression".into());
         }
         last = Some((e.revision, e.sim_ms));
-        st.expire(&s.config, e);
+        st.expire(&s.config, e.revision, e.sim_ms);
         let mut trace = None;
         let mut result = None;
         match &e.input {
-            Input::Episode(ep) => st.observe(e, ep)?,
+            Input::Episode(ep) => st.observe(&e.id, e.revision, e.sim_ms, ep)?,
             Input::PlanBudget {
                 ongoing,
                 free_ms,
                 max_score_loss,
             } => {
                 nonempty(&[&ongoing.topic, &ongoing.skill])?;
-                if !(0.0..=2.18).contains(max_score_loss) {
-                    return Err("invalid plan budget".into());
-                }
+                validate_loss(*max_score_loss)?;
                 st.budgets
                     .insert(e.id.clone(), (ongoing.clone(), *free_ms, *max_score_loss));
             }
@@ -542,17 +626,7 @@ pub fn replay(s: &Scenario) -> Result<Report> {
             Input::Tick => {}
             Input::Review(r) => {
                 let t = st.review(e, r, &s.config)?;
-                if t.generated_choice.reason_episode.is_some() {
-                    let a = t
-                        .generated_choice
-                        .selected
-                        .as_ref()
-                        .ok_or("trial missing choice")?;
-                    st.interests
-                        .get_mut(&a.topic)
-                        .ok_or("trial missing interest")?
-                        .trials_used += 1;
-                }
+                st.consume_trial(&t.generated_choice)?;
                 st.decisions
                     .insert(e.id.clone(), t.generated_choice.selected.clone());
                 trace = Some(t);
