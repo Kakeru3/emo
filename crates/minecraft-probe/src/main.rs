@@ -132,6 +132,14 @@ async fn main() -> Result<()> {
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["--help"] | ["-h"] => println!("{HELP}"),
+        ["_world-clock", port, account] => {
+            let port = parse_port(port)?;
+            gateway::clock_player::authorize(port.get(), account)?;
+            let version = status::read(port).await?;
+            ensure!(version.name == "26.3", "clock server version");
+            println!("{}", serde_json::to_string(&version)?);
+            gateway::clock_player::run(port.get(), account).await?;
+        }
         ["_use-effects", port, account] => {
             let port = parse_port(port)?;
             gateway::authorize_effects(port.get(), account)?;

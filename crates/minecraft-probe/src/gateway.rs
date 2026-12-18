@@ -93,6 +93,7 @@ impl Receiver {
 mod motion_packets;
 use motion_packets::MotionPackets;
 struct Capture {
+    record_clock: Option<clock_player::Recording>,
     record_use_route: bool,
     record_use_effects: bool,
     record_motion: bool,
@@ -100,6 +101,9 @@ struct Capture {
 }
 impl Plugin for Capture {
     fn build(&self, app: &mut App) {
+        if let Some(recording) = &self.record_clock {
+            clock_player::install(app, recording.clone());
+        }
         if self.record_use_route {
             use_player::install(app);
         }
@@ -131,11 +135,18 @@ fn receive(
     mut c: ResMut<Receiver>,
     mut motion: Option<ResMut<MotionPackets>>,
     mut effects: Option<ResMut<effects_player::Trace>>,
+    mut clock: Option<ResMut<clock_player::Trace>>,
 ) {
     if let Some(t) = effects.as_deref_mut() {
         t.begin();
     }
+    if let Some(t) = clock.as_deref_mut() {
+        t.begin();
+    }
     for (event, id) in packets.read_with_id() {
+        if let Some(t) = clock.as_deref_mut() {
+            t.record(event, id.id as u64 + 1, c.actor);
+        }
         if let Some(t) = effects.as_deref_mut() {
             t.record(event.packet.as_ref(), id.id as u64 + 1, c.seq, c.actor);
         }
@@ -441,6 +452,8 @@ fn frame_from_ecs(
         "unsupported":{"audible_events":null,"remote_entities":null,"global_snapshot_revision":null}}),
     )
 }
+#[path = "world_clock/player.rs"]
+pub(crate) mod clock_player;
 #[path = "use_route/player.rs"]
 mod use_player;
 pub(crate) use use_player::authorize_route;
@@ -471,6 +484,7 @@ pub async fn run(port: u16, account: &str, mode: &str) -> Result<Value> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let client = crate::ordinary_client(mode == "_hud-decision")
         .add_plugins(Capture {
+            record_clock: None,
             record_use_route: mode == "_use-route",
             record_use_effects: mode == "_use-effects",
             record_motion: mode.starts_with("_g01-") || mode.starts_with("_home-"),
