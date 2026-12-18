@@ -2921,12 +2921,23 @@ dependencies = [
 name = "emo-workspace-core"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "burn",
  "clap",
+ "emo-training-data",
+ "emo-training-model",
  "hex",
  "persistence",
+ "postcard",
+ "postgres",
  "reference-run",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "trace-export",
+ "value-formation",
 ]
 
 [[package]]

@@ -11,3 +11,16 @@ serde = {version="1",features=["derive"]}
 serde_json = {version="1",features=["float_roundtrip"]}
 hex="0.4"
 clap={version="4",features=["derive"]}
+
+[dev-dependencies]
+anyhow = "1"
+burn = { version = "=0.22.1", default-features = false, features = ["std", "optim", "flex"] }
+emo-training-data = { path = "../training-data" }
+emo-training-model = { path = "../training-model" }
+postcard = { version = "=1.1.3", default-features = false, features = ["alloc"] }
+postgres = "0.19"
+rustix = { version = "=1.1.6", features = ["fs", "time"] }
+sha2 = "0.10"
+tempfile = "=3.27.0"
+trace-export = { path = "../trace-export" }
+value-formation = { path = "../value-formation", features = ["reference-snapshot"] }
