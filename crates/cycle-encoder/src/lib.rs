@@ -305,6 +305,12 @@ pub enum SourceKey {
         seed: u64,
         tick: u64,
     },
+    C040SingleRequestV1 {
+        history: u32,
+        seed: u64,
+        origin: Option<(u64, emo_training_data::Action)>,
+        tick: u64,
+    },
     C040CampaignValidationV1 {
         tick: u64,
     },
@@ -361,6 +367,12 @@ pub fn verify(s: &Snapshot) -> Result<Verified> {
                 .ok_or("early end")??
                 .1
         }
+        SourceKey::C040SingleRequestV1 {
+            history,
+            seed,
+            origin,
+            tick,
+        } => source::single_request::reconstruct(history, seed, origin, tick)?,
         SourceKey::C040CampaignValidationV1 { tick } => {
             let spec = source::campaign_validation_spec_v1();
             if tick == 0 || tick > spec.ticks {

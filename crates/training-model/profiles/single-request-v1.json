@@ -1,0 +1,49 @@
+{
+  "workflow": "project",
+  "id": "T09t",
+  "kind": "task",
+  "spec_version": 1,
+  "objective": "C-030/C-040/C-055、GR-D06/08。研究用の1パスTに発行前hと次の単発要求を与え、同じ起点から発行した各行為の観測身体とstop-gradient再帰状態で学習する。正しい対応の効果を同予算で比較し、範囲、欠測、成績が劣る条件も報告する。手順はdesign.mdで規定。",
+  "depends_on": ["T09s", "T09a"],
+  "provides": {"single-request-observed-transition-study": "1"},
+  "uses": {"registered-multihistory-campaign": "1", "prospective-full-model-action-contrasts": "1"},
+  "allowed_paths": ["crates/cycle-encoder/", "crates/training-model/", "README.md", "docs/ai-dev/implementation/"],
+  "acceptance": [
+    {"id":"AC1","description":"正しいT09s登録・実訓練由来と意味重みを検証。両研究条件、採点、比較器、seed、分割、位相、予算、版を先に公開して固定。初期prefixを証明し、train外のフィット・testアクセス、偽装seed、未凍結モデル・壊れた出所を拒否。"},
+    {"id":"AC2","description":"t終了後に同じh/pool/historyを二つの候補へ供給、t+1にだけ要求、残り9tickは元方策。発行後のreceipt・結果は予測入力に渡さない。正規512入力、本人由来の2身体と分岐ごとのstopgrad、6目的のmask/分母・係数を使う。32族×16対のtrainで両腕とも32更新。AdamW、順序、6目的とラベル数一致、T以外の全parameterと価値設定の一致、途中冷復元を確認。"},
+    {"id":"AC3","description":"両腕・無訓練重み・trainのみの対照を封印後4validation族×16対、両位相の共有予測と結果を別記録。独立期待値で出生ではない結果の分母・差分MAE・絶対MAE・範囲外下限を復元。拒否/receipt欠測/終点欠測/飽和/通常方策の変化/0差/未判定を残す。合成結果と既出H8全6出力回帰・校正を報告。測定結果の符号はソフトウェア合格条件にはしない。"},
+    {"id":"AC4","description":"独立テスターとレビューが登録、ソース・実行物・モデルのdigest、実学習数、失敗した負例、冷再開と連続の一致、経過・容量、全コマンドと終了コードを確認。NOT_QUALIFIED、LIVE権限なし、非盲検族と未開封testを明記。"}
+  ],
+  "checks": [
+    {"name":"fmt","kind":"command","argv":["cargo","fmt","--all","--","--check"],"timeout_seconds":900},
+    {"name":"clippy","kind":"command","argv":["cargo","clippy","--workspace","--all-targets","--","-D","warnings"],"timeout_seconds":1800},
+    {"name":"workspace","kind":"command","argv":["cargo","test","--workspace"],"timeout_seconds":2400},
+    {"name":"prospective-one-request-study","kind":"command","argv":["cargo","run","--locked","--release","-p","emo-training-model","--bin","single-request-study","--","gate"],"timeout_seconds":7200}
+  ],
+  "return_to_architect_if": [
+    "過去の登録T09s lineageを新規拡張で書き換える必要がある、またはepoch・source key・モデル入力を同じ意味で再現できない。",
+    "R・P・有界readout・損失係数・個体の価値設定の変更が必要。新しい別実験として扱う。",
+    "訓練で通常の六目的を集計できない、隠れたworld値/将来情報に依存する、reset・時刻・maskを分岐で保てない、予算を超える、または必須セルに分母がない。"
+  ],
+  "delivery":"COMMITTED",
+  "max_check_runs":4,
+  "design_record":{
+    "status":"architect_ready; training_validation_and_independent_review_pending",
+    "spec":"emotion-ai-2026-12-08-v2",
+    "inspected_git":"2289d83bd05f8dcc3ba841f768edda7b19dea4a1",
+    "original_registration_sha256":"8963418800863aa951da0044e90ef6bcde6ec95e37df3d828c21a1fe43eb32b7",
+    "original_weights_sha256":"7ee0191cef38e849cbe319214d9ce15e072d44e98e5b005e45ab23ec2be0ec29",
+    "existing_h8_report_sha256":"0d6481e6c38a405bb8a3177e93d137e3712fc5dbb984d8eec4d4b810fd52d7af",
+    "train_seed":713,"train_families":"0..39 with family%10<=7","validation_families":[8,18,28,38],"validation_seed_u64_be_hex":"08c190f49a781814","test_access":false,
+    "training_pairs":512,"validation_pairs":64,"requests":["Eat","Rest"],"policy_after_first_request":"original-policy-with-same-clock-and-exogenous-draws","loss_weights":[1,1,0.5,0.5,0.5,0.25],
+    "primary":"per axis family-macro mean absolute error of observed eat-minus-rest contrast on common support; both axes must beat matched correspondence control and frozen parent to report local improvement; report direction vs train effect lookup and persistence too",
+    "cpu_threads":1,"time_limit_each_process_seconds":7200,"storage_budget_bytes":2147483648,"virtual_memory_budget_bytes":12884901888,
+    "audit":{
+      "train-pins.tsv":"3f87d1a3b30d23baf675ce32b428da8f7de658ac5b6834dafc10a28706d2fd3e",
+      "train-support.tsv":"82e18563fd0b9ec69ee5f117b9bae0c999b2a6380fbd08b3893817bbb59da868",
+      "branch-train.tsv":"bba69833b181eba5f1da272babb0aa49099c06f597b1b527e2242beacb796c52",
+      "branch-support.txt":"b7a0b50e67f717477596cd5cf048d19f5bd6fb04a8de5303cffc31d0e0ce0715",
+      "ordinary-train.log":"442e0ace826513c87c039bb62d7abf06cdabfe5c5efedddd065ab380a96e29b8"
+    }
+  }
+}

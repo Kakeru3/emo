@@ -1,4 +1,5 @@
 use crate::*;
+pub mod single_request;
 use emo_training_data::{Action, Kind, Notice, Observation, Promise, Spec, Stream};
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -8,7 +9,7 @@ pub const ARCHIVE: &[u8] = include_bytes!("../fixtures/workspace-r4.json");
 pub const RECEIPT: &[u8] = include_bytes!("../fixtures/receipt-r3.json");
 pub const RECEIPT_SHA: &str = "47c22457e04f7eb03b22b27dc09ffdb85d5bc9cc7bb87c4eb798f2b1f45ccac7";
 pub const ARCHIVE_SHA: &str = "d9d5164f33bbff48320849d430fc0082b4f1392b2ffee6750bb46fa3ac564f93";
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct History {
     kind: Kind,
