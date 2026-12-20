@@ -109,6 +109,10 @@ cargo run --locked -p emo-interests -- compare crates/interests/fixtures/evening
 
 [目標成立前の関心の参照試験](crates/interests/README.md)で、過去の自発的な訪問と現在知覚した手がかりから候補が生じる過程を調べられる。候補と予測を揃えた対照では、寄り道に見込んだ時間と元の約束への影響も比較できる。
 
+寄り道を選んでから作業が切り替わるまでを追うには、[目的の再評価と実行報告の照合](crates/interests/GOAL_CLOCK.md)を参照する。合成例 `goal_clock` は、上の `compare` と同じ `evening.json` から新しい系列を作り、選択、元の作業の終了、新しい作業の開始を別々に記録する。
+
+[言語処理と目的再評価の起動時刻を調べる手順](crates/goal-load/README.md)では、独立した Cargo ワークスペースで推論を伴わずに事前確認できる。別途、版を固定して一度実測した局所診断では、同じホストで別個体の言語処理が重なった区間と、再評価の予定から起動までの遅れを照合した。正式な P02 は未実施。
+
 ## 合成生活史から学習データを生成する
 
 ```sh
@@ -229,3 +233,5 @@ cargo run --locked --offline -p commitments -- replay crates/commitments/example
 末尾の `7` は受領履歴の版を指定する。7件目でLeeの同意が届き、世界時刻の期限は1000から1400に延びる。出力の `current_terms_revision` は2、本人が寄り道を選んだときの `state.decisions[0].terms_revision` は1で、当時の期限1000が残る。[約束の参照台帳](crates/commitments/README.md)では、6件目までの判断と、8件目で確認する期限内の配達もたどれる。実世界のG04とLIVEは未検証。
 
 この配達例で期限変更が本人の評価にどう反映されるかは、[対象ごとの予測と観測の評価](crates/workspace-core/TARGET_APPRAISAL.md)で確認できる。同じビルド先とプロファイルで `commitments` を先にビルドし、合成例 `target_appraisal` を実行する。
+
+対象が64件を超えたときの記録は、[複数の対象の退避と復帰](crates/workspace-core/ACTIVE_TARGETS.md)で追える。合成例 `active_targets` は単独で動く。遅れて届いた実測で Pat が復帰するとき、前回の評価からの空白をどう扱い、どの対象と入れ替わるかを確認できる。
