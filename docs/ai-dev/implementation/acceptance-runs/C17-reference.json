@@ -1,0 +1,159 @@
+{
+  "acceptance": "C17",
+  "result": "PASS",
+  "profile": "REFERENCE_ONLY",
+  "qualification": "NOT_QUALIFIED",
+  "subjective_experience_verdict": "not_determined",
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "specification": ["VAL-001", "VAL-007", "VAL-011", "C-020", "C-030", "C-035", "C-057", "C-060", "C-080", "R-006", "R-010", "R-011", "R-012", "R-017", "R-018", "INT-005", "INT-008", "INT-009", "INT-010", "GR-D02", "GR-D06", "GR-D07", "GR-D08"],
+  "scenario_matrix_git_blob": "e728c85d9c199176f0284378fdb0b10a4f682336",
+  "scenario": "再帰と時間の分離。同一の合成観測を100 ms刻みで1パスと2パスに与え、両workerの応答を保留したまま初代の書込プロセスを停止し、PostgreSQLを再起動する。両方の応答を回収した後、新しい書込プロセスで処理を再開する。",
+  "assessment": {
+    "task": "T00ar",
+    "decision": "D-T00ar-01",
+    "date_jst": "2026-12-21",
+    "status_baseline_task": "T09y",
+    "status_baseline_commit": "a059d269c9accf7c8bc970dc7126d89c26ce995c",
+    "status_baseline_tree": "92ba144104e3b89d127819513d5abd67bfa010a0",
+    "integration_trials": 1,
+    "excluded_integration_trials": 0,
+    "new_trials": 0,
+    "scope": "T00aqの実行版でF08recurrenceが取得した1組の全版を対象とし、C17の必須条件への違反は0件。T09yはその直後の記録親。実行結果をT09yへ拡張しない。各依存はDONE・COMMITTED。",
+    "status_history": "装置設定はD-T08y-01。planとreportおよび機能の両役報告はC17をNOT_RUNとした。F08recurrenceのDONEは証拠の成立を示す。正式判定はT00arで行い、設計時の11と実行時の表示を保存する。T08yの旧試行は集計外。",
+    "decision_sha256": "82ea7a574a02190799ed31816df5938ac17289d3c94d614ed1a8b3b43b4a52de",
+    "readiness_sha256": "7fa4d16b68003f9f5cd93b144d89b6a9c10b771bfe0f31ff027388c29958295b",
+    "baseline_manifest_sha256": "eb732d4842121f35a11755745c2e0a8390aa16018da1cb932ab922210443935c"
+  },
+  "source": {
+    "task": "F08recurrence",
+    "implementation_commit": "7fb68fa200f6b822db5691d45cf53f9812700c87",
+    "tree": "c1446cfdc4bbf5ced7457fa0f0e5d87855026759",
+    "workflow_task_sha256": "77a5095d814ebe3c6317d7ad17ceb17c3b62e5822afa053f41447fad85787bb1",
+    "workflow_source_sha256": "b70a4ee3644718cafcdb176bf37c6b9b92fe806bbcc98b61504ad297958d943c",
+    "attempt": 1,
+    "check": "recurrence-pg17-release-once",
+    "command": "storage-clock prove-recurrence",
+    "started_utc": "2026-12-20T17:35:24.042474Z",
+    "finished_utc": "2026-12-20T17:35:38.537451Z",
+    "conditions": "D-F08recurrence-01と補足1。2026年12月20日UTCに比較窓の算例を訂正。17時33分50秒に補足を採択し、17時35分00秒に事前再照合、17時35分23.733秒に予約。検査条件と試行枠は不変。予約に補足・採択・事前照合・実行物を結び付け、出生前にplanを保存した。",
+    "run_ref": {
+      "reservation_sha256": "f20365f2a510e8f07ce17d997d0a5af49c36d17fe79ec363bad357d64b931978",
+      "plan_sha256": "0891db08a40304a2ff46600407d39637017ffbfbd6c17938bfb4bfeefb221496"
+    },
+    "evidence": "source、checks、tester、reviewer、gateで割当、実行版、仕様とソースのdigestが一致。登録1回中1件が終了0でpass。両役はpass、必須修正0。reviewerがtesterのSHAを保持。gateは3段階とも有効で通過し、finishは同じ版、tree、ソースで完了。",
+    "private_files_sha256": {
+      "decision.md": "7c04cab735c6b205fcb6fc1960abd20fb1ea4654db30b771a839080f5eb03d3d",
+      "clarification.md": "85e275b3457b3442775507adafb9876fbd25c722a2053a1548a045b3da28e3d2",
+      "accepted-clarification.md": "5e8b91ee9dbaea0b8906dc163d0ca8eb791da20f0441cec96ae11765827a298b",
+      "readiness.md": "c652fcfa0d8a25afda30782311a981362321b333033265fdd1a36fd7d65ffef0",
+      "F08recurrence.json": "8a1af5d41127b7e6df13792f7a01c327d18ee07ca78cffa56e570dcc09ff681c",
+      "preparation.sha256": "dff4e0571435ab54c5baad824bf5912dcab4b94bf70d038e612a9f1de6f72009",
+      "source.json": "c933b6e1c9e8ce44a34ee7944461a8486f1328c75014e89aa46b47f90d3f0355",
+      "checks.json": "a784eaeefc2bcb012429726159f7fb8aebfa87513a479d3a7d39137c534710c0",
+      "check-1.log": "c8c72f7cb6a0f54358ff3cce8605263af318d536e515e8093afe8e781de5824a",
+      "runtime": "a9378140b35f1006224cdeb9a6b231f012725ca932855aeb4306660c352307d2",
+      "tester.json": "5541552bc172dd0929f4e45b76d31c24cf49b350eaa5969788701b636236535d",
+      "reviewer.json": "ace78f613254615a3278291dc6c118c312170e54e0377617e4a231784ef1062a",
+      "gate.json": "920edb17454a6d8d99ba2ffc5ceafaf6b6471a6fc9e1fbd904eb637afc0cf6d1",
+      "finish.json": "860b38f6cdafe84d405ea617c262a56f4cfa5d883361964043917800a45577ac",
+      "checked-inputs.sha256": "3c8230b91b45b20ed1810e78b049c7111e26b783e54dfbc407d9776e8c5e76da",
+      "originals.sha256": "77acef5e109584ee9c337b3b21a89814ae0a68d11a3c106f7eabb3622490518a",
+      "sizes": "a09002c185debceb042438e0da572dcc64b874c2b870fed93acf8d2473d0705c"
+    }
+  },
+  "environment": {
+    "runtime": "単一ホスト。Linux x86_64 LE、Core i9-9900K、利用可能並列度16、RAYON_NUM_THREADS=1。RustとCargo 1.100.1、release、locked、offline、ビルド5並列。Burn Flex 0.22.1 CPU f32。PostgreSQL 17.12、専用Unixソケット、TCP無効、両起動でfsync・synchronous_commit・full_page_writes有効。Raw保存、postcard 1.1.3。",
+    "fixture": "emo.reference-recurrence-clock.v1、synthetic、世界epoch 1。事前ビルドと単体検査は試行外。lib 1件、appraisal 4件、storage-clock 15件が成功。実時間のペース制御なし。",
+    "executable_sha256": "2a0c443a705a6398b9d94cfae60c4c95b427e488431074242f5083f7d49bcc75",
+    "config_sha256": "8c7e27516ec3b725524c356a3dc68a5eef33499b80d653cf7c6d7d6baaed7e60",
+    "build_log_sha256": "c71eb72b588ff2ba6799f630b95e1f5e096c787b440baf296516191074cf4e10",
+    "test_log_sha256": "f30f7dd76edca762fd6517be1a2edc57c1a811502f761e2c7a1dc952b69ecff5"
+  },
+  "checkpoint": {
+    "candidate": "slow16、emo-c040-rtp-v1、full、stage 2、tick 216000。合成、選択、凍結推論に抽選なし。",
+    "training_seed": 713,
+    "input_profile": "emo-c040-synthetic-v1/input24-v1",
+    "input_schema_sha256": "cce5146acd6dbaa6664825cc8b959a7b131d72d4642d7197d87d2c0ee2db6b7a",
+    "manifest_sha256": "aac54bd926dd952512ddca6d517c800a147d1eeb046670125d3cc95a88cdce47",
+    "model_bpk_sha256": "1d84dfb4f6e95f108f983d8e30817e5a0a981e9bbf937a8a853d93451e1798e9",
+    "weights_value_sha256": "eb0e44987f56ad2082f7380b7f627bf5cf7e0ca4ce0aadf4af7a450ecf1c4da2",
+    "before_and_after_inventory_sha256": "27cb0fc2baff745dbd788dbcf51da4269d9d100f2dd2873943f24c7698e161bd",
+    "access": "当時の試行前後の表でmanifest、model、Adam、forward、streamの5ファイルが一致。両writerと最終対照の計3回、load_modelからtraining-modelのManifest::inferenceで完全性、保存位置、重みを検査。旧Train Long 16の末尾と先読み5件、保存forwardを位置検査後に破棄。Adamはハッシュ照合のみ。訓練・再採点・再選定なし。旧候補は不採用のまま。"
+  },
+  "budget": {
+    "check_seconds": 14.495,
+    "supervised_seconds": 14.98,
+    "maximum_rss_kib": 113540,
+    "limits": "1800秒、4 GiB。1680秒、3 GiB、空き1 GiB未満のいずれかで停止する設定。",
+    "report_before_write": {"samples": 60, "peak_estimate_bytes": 120430592},
+    "stdout_including_report": {"samples": 61, "peak_estimate_bytes": 120483840},
+    "basis": "登録時間はchecks、監督等を含む経過と最大RSSはruntime、書込前の推定はreport、最終推定は機能の両役が確認した標準出力による。標本間のピークは不明。停止後の外部目録は1042件、合計120130652 bytes。"
+  },
+  "reconciliation": {
+    "direct": "run_refで予約とplanを特定し、当回の原本目録・長さ表と次の9件を相対名で照合。reportのplan用SHA、7件のreceipts、埋込plan・readbackが各原本と一致。全量保全については当時の目録と両役報告に依拠した。",
+    "trial_files_sha256": {
+      "plan.json": "0891db08a40304a2ff46600407d39637017ffbfbd6c17938bfb4bfeefb221496",
+      "ready.json": "05589c6d488bd4117b2400058b8c801f39031fcf0800ad53165a274fb2e52e10",
+      "writer-1.jsonl": "a869c8b5ec78fd6859a348754963722619e63cbe1a14662add3fe154d1b7a2e4",
+      "boundary.json": "84cb7f74b8cab802de58283a71a53df2f9c25ae8a14bc292928efd0e5585a0c9",
+      "protocol.json": "210a3ac6cc79d0f064137e79a80976494c2e0f2bcc2d502479bbdcd4d5f8b21a",
+      "resume.json": "890d48f3cf5aede6f2a3d4c5990b4ad890a0c5479bd422feb8ec74f1a9c7ecb7",
+      "writer-2.jsonl": "1f12ef2b29974a7cb44dbd802c3af06d6c64fae8669f8df6df98329843193a2a",
+      "readback.json": "2a510e324d028451711c55ff2d46767876a76348e963b15bf258f2de72f68e82",
+      "report.json": "3e4b99c2e4194c78ddc6233a0295235e04a41b4624511caa91627f84e82630f5"
+    },
+    "code": "実行版のcrates/workspace-core/examples/storage_clock/recurrenceを基点とする。write.rsとcycle.rsで書き、readback.rsのScanが別SQLで読み、semantics.rsと上位のaudit.rsで検算する。保存取引はcrates/persistence/src/lib.rs、共有処理はcrates/workspace-core/src/lib.rsを参照。",
+    "runtime_only": "終了時のreadbackは完走。読取専用のRepeatableReadで、両枝の全603版の親、状態本文とACKのSHA、世代、journal、適用位置、outboxと配送、観測bytesと復元行を照合した。ACKには状態本文がなく、毎版の身体・潜在・評価・信用・共有内容の完全照合は実行時の検査に依存する。今回の確認ではDBや旧モデルを開かず、全版の外部再復号はしていない。"
+  },
+  "intervention": {
+    "acks": "両writerの全1206行を連結。前半604行は世代1のt0〜301、後半602行は世代2のt302〜602。各tでone、twoの順にrevision=t+1。全行の開始、各入力ACK、計算、確定、状態ACKを同一ホストのCLOCK_MONOTONIC整数ns順に照合。状態SHAは1206個すべて異なる。energy由来の入力番号とSHAは602組すべて枝間一致。",
+    "delay": "両出生ACK後、初版で発行したpredict-energyを枝ごとに1回claim。再claimはAlreadyClaimed。別々の子が500+1を計算し、返送を保留。readyとprotocolで要求・子・時刻を対応付けた。計算から解放指示までの差はoneで4625083393 ns、twoで4624627484 ns。各保留中に両枝がそれぞれ301回、合計602回の通常確定を完了。",
+    "cut": "両t301 ACK後に初代writerが終了値87で停止。boundaryは各枝とも第302版、30100 ms、energy 501。action-301と自己予測、claim済みの要求が未決。信用とepisodeは各1件、input-2とrecall-301は適用済み。midとslowの途中件数は1と301。入力・状態のSHAはt301 ACKに一致。",
+    "restart": "停止直後とPGのfast shutdown・再起動後の2回、両子の生存と未読出力0を確認。クラスタは同一で起動時刻は変化。pg.rsとmod.rsが停止境界の読取前後と再起動後に利用者表の指紋一致を確認。最終読取前後の指紋一致は別に確認。いずれも採番状態と時点間の一時的変化は対象外。",
+    "resume": "両検査の後に解放、返送、回収。別writerで世代を1から2に進め、旧世代の確定をFenced、要求再取得をPriorEpochで拒否。resumeの両枝はboundaryとreadbackの停止状態に一致。Forwardを含め復元してからt302以降を各301回確定。",
+    "late_reply": "各枝のt302は本人の観測、返信の順に2件適用。readbackの枝別判定を要求のSHAでprotocolに、返信のSHAで入力ACKに結合。受取30200 msで期限1000 msを超え、依存energyも500から502へ変化。候補501は両枝で採用0。confirmは受取を示す。t303の同一返信は既存の番号604と606を返し、重複による追加適用・再発行は0。共通採番の欠番608と610はこの再配送に対応。",
+    "per_branch": {"revisions": 603, "input_acks": 604, "duplicates": 1, "journal_entries": 603, "applied": 603, "unapplied": 0},
+    "waits": "通常周期で外部workerの同期待ちは0。write.rsは開始前に管を閉じ、Stream::stepは局所計算と保存、復帰前に受領済みの返信だけを扱う。待機、再試行、子の回収は周期内にない。この経路と保留中の確定で判定した。worker_waits_in_cyclesは定数。t1前と停止中に監督側の待機があり、DBは同期処理。"
+  },
+  "per_branch_observations": {
+    "clock": "出生t0は入力0、dt=0、初期化のみ。通常602周期では各確定につき時間進行、身体更新、モデルへの1行の入力、三群一組の時間減衰、証拠処理が各1回。論理時刻は100t msで終点60200 ms。停止と追加パスでの時間進行は0。新規イベントの加算と信用は該当する初回だけ。",
+    "body": "静止、立位休息、作業・脅威なし、目的1。負荷と疲労区間は観測、loss・error・conflictは欠測。休息の質0.5、覚醒0.2。身体とmaskを実行時に各版でf64の演算順を揃えた別式と保存バイトで照合。末尾の疲労0.06656527777777596、千分率67、load_trace 0.02496536127524566。",
+    "body_derivation": "比較xは1、301、601の3回。補足1により直前窓はx<t≤x+10、終点602で10+10+1=21周期、残り581周期は比較0。結果y=x+1の負荷窓はy≤t<y+10で同じく21周期。疲労は0.1から毎回0.1×(0.2×(比較数/12)/3600−0.5/900)を加えて0〜1に制限。負荷は0から目標0.5/8+0.2×(新規結果数/8)へ時定数120秒で緩和。602回の検算は末尾と整合。近似値を許容差に使わない。",
+    "latent": "Recovery・Rest、energy、疲労の千分率とmaskを含む入力24。幅512/1024/512、周期1/10/600 tick、時定数2/60/3600秒。実測更新602/60/1回、保持を含む通常1232896座標。周期pの群の時計は100p×floor(t/p) ms、経過は100×(t mod p) ms。末尾の途中poolはmid・slowとも2件と導出。非更新値、部分poolと四分割を含め実行時に検査。",
+    "continuous_control": "本体の計数外で別の連続対照1本をゼロから開始。共通の復元行で602 step進め、各枝の出生込み603版でhiddenとpoolのf32保存バイトが全一致。同じForwardを使うためGRUの別実装との一致は検査していない。",
+    "relevance": "energyに対する持続項はmax(0,(800−energy)/800)。時定数2/120/7200秒、ρ=exp(−0.1/時定数)。初期値0からρ×前値+(1−ρ)×持続項+新規加算を0〜1に制限。新規結果ごとに0.20/0.05/0.01、初回想起はその0.2倍。初回時刻とenergyで再計算した三群は末尾の記録と整合。更新前後と初回・重複の全版照合は実行時。",
+    "final_relevance": [0.6104882869441661, 0.28419871196710483, 0.036973784098993254],
+    "evidence": "t1、301、601でspendとの比較からrecoverを選択。次周期N=2、302、602に501、502、503を観測。action-(N−1)、input-N、result-N、episode-input-Nと本人観測のSHAを対応付けた。軸0のunit-energyに各+1、確信度1。結果の初回加算、信用、episodeはそれぞれ3件。recall-301はinput-2、recall-601はinput-302の想起で、初回加算2件、外部信用0件。",
+    "first_ms": [200, 30100, 30200, 60100, 60200],
+    "replay": "t303はinput-2の同一Outcome・Bindingとrecall-301を各1件再提示。加算・信用・episodeの増分0、減衰は当期1回。実行時に重複排除の記録、significanceと履歴を照合。軸0のEMAは0から0.95×前値+0.05を3回で0.142625、他軸は0。20件かつ600000 msに届かず、比重は8軸各0.125、更新0回。"
+  },
+  "workspace": {
+    "format": "emo.workspace-reference.v1",
+    "normal_passes_one_two": [602, 1204],
+    "including_birth_one_two": [603, 1206],
+    "max_slots_one_two": [2, 3],
+    "capacity": "各版の全パスで時刻100t msを共有。最大2パス。各パスのslot IDは0〜15で一意、版内の和集合は16以内。上限の正例は別の実selector単体検査で20候補から16枠を選び、内容20件を保持。同点で入力を逆順にしても一致し、末尾IDは15。",
+    "audit": "実行時に全パスの内容、由来、公開先available_to、各処理が使った入力slot・局所参照、入力と出力のSHA・内容を照合。身体はself_modelにも公開されるが、選択も結果もない通常周期で使うのはperceptionとpredictionだけ。",
+    "derived_uses": "通常の各パスに2件、選択3周期にmemory・action・self_modelの3件ずつ、結果3周期にself_modelの1件ずつ。実行時に照合した処理の構成からoneは2×602+3×3+3=1216件、twoは2432件と導出。",
+    "handoff": "t301、601でtwoは1巡目のmemory出力を2巡目のslot 2に渡す。predictionは[0,2]で想起した変化を現在値に加え、502、503を予測。actionは[1,2]で負の変化の有無を確認。oneの入力は順に[0]と[1]、予測はともにnull。両枝の推薦はretain、既に選択した行為はrecover。共有が選択やGRUを変える効果は未検証。1・5・30秒の自己予測は未校正で、照合は各枝6件。最後の行為の結果は受領済み。"
+  },
+  "controls": {
+    "basis": "実行時のcontrols.rsとreadbackの全24件を照合。通信8件とtwoの状態16件。条件を変えた採否計算と複製の改変で検査し、実採用・正本への書込・追加試行は0。",
+    "protocol": [
+      "依存500のまま1000 msで適格、1001 msで期限超過。500 msでも依存501で不適格。",
+      "早期解放は順序違反。task、期限、枝の改変は各要求との対応違反。効果の改変は予測値違反で拒否。"
+    ],
+    "state_rejections": [
+      "t2の4件。疲労とimpulseの二重加算を各更新式で検出。信用根拠の改変は証拠不一致、軸の計上済み記録の改変は信用台帳の不一致。",
+      "t301の8件。17枠と3巡は各上限違反。時刻はパス構造、profileは時計・由来、行為入力の付替えは処理との対応、再ハッシュした想起と予測はそれぞれ枠内容と予測値で検出。潜在の追加変更は連続対照とのバイト不一致。",
+      "t302の2件。想起履歴の欠落は適用済み記録、失効結果の採用は受取判定で検出。",
+      "t303の2件。再提示の対応改変は提出した信用根拠、二重減衰は評価更新式で検出。"
+    ]
+  },
+  "limits": [
+    "合成の立位休息、relevance一成分、信用一軸、局所Workspaceの参照条件に限定。Sample生成、一部の選択計算、workerの採否判定には書込側と共通の処理がある。",
+    "通常のworker-rpc全体、OS隔離、電源断、C-080全順序、全評価成分、一般の生活、性能、研究、他の試験ID、2パスの優越と主観的経験は判定しない。",
+    "初回出生とLIVEは独立に資格を確認した1パスの個体を得るまで保留。2パスは実験用。"
+  ]
+}
