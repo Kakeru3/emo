@@ -16,6 +16,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod series;
+
 const ROOT: &str = "/run/media/kakeru/94cde630-4e6a-4414-9e7a-4bb9406fbada/emo-development/trials";
 const ADMIN: &str = "report_owner";
 
@@ -348,6 +350,9 @@ impl Lab {
         Ok(who)
     }
     pub fn initialize(&mut self) -> Result<Value> {
+        self.initialize_profile(false)
+    }
+    fn initialize_profile(&mut self, series: bool) -> Result<Value> {
         let mut version = self.command("postgres");
         version.arg("--version");
         let actual = String::from_utf8(self.launch(&mut version, false)?.wait(true)?)?;
@@ -386,7 +391,11 @@ impl Lab {
             "post-reflection/sql",
             "episode-memory/sql",
             "worker-rpc/sql",
-            "report-coordinator/sql",
+            if series {
+                "report-coordinator/sql/series"
+            } else {
+                "report-coordinator/sql"
+            },
         ] {
             self.sql(&format!("{script}/install.sql"), &[])?;
         }
