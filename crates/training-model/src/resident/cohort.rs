@@ -18,6 +18,7 @@ mod world;
 
 pub use audit::{Entry, Facts, Rule, Sample, Trace};
 pub use contract::Registry;
+pub use forecast::action;
 pub use run::verify_v1;
 pub use stream::{Observations, Rows};
 

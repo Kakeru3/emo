@@ -1,5 +1,7 @@
 //! Both request-conditioned forecasts are sealed against the same origin
 //! before a branch is even created. Reverse-order evaluation has no grant.
+pub mod action;
+
 use super::{
     Entry, Registry, Result, Sample,
     audit::{Input, Outcome, Pair, Prediction},
