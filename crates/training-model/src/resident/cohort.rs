@@ -1,7 +1,7 @@
-//! A prospective, observer-bound training cohort. The roster is data. Only
-//! [Registry] authorizes reading Train, and only [verify_v1] owns the training
-//! and two-request experiment. No teacher, predictor or partial world can be
-//! supplied by the caller.
+//! A prospective observer-bound training cohort. [Registry] authorizes
+//! reading Train. [verify_v1] owns the original one-window and two-request
+//! experiment. [stages] has its own staged training and observation procedure.
+//! Callers cannot supply a teacher, predictor or partial world.
 mod audit;
 mod contract;
 mod evidence;
@@ -10,6 +10,7 @@ mod independent;
 mod input;
 mod learn;
 mod run;
+pub mod stages;
 mod stream;
 #[cfg(test)]
 mod tests;
