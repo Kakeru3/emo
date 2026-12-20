@@ -1,0 +1,29 @@
+[package]
+name = "report-coordinator"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+emo-contracts = { path = "../contracts" }
+episode-memory = { path = "../episode-memory" }
+language-worker = { path = "../language-worker" }
+worker-rpc = { path = "../worker-rpc" }
+clap = { version = "4", features = ["derive"] }
+postgres = "0.19"
+rustix = { version = "1.1.6", features = ["time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tokio = { version = "1", features = ["rt", "net", "time"] }
+
+[dev-dependencies]
+persistence = { path = "../persistence" }
+libc = "0.2"
+rustix = { version = "1.1.6", features = ["fs", "process"] }
+rustls-pki-types = "1"
+tempfile = "3"
+toml = "1"

@@ -36,7 +36,7 @@ fn eligible(output: &Value, claim: &Value) -> Option<String> {
         }
     })
 }
-fn archive(
+pub(crate) fn archive(
     contracts: &Contracts,
     job: &Job,
     material: &Value,
@@ -56,7 +56,7 @@ fn archive(
     Ok((report, selected))
 }
 
-fn reuse_or_issue(
+pub(crate) fn reuse_or_issue(
     contracts: &Contracts,
     job: &Job,
     material: &Value,
@@ -88,6 +88,14 @@ pub fn report(db: &mut Client, rev: i64, executable: PathBuf, model: PathBuf) ->
         )?
         .map(|row| (row.get(0), row.get(1)));
     reuse_or_issue(&contracts, &job, &m, stored, || {
+        // Dedicated publishers may only read a completed archive here. The
+        // owner removes this privilege before enabling durable dispatch.
+        if !db.query_one(
+            "SELECT has_function_privilege(session_user, 'emo_episode.offer(text,bigint,bytea,text)', 'EXECUTE')",
+            &[],
+        )?.get::<_,bool>(0) {
+            return Err("local report issuance disabled for this publisher".into());
+        }
         let mut control = tempfile::NamedTempFile::new()?;
         control.write_all(&serde_json::to_vec(&m["control"])?)?;
         control.flush()?;

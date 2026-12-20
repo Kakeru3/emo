@@ -4,7 +4,7 @@ use crate::Result;
 use emo_contracts::{Contracts, sha256};
 use emo_workspace_core::{FORMAT, Profile, hash, source::Receipt};
 use language_worker::{Control, INTENT, Job, MODEL_ID, OUTPUT, VIEW};
-use postgres::Client;
+use postgres::GenericClient;
 use serde_json::{Value, json};
 
 pub struct Publication {
@@ -17,7 +17,7 @@ impl Publication {
     // Only capture can publish a view. Its workspace ID, writer epoch and UTC
     // stamp attest data the publisher cannot inspect through Core privileges.
     // Reconcile its actual selection with the two immutable, scoped episodes.
-    pub fn load(db: &mut Client, revision: i64) -> Result<Self> {
+    pub fn load(db: &mut impl GenericClient, revision: i64) -> Result<Self> {
         let row=db.query_one(
             "SELECT v.data,s.agent,s.branch,s.run,s.receiver,o.entry,i.entry
              FROM emo_episode.my_views v JOIN emo_episode.my_scope s USING(life)

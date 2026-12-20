@@ -6,6 +6,7 @@ use language_worker::{MODEL_SHA256, OUTPUT, RESULT, TASK};
 use serde_json::json;
 use std::{net::SocketAddr, time::Instant};
 use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
+pub mod response;
 
 async fn connect(address: SocketAddr, keys: &Path, role: &str) -> Result<WorkerClient<Channel>> {
     if !address.ip().is_loopback() {
@@ -35,6 +36,26 @@ fn receive(
     job: &Job,
     result: &Envelope,
     blobs: &Path,
+    admitted: u64,
+    current: impl FnMut() -> Result<Control>,
+) -> Result<Value> {
+    receive_with(
+        c,
+        task,
+        job,
+        result,
+        |digest| Ok(bounded(&artifact_path(blobs, digest)?).map_err(err)?),
+        admitted,
+        current,
+    )
+}
+
+fn receive_with(
+    c: &Contracts,
+    task: &Value,
+    job: &Job,
+    result: &Envelope,
+    read: impl FnOnce(&str) -> Result<Vec<u8>>,
     admitted: u64,
     mut current: impl FnMut() -> Result<Control>,
 ) -> Result<Value> {
@@ -79,7 +100,7 @@ fn receive(
     let digest = reference["digest"]
         .as_str()
         .ok_or("missing output digest")?;
-    let bytes = bounded(&artifact_path(blobs, digest)?).map_err(err)?;
+    let bytes = read(digest)?;
     if safe_integer(&reference["byte_length"]) != Some(bytes.len() as u64)
         || digest != sha256(&bytes)
     {
@@ -135,6 +156,27 @@ pub async fn submit(
     let task = c.verify_envelope(TASK, &raw)?;
     let original = validated_control(&c, input)?;
     job.check(&original).map_err(err)?;
+    let (reply, ticks) = exchange(address, keys, role, raw, deadline, &task).await?;
+    let mut checked = receive(&c, &task, &job, &reply, blobs, original.sim_ms, || {
+        validated_control(&c, input)
+    })?;
+    if Instant::now() >= deadline {
+        return Err("deadline while validating result".into());
+    }
+    checked["result_sha256"] = json!(reply.payload_sha256);
+    checked["scheduler_ticks"] = json!(ticks);
+    checked["mode"] = json!("REFERENCE_ONLY");
+    Ok(checked)
+}
+
+async fn exchange(
+    address: SocketAddr,
+    keys: &Path,
+    role: &str,
+    raw: Envelope,
+    deadline: Instant,
+    task: &Value,
+) -> Result<(Envelope, u64)> {
     let mut client =
         tokio::time::timeout_at(deadline.into(), connect(address, keys, role)).await??;
     let mut request = Request::new(raw);
@@ -158,33 +200,90 @@ pub async fn submit(
             value=&mut call=>break value?.into_inner()
         }
     };
-    let mut checked = receive(&c, &task, &job, &reply, blobs, original.sim_ms, || {
-        validated_control(&c, input)
-    })?;
-    if Instant::now() >= deadline {
-        return Err("deadline while validating result".into());
-    }
-    checked["result_sha256"] = json!(reply.payload_sha256);
-    checked["scheduler_ticks"] = json!(ticks);
-    checked["mode"] = json!("REFERENCE_ONLY");
-    Ok(checked)
+    Ok((reply, ticks))
 }
 
-fn advance_cancel(input: &Path, g: u64, id: &str) -> Result<TaskCancel> {
+/// Original publication bytes and cancellation committed by the publisher.
+/// These must come from its journal, never from the mutable worker directory.
+pub struct CancelTarget {
+    pub task: Vec<u8>,
+    pub view: Vec<u8>,
+    pub intent: Vec<u8>,
+    pub control: Vec<u8>,
+    pub id: String,
+    pub generation: u64,
+}
+
+impl CancelTarget {
+    fn load(&self, c: &Contracts, input: &Path) -> Result<(Vec<u8>, Control)> {
+        let read = |name: &str, expected: &[u8]| -> Result<Vec<u8>> {
+            let path = input.join(format!("{name}.json"));
+            if !path.symlink_metadata()?.is_file() {
+                return Err("cancellation requires regular inputs".into());
+            }
+            let raw = bounded(&path).map_err(err)?;
+            if raw != expected {
+                return Err(
+                    format!("cancellation {name} differs from committed publication").into(),
+                );
+            }
+            Ok(raw)
+        };
+        // Parse exactly the buffers compared under control.lock.
+        let task = read("task", &self.task)?;
+        let view = read("view", &self.view)?;
+        let intent = read("intent", &self.intent)?;
+        let control = read("control", &self.control)?;
+        let live = serde_json::from_value(c.validate_language_control(&control)?)?;
+        Job::validate(c, &task, &view, &intent)
+            .map_err(err)?
+            .check(&live)
+            .map_err(err)?;
+        Ok((task, live))
+    }
+}
+
+fn advance_cancel(
+    input: &Path,
+    g: u64,
+    id: &str,
+    committed: Option<(&CancelTarget, Instant)>,
+) -> Result<TaskCancel> {
     if !valid_id(id) {
         return Err("invalid request ID".into());
     }
+    let check_time = || -> Result<()> {
+        if committed.is_some_and(|(_, end)| Instant::now() >= end) {
+            return Err("cancel deadline".into());
+        }
+        Ok(())
+    };
+    check_time()?;
     let lock = fs::File::options()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
         .open(input.join("control.lock"))?;
-    lock.lock()?;
+    if committed.is_some() {
+        // A durable cancellation already fences use. A busy control writer
+        // must not turn this best-effort notification into unbounded waiting.
+        lock.try_lock()
+            .map_err(|e| format!("cancellation control lock: {e}"))?;
+        check_time()?;
+    } else {
+        lock.lock()?;
+    }
     let c = Contracts::new()?;
-    let bytes = bounded(&input.join("task.json")).map_err(err)?;
-    let t = c.validate_record(TASK, &bytes)?;
-    let mut live = validated_control(&c, input)?;
+    let (bytes, t, mut live) = if let Some((target, _)) = committed {
+        let (bytes, live) = target.load(&c, input)?;
+        let task = c.validate_record(TASK, &bytes)?;
+        (bytes, task, live)
+    } else {
+        let bytes = bounded(&input.join("task.json")).map_err(err)?;
+        let task = c.validate_record(TASK, &bytes)?;
+        (bytes, task, validated_control(&c, input)?)
+    };
     if live.task_sha256 != sha256(&bytes)
         || live.task_id != t["task_id"]
         || live.attempt_id != t["attempt_id"]
@@ -230,14 +329,27 @@ fn advance_cancel(input: &Path, g: u64, id: &str) -> Result<TaskCancel> {
         live.goal_epoch,
         g
     ]))?;
-    match fs::read(&path) {
-        Ok(v) if v != encoded => return Err("cancel ID conflict".into()),
-        Ok(_) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => atomic_write(&path, &encoded)?,
-        Err(e) => return Err(e.into()),
+    if committed.is_some() {
+        match path.symlink_metadata() {
+            Ok(meta) if meta.is_file() && bounded(&path).map_err(err)? == encoded => {}
+            Ok(_) => return Err("cancel ID conflict".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                check_time()?;
+                atomic_write(&path, &encoded)?;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    } else {
+        match fs::read(&path) {
+            Ok(v) if v != encoded => return Err("cancel ID conflict".into()),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => atomic_write(&path, &encoded)?,
+            Err(e) => return Err(e.into()),
+        }
     }
     live.cancelled = true;
     live.cancellation_generation = g;
+    check_time()?;
     atomic_write(&input.join("control.json"), &serde_json::to_vec(&live)?)?;
     Ok(req)
 }
@@ -251,7 +363,32 @@ pub async fn cancel(
     timeout: Duration,
 ) -> Result<Value> {
     let end = Instant::now() + timeout.min(Duration::from_secs(8));
-    let req = advance_cancel(input, g, id)?;
+    let req = advance_cancel(input, g, id, None)?;
+    send_cancel(address, keys, req, g, end).await
+}
+
+pub async fn cancel_until(
+    address: SocketAddr,
+    keys: &Path,
+    input: &Path,
+    target: &CancelTarget,
+    end: Instant,
+) -> Result<Value> {
+    let g = target.generation;
+    let req = advance_cancel(input, g, &target.id, Some((target, end)))?;
+    if Instant::now() >= end {
+        return Err("cancel deadline".into());
+    }
+    send_cancel(address, keys, req, g, end).await
+}
+
+async fn send_cancel(
+    address: SocketAddr,
+    keys: &Path,
+    req: TaskCancel,
+    g: u64,
+    end: Instant,
+) -> Result<Value> {
     let mut client =
         tokio::time::timeout_at(end.into(), connect(address, keys, "coordinator")).await??;
     let mut r = Request::new(req.clone());
@@ -272,7 +409,7 @@ pub async fn cancel(
         return Err("cancel acknowledgment mismatch".into());
     }
     Ok(
-        json!({"disposition":ack.disposition,"worker_boot_id":ack.worker_boot_id,"request_id":id,"task_id":req.task_id,"attempt_id":req.attempt_id,"cancellation_generation":g}),
+        json!({"disposition":ack.disposition,"worker_boot_id":ack.worker_boot_id,"request_id":req.request_id,"task_id":req.task_id,"attempt_id":req.attempt_id,"cancellation_generation":g}),
     )
 }
 
