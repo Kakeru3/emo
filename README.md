@@ -158,7 +158,13 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 
 研究用の `gate` は出力先を作成し、`prefix` から登録・訓練・評価まで進む。点検のために起動せず、実施済みのvalidationを繰り返さない。出生資格は `NOT_QUALIFIED`、LIVEの実行権限はなく、testは未開封のまま維持する。
 
+ここでの「未開封」は T09t の研究範囲を指す。test 族の生成・読込・訓練・選択・採点は同研究で行っていない。[過去の系列生成](docs/ai-dev/implementation/verification.md)や通常のソフトウェア試験では test 族も扱う。
+
+食事と休息を要求した後の[栄養・疲労の変化量を学ぶ検査](crates/training-model/profiles/body-delta-v1.md)では、未学習の親モデルを固定する。[1パス親モデルの学習と再開](crates/training-model/profiles/parent-training-v1.md)は新しい保存先で連続学習と別プロセスからの再開を比べる。両者の接続と予測精度の評価はこれから行う。
+
 固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)
+
+[リンゴを一度だけ譲渡した後の在庫と結果応答](crates/minecraft-probe/fixture/inventory-loss-v1.md)では、応答の通過・破棄と結果の帰属を分けて調べる。「後日の実機取得案」は T07p の合成検査時点の区分。別途実施した実機の一組でも、再接続後の個数は整い、操作の結果は両方とも `UNKNOWN` に留まった。
 
 実験者は特定の確定版について注釈を追加し、訂正を含む来歴をFirefoxで確認できる。記録者、権限の設定、テスト用DBの起動方法は[注釈UIの手順](crates/observer/annotation/README.md)に記載した。
 
@@ -175,6 +181,10 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 ## 別プロセスの言語workerを使う
 
 [Worker RPCの実行手順](crates/worker-rpc/README.md)から、ローカルのCoordinatorとworkerを別プロセスで起動し、相互TLSによる認証、発話候補の取得、期限切れ、取消しを試せる。
+
+[1パスの確定済み自己説明を私有宛先へ届ける手順](crates/report-coordinator/README.md)は独立した Cargo ワークスペースを使う。専用の PostgreSQL 17.12 で1生活につき1版を登録し、発行側による worker 応答原文の保存、根拠のある区間の提示、宛先の相手による受領、復旧を追う。T10c の通信試験ではモデルファイルがなく失敗応答を受けた。提示・受領の確認には合成提案を使った。
+
+[2生活の準備と実モデルの提案を調べる手順](crates/report-coordinator/REAL_REPORT.md)で `setup-check` が行うのは依頼発行前の確認まで。別途登録した実測では、発話を依頼した個体が推論中に次の行動を終え、旧版の提案が相手に提示されなかった例を確認した。実測の再取得はしない。
 
 単一プロセスで合成の計画を受領時と利用直前に再審査するには、[`review-plan` の手順](crates/worker-rpc/README.md#local-plan-review)を使う。
 
