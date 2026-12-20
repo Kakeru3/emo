@@ -1,0 +1,70 @@
+{
+  "id": "emo.c040.parent-training.v1",
+  "design": "emotion-ai-2026-12-08-v2",
+  "schema_version": 2,
+  "authority": {
+    "purpose": "software_verification",
+    "qualification": "NOT_QUALIFIED",
+    "subjective_experience_verdict": "not_determined",
+    "experience_credit": 0,
+    "research": false,
+    "evaluation": false,
+    "live": false,
+    "birth": false,
+    "further_training": false
+  },
+  "input": {
+    "generator": "emo-c040-synthetic-v1",
+    "kind": "short",
+    "history": 81,
+    "family": 1,
+    "split": "train",
+    "ticks": 1200,
+    "dataset_seed": 713,
+    "step_ms": 100,
+    "cycle_profile": "sha256:ee6348d265e8c57a457a68f2521ad0a1fe5db0443b0a4a5d68e38e5b72a05740",
+    "cycle_fields": "Use the pinned cycle512-v1 event token, prediction authorization, block pairs, origins, denominators, clipping, recall ordering and synthetic adapter only.",
+    "event_vocabulary": ["UNKNOWN","body_observed","work_progress","promise_awaiting","promise_kept","promise_missed","partner_reply","task_receipt","heard_notice","saw_notice","body_emergency","action_result"],
+    "encoding": "MaskCurrentReceipt removes current task_receipt events and action acceptance value and mask. Linear(32,128) + tanh, mean and max over remaining events. Absent values are [0,0]. IDs, hidden generator state and labels never enter vectors.",
+    "blocks": [["events",0,256],["body",256,32],["goals",288,64],["recall",352,128],["action",480,32]],
+    "transition_action": "current input.action one-hot",
+    "actions": ["work","cooperate","ask","explore","eat","rest"]
+  },
+  "output": {
+    "horizons_ticks": [10,50,300,6000,36000],
+    "channels_within_horizon": ["nutrition","fatigue","goal_progress","task_succeeded","promise_kept","partner_observed_response"],
+    "readout": "bounded::readout. First three use gain = 1-exp(-seconds/60) toward sigmoid from current fraction, gain 1 with missing current. Remaining three are logits.",
+    "labels": "Observed at target tick only. Fractions divide by 1000. Kept=1, Missed=0, Awaiting absent. Unobserved and beyond end absent."
+  },
+  "model": {
+    "version": "emo.c030.parent.single-pass.v1",
+    "backend": "burn-0.22.1-flex-cpu-f32",
+    "rayon_threads": 1,
+    "profile": "full",
+    "passes": 1,
+    "model_seed": 20261220,
+    "initialization": "Fresh process, seed training device, LinearConfig(32,128), Model::with_encoder, materialize all 56 by Burn module field order encoder,pools,cross,cells,transition,short,long,receipt. Hash before opening input.",
+    "group_widths": [512,1024,512],
+    "period_ticks": [1,10,600],
+    "tau_seconds": [2,60,3600],
+    "schedule": "Only fast and projection. Previous peers detached. Mean/max/last/four submeans pooled. Detach between windows, carry history, h and pools.",
+    "windows_ticks_inclusive": [[1,200],[201,400]],
+    "group_updates": [400,40,0]
+  },
+  "training": {
+    "loss_order": ["future_body","observed_task_outcome","goal_progress","partner_observed_response","evidence_reconstruction","latent_transition"],
+    "weights": [1,1,0.5,0.5,0.5,0.25],
+    "loss": "Masked per-term means. Huber delta 1 on fractions and latent, binary cross entropy on logits. Task includes promise. Current receipt teacher only if observed. Latent target is detached h ten ticks later within this window with any nutrition, fatigue or project observation. Zero support omitted. No AdamW update if all absent, no publication without prediction, receipt and latent.",
+    "optimizer": "AdamWConfig::new() in Burn 0.22.1",
+    "learning_rate": 0.001,
+    "steps": 2,
+    "paths": ["encoder","cells.0","cross.0","transition","short","long","receipt"]
+  },
+  "storage": {
+    "series": "A designated continuous call. B comparison only, fresh start then second call from window 1 in a new process.",
+    "records": ["emo.c040.parent-registration.v1","emo.c040.parent-window.v1","emo.c040.parent-seal.v1"],
+    "format": "BurnPack v1 name sorted, contiguous row-major F32 little-endian. Shapes and run-local IDs in each manifest. Both moments match model path, ID and shape. UInt time = window number.",
+    "semantic": "SHA-256 of each exact tensor byte string by name and shape, omit run-local ID from cross-run comparison. Also checkpoint::weight_hash and Encoder::linear_digest. Forward and source canonical JSON. Loss is F32 bits as u32.",
+    "restore": "Same executable, named sources and settings. Require external issuance hashes for registration, all completed windows and seal when present. Replay only approved prefix, check exact bytes and masks, load verified bytes then re-export. Only sealed A exposes a frozen model. Probe from zero on Train ticks 1..10."
+  }
+}

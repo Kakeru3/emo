@@ -2,6 +2,7 @@
 pub mod body_delta;
 #[cfg(feature = "wgpu")]
 pub mod gpu;
+pub mod parent_training;
 use super::*;
 use burn::optim::{AdamWConfig, ModuleOptimizer};
 use checkpoint::{file_hash, publish, weight_hash};
