@@ -160,7 +160,11 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 
 ここでの「未開封」は T09t の研究範囲を指す。test 族の生成・読込・訓練・選択・採点は同研究で行っていない。[過去の系列生成](docs/ai-dev/implementation/verification.md)や通常のソフトウェア試験では test 族も扱う。
 
+**親と身体予測を別々に検査した時点（T09b・T09f）**
+
 食事と休息を要求した後の[栄養・疲労の変化量を学ぶ検査](crates/training-model/profiles/body-delta-v1.md)では、未学習の親モデルを固定する。[1パス親モデルの学習と再開](crates/training-model/profiles/parent-training-v1.md)は新しい保存先で連続学習と別プロセスからの再開を比べる。両者の接続と予測精度の評価はこれから行う。
+
+**接続後（T09k・F09parent）**　[学習した親と身体予測の復元手順](crates/training-model/profiles/parent-delta-v1.md)では、1パスの親を新たに訓練・封印し、親の重みを固定して身体予測だけを更新した。別プロセスで同じ親と更新前後の身体予測を復元すると、訓練用の履歴（Train）で予測が一致した。未知の履歴での精度は未判定。採用版の試行枠は使用済みで、保存物を再訓練や採点に使わない。
 
 固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)
 
@@ -185,6 +189,10 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 [1パスの確定済み自己説明を私有宛先へ届ける手順](crates/report-coordinator/README.md)は独立した Cargo ワークスペースを使う。専用の PostgreSQL 17.12 で1生活につき1版を登録し、発行側による worker 応答原文の保存、根拠のある区間の提示、宛先の相手による受領、復旧を追う。T10c の通信試験ではモデルファイルがなく失敗応答を受けた。提示・受領の確認には合成提案を使った。
 
 [2生活の準備と実モデルの提案を調べる手順](crates/report-coordinator/REAL_REPORT.md)で `setup-check` が行うのは依頼発行前の確認まで。別途登録した実測では、発話を依頼した個体が推論中に次の行動を終え、旧版の提案が相手に提示されなかった例を確認した。実測の再取得はしない。
+
+[同じ生活で複数の自己説明を依頼する手順](crates/report-coordinator/SERIES.md)（T10e）では、1件用と別の専用 DB を用意し、確定版を毎回指定する。次版の発行には、前の依頼が条件を満たしたことを確かめて発行枠を閉じる操作（退役）が必要になる。相手による提示文の個別受領は、退役の前でも後でもよい。
+
+T10d の2生活の準備検査では発行0件。[同じ生活の版3・5を調べる手順](crates/report-coordinator/REAL_SERIES.md)の `setup-check` は両版で依頼を発行し、配送権を消費せずに終える。手順中の「未実施」はこの準備検査（T10f）時点。その後、別に承認した F10series の1組で実モデルが2件を生成し、同じ相手が両方を受領した。再取得・追加検算の枠は残っていない。
 
 単一プロセスで合成の計画を受領時と利用直前に再審査するには、[`review-plan` の手順](crates/worker-rpc/README.md#local-plan-review)を使う。
 
