@@ -99,6 +99,15 @@ cargo run --locked -p observer --bin emo-observer -- --agent example --branch ma
 
 合成資料の[対象評価と配達の約束](crates/observer/README.md#対象評価と配達の約束をたどる)は、DBを使わず専用画面 `emo-appraisal-observer` で読める。「本人の約束」で評価版7のFとXを比べると、変更への同意が届いたFでは期限が世界1400 msに延び、未着のXでは1000 msのままで履行の確認を保留している。
 
+[Workspace の共有・想起と行為の結果をたどる](crates/observer/README.md#workspace-の共有想起と行為の結果をたどる)には、専用 DB の書込みを止めて読取役が取得した合成資料を使う。次はローカル管理者が DB 接続情報のない端末で閲覧する例。所有者専用の資料の実絶対パスを `WORKSPACE_SOURCE` に、取得時に別保管した SHA-256 を `WORKSPACE_SHA256` に設定する。
+
+```sh
+cargo run --locked --offline -p observer --bin emo-workspace-observer -- \
+  --source "$WORKSPACE_SOURCE" --source-sha256 "$WORKSPACE_SHA256" --port 0
+```
+
+端末に出る URL は共有せず、専用の Firefox で開く。校正ありの例で版4の「比較実験」を見ると、3条件とも同じ記憶を検索し、TwoPass の2回目だけが想起を予測と行動案に使ったことを確認できる。再考の推薦は未送信。実際の行為と結果は元の生活史でたどる。
+
 [停止後の再観測](crates/minecraft-probe/fixture/planned-pause-v1.md)と[再出現後の記憶の検索](crates/episode-memory/RESPAWN_RECALL.md)には当時の私有資料を使う。
 
 ## 関心が選択に与える作用を比較する
@@ -140,6 +149,8 @@ Minecraftの専用世界でリンゴの使用を調べる手順は二つある�
 - [使用開始から完了・途中解除まで](crates/minecraft-probe/fixture/use-route-v1.md)で、本人の操作がサーバーのどの処理まで進んだかを追う。
 - [食料と主手の所持数の書き込み](crates/minecraft-probe/fixture/use-effects-v1.md)で、サーバーが変更した値と本人が受け取った値を照合する。別の原因による変更や、食料の更新より後に所持数の更新が届く例も確認できる。
 
+[食事の選択と未投入の意図の保存](crates/minecraft-probe/fixture/own-preflight-v1.md)は、ゲームに接続せず合成入力で調べた。食料点20では観察を選び、6では食事を選んでリンゴ1個を消費する意図を保存した。専用 PostgreSQL 17.12 を新設し、即時停止・復旧まで行う試験は承認済みの登録に限る。ルートで `own-deadline` をビルドし、別の workspace にある probe で nightly を使う。専用試験の引数は `--test own_preflight private_pg17_own_preflight -- --exact --ignored`（抜粋）。
+
 ## 三つの時間尺度のモデルを訓練する
 
 [学習・再開・評価の手順](crates/training-model/README.md)から、合成生活史を使ったBurnのCPU学習を実行できる。標準形状は512/1024/512次元。小規模profileでは三つの段階と復元後の更新を短時間で試せる。保留した生活史での予測と対照の評価結果、重み・optimizerの保存先を記録する。
@@ -165,6 +176,11 @@ cargo test --locked --offline -p emo-training-model --lib single_request::reader
 食事と休息を要求した後の[栄養・疲労の変化量を学ぶ検査](crates/training-model/profiles/body-delta-v1.md)では、未学習の親モデルを固定する。[1パス親モデルの学習と再開](crates/training-model/profiles/parent-training-v1.md)は新しい保存先で連続学習と別プロセスからの再開を比べる。両者の接続と予測精度の評価はこれから行う。
 
 **接続後（T09k・F09parent）**　[学習した親と身体予測の復元手順](crates/training-model/profiles/parent-delta-v1.md)では、1パスの親を新たに訓練・封印し、親の重みを固定して身体予測だけを更新した。別プロセスで同じ親と更新前後の身体予測を復元すると、訓練用の履歴（Train）で予測が一致した。未知の履歴での精度は未判定。採用版の試行枠は使用済みで、保存物を再訓練や採点に使わない。
+
+**新しい合成生活で本人の観測から学ぶ**　次の二つは既知の Train を使うソフトウェア検査。括弧内は `cargo run` の引数の抜粋。実行には各手順の許可と予算の確認、Linux での CPU 専用 release ビルド、空の専用 `TMPDIR` が必要で、検査ごとに新しい記録を作る。
+
+- [食事か休息を一度だけ要求した場合の予測](crates/training-model/profiles/cohort-train-v1.md)（`--example verify-cohort -- verify-v1`）では、Long 0 の先頭200行で1回学習し、別の生活 Long 5 で1秒先の栄養と疲労が予測式の表現範囲に収まるかを調べる。
+- [学習の再開と凍結後の復元](crates/training-model/profiles/cohort-stages-v1.md)（`--bin cohort-stages -- verify-v1`）では、Long 0 で新たに学習を始め、fast の再開と連続学習を比べる。fast と mid の各段階で、保存後に復元した予測も照合する。
 
 固定したMinecraftで、実プレイヤーによるブロック設置とアイテムの受け渡し、応答喪失時の保存・再接続を試せる。[専用世界の実行と証拠の読み方](crates/minecraft-probe/WORLD_ACTIONS.md)
 
