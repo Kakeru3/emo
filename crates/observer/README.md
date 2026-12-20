@@ -202,3 +202,139 @@ cargo run --locked --offline -p observer --example verify_appraisal -- verify
 正式例と読取を再生成し、準備済みの原本、pin、実行物に照合します。通常入口での改変拒否、HTTP の異常な指定、作業用コピー交換後の表示、選択と履歴、広幅・狭幅の実画像、全42画面の可視表、10原本の実ダウンロードを検査します。再起動後は新しいプロファイルで旧認証経路の拒否、代表点と全保存内容を再確認します。
 
 `verify/report.json` に結果と照合値、`verify/first` と `verify/restart` に操作と可視文字列の `actions.jsonl`、HTTP の結果、PNG と保存ファイルが残ります。`verify/first` の `forecast-result.png` と `narrow-forecast-result.png` では、発行の説明と価値誤差の見出しの間に両時計の7段階が並びます。`actions.jsonl` の `clock_layout` で要素の順と表示位置を照合できます。画像で長い ID と凡例、選択とフォーカス、表と比較の重なりや欠けを確認し、終了後に子プロセスと待受が残っていないことを確認してください。失敗時も既存の領域を上書きせず、新しい空の証跡先を割り当てて準備からやり直します。証拠は Git に含めません。
+
+## Workspace の共有・想起と行為の結果をたどる
+
+`emo-workspace-observer`（workspace-observer 1）は、確定した一つの合成生活史と、同じ原状態を再生した3条件をローカルの管理者が読む画面です。専用 DB から Rust の `workspace_snapshot` で一度資料を取得します。以後は資料と別に保管した SHA-256 で検証して開けます。起動時も閲覧中も、閲覧サーバーに DB やモデルは不要です。
+
+全条件が **合成 REFERENCE_ONLY / NOT_QUALIFIED** です。主観的経験は **not_determined** です。2パスと想起遮断は研究専用で、各分岐の状態、経験信用、学習を合流しません。初回 LIVE には独立に資格確認した1パスの TRAINED_CORE が必要です。この画面は C15 の共有内容・自己推定・原本と C17 の利用・同時刻の一部を扱います。潜在状態全体、外部 worker の遅延と再起動、介入、因果検定、資格、出生・LIVE の判定は対象外です。
+
+### 合成例の生成と権限設定は DB を変更する操作です
+
+すでに通常の v2 原履歴と3条件の派生枝がそろっていれば、生成を省いて権限を確認します。使えるのは管理者が全対象と両校正資料を読む権限を持つ、ローカル Linux の専用 PostgreSQL 17.12 と専用 DB です。共有・本番・過去の試験・研究登録付きの DB は使いません。作成側のロールを `ws_owner`、DB 名を `wsdata` とした例です。
+
+- 管理者本人が所有する環境で、port 5432、listen_addresses 空、unix_socket_directories には本人所有 0700 の実ディレクトリを一つ指定し、fsync・synchronous_commit・full_page_writes をすべて on にします。パスワード不要の Unix socket 認証はこの管理範囲内に限定します。
+- 作業ツリーとビルド先の外に本人専用の新しい 0700 ディレクトリを用意します。以下の `/PRIVATE` と `/PRIVATE/socket` はそれぞれ実際の絶対パスに置き換えてください。接続設定・原資料・確認値をログや Git に残さないでください。
+- 同じ checkout の直下、同じビルド先で、各コマンドの成功を確認しながら進めます。新しい DB を使う場合は `init` と `step` が原状態と世界に書き込み、`derive` が派生枝に書き込みます。既定の raw ストレージを使います。受信予約を有効にした DB、anchored、研究登録や v1 は対象外です。
+
+```sh
+umask 077
+export EMO_WORKSPACE_PG_SOCKET=/PRIVATE/socket
+export EMO_WORKSPACE_PG_DB=wsdata
+export EMO_WORKSPACE_PG_READER=ws_reader
+export EMO_DATABASE_URL="host=$EMO_WORKSPACE_PG_SOCKET port=5432 dbname=$EMO_WORKSPACE_PG_DB user=ws_owner"
+cargo build --locked --offline -p reference-run --bin reference-run
+cargo build --locked --offline -p emo-workspace-core --bin emo-workspace-core --example workspace_snapshot
+bin="${CARGO_TARGET_DIR:-target}/debug"
+"$bin/reference-run" init fit life
+"$bin/reference-run" step fit life a
+"$bin/reference-run" step fit life b
+"$bin/reference-run" init hold life
+"$bin/reference-run" step hold life a
+"$bin/reference-run" step hold life b
+"$bin/reference-run" init subject life
+"$bin/reference-run" step subject life a
+"$bin/reference-run" step subject life b
+"$bin/emo-workspace-core" calibrate fit life 2 hold life 2 > /PRIVATE/calibration.json
+"$bin/emo-workspace-core" derive subject life one-pass 5 --calibration /PRIVATE/calibration.json
+"$bin/emo-workspace-core" derive subject life two-pass 5 --calibration /PRIVATE/calibration.json
+"$bin/emo-workspace-core" derive subject life block-recall 5 --calibration /PRIVATE/calibration.json
+unset EMO_DATABASE_URL
+```
+
+`calibrate` は別々の2履歴から、選択、受理、次の観測を読み取ります。未校正の例なら対象だけを生成し、`calibrate` を省き、各 `derive` と照合コマンドから `--calibration` とその値を外します。
+
+次の SQL は同じ専用 DB で DB 管理者が実施する権限変更です。PUBLIC からの剥奪は他ロールにも影響します。読取役は非所有・非特権で、他ロールへの所属なしとし、public スキーマの CREATE、他の表への権限や書込権限を与えません。
+
+```sql
+CREATE ROLE ws_reader LOGIN;
+ALTER ROLE ws_reader SET default_transaction_read_only = on;
+REVOKE TEMPORARY ON DATABASE wsdata FROM PUBLIC;
+GRANT USAGE ON SCHEMA emo_store, emo_reference_world TO ws_reader;
+GRANT SELECT ON emo_store.agent_heads, emo_store.core_frames, emo_store.input_journal,
+  emo_store.applied_inputs, emo_store.outbound_messages, emo_store.dispatch_claims,
+  emo_store.dispatch_receipts, emo_reference_world.receipts TO ws_reader;
+```
+
+### 書込みを止め、読取役で照合・取得する
+
+書込み・権限変更・スキーマ変更を停止し、準備済みトランザクションが残っていないことを確認します。複数接続で対象を照合するため、取得前後に head・writer・根拠を確認しても単一取引のスナップショットは保証できません。設定の変更や再起動も避け、以下の確認が終わるまで静止状態を保ちます。
+
+**取得直前と取得終了後の2回、クラスタ管理者が全 socket 先を照合します。** PostgreSQL 17.12 の `unix_socket_directories` を読める既存の管理者（スーパーユーザーまたは `pg_read_all_settings` の権限を持つロール）が、指定した Unix socket から同じ DB に接続し、非公開の端末で次を実行します。DB や表の所有権だけではこの設定を読めません。`ws_reader` には追加権限を与えません。
+
+以下は psql 17 で、取得と同じ `EMO_WORKSPACE_PG_SOCKET` を照合に使う例です。接続情報やパラメータをログに残さない環境で行います。
+
+```sql
+\getenv expected_socket EMO_WORKSPACE_PG_SOCKET
+SELECT current_setting('unix_socket_directories') = $1
+   AND inet_client_addr() IS NULL AND inet_server_addr() IS NULL
+   AND current_setting('listen_addresses') = ''
+   AND current_setting('port') = '5432' AS socket_ok
+\bind :expected_socket
+\g
+\q
+```
+
+`socket_ok` が `t` の場合だけ進みます。`unix_socket_directories` の値全体が指定した単一の実パスと一致する必要があります。確認不能・不一致なら取得を中止し、取得後に判明した場合も資料を使用しません。取得中は管理者を含む他ロールの接続をすべて閉じます（待機中も含む）。
+
+`workspace_snapshot` は接続前と取得の前後に、指定ディレクトリの実パス・本人所有・0700 と、その直下の `.s.PGSQL.5432` の種別・所有者を検査します。読取役で実際の Unix 接続、TCP 待受なし、ポート、版、永続化と読取専用の設定、権限を照合します。次の `recompute`、`verify`、`report-view` は任意の追加照合です。
+
+```sh
+export EMO_DATABASE_URL="host=$EMO_WORKSPACE_PG_SOCKET port=5432 dbname=$EMO_WORKSPACE_PG_DB user=$EMO_WORKSPACE_PG_READER"
+"$bin/reference-run" recompute subject life 4
+"$bin/emo-workspace-core" verify subject life two-pass 5 --calibration /PRIVATE/calibration.json
+"$bin/emo-workspace-core" report-view subject life two-pass 4 --calibration /PRIVATE/calibration.json
+unset EMO_DATABASE_URL
+cargo run --locked --offline -p emo-workspace-core --example workspace_snapshot -- \
+  --agent subject --branch life --through 5 --fit fit life 2 --heldout hold life 2 \
+  --out /PRIVATE/session.json
+```
+
+管理者が上の `socket_ok` をもう一度確認して切断し、取得用の環境変数を解除します。
+
+```sh
+unset EMO_WORKSPACE_PG_SOCKET EMO_WORKSPACE_PG_DB EMO_WORKSPACE_PG_READER
+```
+
+- 取得には `EMO_WORKSPACE_PG_SOCKET`（ASCII 英数字と `_./-` だけの絶対実パス）、`EMO_WORKSPACE_PG_DB` と `EMO_WORKSPACE_PG_READER`（ASCII 英字か `_` で始まり英数字と `_` で計63字以内）を使います。既存資料から取得だけを行う場合も、上で示した3変数を設定します。
+- 対象の個体・枝・要求は ASCII 英数字で始まり英数字と `_.:-` で計100字以内。`reference.init` で始まる通常の `emo.reference-run.v2` の版1から `--through`（1〜16）までを収録します。校正時は `--fit` と `--heldout` それぞれに個体・枝・選択版を指定し、各選択版の2版先までを同じ上限内で取得します。対象と両校正には別々の個体・枝の組が必要です。未校正は両方を省きます。
+- 出力は新規 0600 の通常ファイル一つです。資料は末尾 LF 込み8 MiB 以内、個別原文は1 MiB 以内です。大きい場合は短い範囲で再取得します。成功時の標準出力の `bytes` は全長、`originals` は資料自体を除く原文の総数、`through` は収録上限です。**`sha256` の小文字64桁を資料とは別に安全に保管してください。** 後から資料自身で確認値を更新すると取り違えを検出できません。両方を書き換えられる相手に対する署名ではありません。
+
+### 資料を起動し、版ごとの使い道をたどる
+
+DB への接続情報を持たない端末で、別に保管した確認値を `WORKSPACE_SHA256` に設定し、同じ checkout から次を実行します。資料は本人が所有する 0700 ディレクトリ直下の単一の 0600 通常ファイルを実絶対パスで指定します。リンクは使えません。
+
+```sh
+cargo run --locked --offline -p observer --bin emo-workspace-observer -- \
+  --source /PRIVATE/session.json --source-sha256 "$WORKSPACE_SHA256" --port 0
+```
+
+取得時には原状態と派生の全版を再計算し、起動時には別保管の確認値と厳密な JSON、原文、各版の関係、共有・使用、推定と結果を照合します。Core の復元は取得時だけです。全件を確認後に端末に一度表示される 127.0.0.1 の管理用 URL を、同期のない専用 Firefox プロファイルで開きます。ポートは省略時も自動です。管理用 URL を知るローカル利用者は全原本を取得できます。端末・閲覧履歴・画像・保存先を私有領域に限定し、URL を共有しないでください。
+
+1. **現在** は収録上限です。**時間をたどる** で原版を選び、条件・回・注目する枠の種類や処理を選んで「表示する」を押します。前後の版、条件や回のリンク、再読込やブラウザの戻る操作でも選択をたどれます。Tab と Enter でも移動できます。同じ時刻の選択版と受理版は別々です。経過時間、原入力、経験信用は各版で一度だけ数えます。
+2. **比較実験** は同じ原版を再生した3列です。例の版4で `recall`、`prediction`、`action` に注目します。過去の `result.a` を検索し、TwoPass の2回目だけが想起を再共有する経路を追えます。次回見積り 898 と再考の推薦は未送信です。原意図 `action.b` と受理は元の生活史で確かめます。OnePass に2回目はなく、BlockRecall でも記憶検索は残ります。
+3. **入力順と行き先** で枠番号（0始まり）と実際の使用先を往復します。回は1始まりです。共有可能先と未実行の処理は、使った枠や局所入力と区別します。入力一式と出力から同版の `blobs` に移動できます。検索欄には行為・入力 ID や完全な SHA-256 を入力します。同じ ID や内容が校正履歴や複数の処理にあるときは、版と所属ごとに選びます。
+4. **行為前の自己予測** では発行と受理を区別します。例の版2では30秒後の予測が 899。版3で結果を受理しても誤差はまだ出ません。後続版へのリンクから版4の「前回発行と今回の観測」を見ると初めて誤差 0 を確認できます。観測なし、予測値なし、受理前は別の状態です。限定自己推定は最終回の観測に基づく言語用の読出しで、発話や worker への送信原文は未収録です。
+5. **原本一覧** は後続版・校正元を含む全期間の索引です。「全文」で該当する原文を開き、「保存」で元の全バイトを個別に保存します。限定投影は読出し時に再構成した通常の `report-view` の整形 JSON と末尾 LF です。表示の折返しや表の抜粋をコピーする代わりに保存リンクを使い、`sha256sum` と `wc -c` で確認します。保存バイトの SHA-256、派生の親に使う H(frame)、H(blob) は別の欄です。H は JSON を Value 化して再出力した場合の SHA-256 です。
+6. 端末で Ctrl+C を押して停止します。起動中は検査済みの全バイトをメモリに固定します。再開時は同じ資料と別保管の確認値で再検証し、新しい URL から版・条件・回を選び直します。以前の URL は失効します。
+
+### 単体検査
+
+```sh
+cargo test --locked --offline -p emo-workspace-core --example workspace_snapshot -- --nocapture
+cargo test --locked --offline -p observer --bin emo-workspace-observer --example verify_workspace -- --nocapture
+```
+
+### Workspace の実検査（専用の新しい試験環境に限る）
+
+運用中の DB からの収録や閲覧とは別の手順です。既存データ・モデル・研究環境の設定を渡さず、Linux の本人 UID（非 root）、umask 077、外部通信を絶った loopback のみのネットワークで行います。Rust 1.100.1、PostgreSQL 17.12 の EMO_PG17_BIN（initdb、pg_ctl、postgres を含む実ディレクトリの絶対パス）、PATH に Firefox 161.0.1 と geckodriver 0.37.1 が必要です。専用の CARGO_TARGET_DIR と同じ SSD 上でリポジトリ・target の外に空で本人専用の 0700 ディレクトリを新設し EMO_WORKSPACE_PROOF_ROOT に実絶対パスで指定します。EMO_WORKSPACE_TEST_SOCKET には当回専用の別の空の 0700 ディレクトリを短い実絶対パスで指定します（ASCII 英数字と / _ . - のみ、例 /tmp/emo-ws-XXXXXX を mktemp -d で作成）。全検査列で新しい証拠先を使います。
+
+```sh
+cargo build --locked --offline -p reference-run --bin reference-run
+cargo build --locked --offline -p emo-workspace-core --bin emo-workspace-core --example workspace_snapshot
+cargo build --locked --offline -p observer --bin emo-workspace-observer --example verify_workspace
+cargo run --locked --offline -p observer --example verify_workspace -- prepare
+cargo run --locked --offline -p observer --example verify_workspace -- verify
+```
+
+prepare は証拠先の pgdata で初期化・生成・読取権限設定を行います。A は校正あり5版、B は未校正の claim 停止6版、C は A の先頭2版です。独立採取した原本、CLI 応答、読取前後の論理内容と取得ファイルを照合し DB を停止します。verify は同じ証拠先で DB 停止と実行物・原本の一致を確認し、通常サーバーと新しい Firefox を起動して検査します。prepare/ と manifest.json に取得・照合の根拠、verify/ に拒否・操作・再開、PNG、実ダウンロード、report.json を保存します。出力先全体を非公開で保持し、実行物の独立コピー・コマンドログとともに別途照合してください。失敗・中断時も既存の証拠を上書きせず当回の pgdata とブラウザ・サーバーの停止、子・待受の残存を確認します。アーカイブや private URL を公開しないでください。
