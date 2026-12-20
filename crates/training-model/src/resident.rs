@@ -1,4 +1,5 @@
 //! Single-pass research architecture using the frozen full C-030 feature vector.
+pub mod body_delta;
 #[cfg(feature = "wgpu")]
 pub mod gpu;
 use super::*;
