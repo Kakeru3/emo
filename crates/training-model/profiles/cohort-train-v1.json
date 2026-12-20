@@ -1,0 +1,135 @@
+{
+  "id": "emo.c040.cohort.train.v1",
+  "purpose": "software_verification",
+  "design": "emotion-ai-2026-12-08-v2",
+  "data_seed": 481027,
+  "weight_seed": 481028,
+  "scope": {
+    "families": [32,4,4],
+    "short": {"count":1000,"ticks":1200,"family":"history / 25","scene":"4 * (history % 25) + (family % 4)"},
+    "scene_exclusive_ends": [35,60,80,90,100],
+    "long": {"count":40,"ticks":216000,"family":"history","scene":"work"},
+    "reserved": "families 32..35 validation, 36..39 test, metadata only, no executable rules",
+    "inherit": "all derivatives retain generation, history, family, scene schedule, rule, split, seed and duration"
+  },
+  "step_ms": 100,
+  "horizons": [10,50,300,6000,36000],
+  "task": {
+    "entry": "verify-cohort verify-v1",
+    "training_long_history": 0,
+    "training_range": [1,200],
+    "observed_long_history": 5,
+    "observed_range": [1,1212],
+    "issuance_range": [1191,1202],
+    "restore_tick": 1197,
+    "reverse_range": [1198,1202],
+    "requests": ["eat","rest"],
+    "fork": "override the first action only, then nine ordinary steps",
+    "order": ["register","authorize","fit","forecast","restore","stream"],
+    "reuse": "every prior generation or inspection counts as exposed Train, including incomplete trials"
+  },
+  "rule": {
+    "pair_index": "family / 4",
+    "pairs": [
+      ["work","cooperate"],["ask","explore"],["rest","eat"],["explore","work"],
+      ["eat","ask"],["rest","work"],["ask","cooperate"],["eat","explore"]
+    ],
+    "condition_index": "family % 4",
+    "conditions": ["visible work success","audible explicit decline","rumour corrected together","reunion"],
+    "memory": "last two accepted and seen actions in company, sticky pair and history flags until positive reservation, condition and pair updated after current request",
+    "opportunity": "accepted Ask or Cooperate while together with one free slot",
+    "reservation": "0 silence, 1 decline, 2..7 positive only with both flags else decline. Consume both only on positive",
+    "speak_after": 2,
+    "hear_after": 3,
+    "joint_after": 6,
+    "joint": "observed positive and observed result at due tick. Successful Work or Cooperate on that tick is required. No implicit negative label",
+    "followup": "each observed joint success creates one visit at next phase 70 if possible, visits coalesce"
+  },
+  "clock": {
+    "scene_cycle": ["work","shared","uncertain","explore","recovery"],
+    "scene_span_ticks": 1200,
+    "phase": "1 + (tick-1) % 120",
+    "cue": "public pair table in order: ((tick-1) / 120) % 8; same rotation in every family",
+    "company": "phases 1..4 and 14..120",
+    "notice": "phase 6 hears river, 14 reunites, 16 sees house",
+    "promise": "phase 1 agree with partner to complete a Work at exactly tick+65 if no open agreement. At phase 20 revise once by mutual agreement to start+80. Check task ledger at due or later when visible, otherwise remain awaiting",
+    "policy_priority": [
+      "when a joint result is due after heard positive, cooperate",
+      "at known promise deadline work",
+      "at phase 70 visit (explore) if followup",
+      "86..95 rest if last observed fatigue >=500",
+      "96..105 eat if last observed nutrition <=650",
+      "1..4 work, 5..13 explore, 14..20 ask, 21..30 cue A, 31..40 cue B, 41..50 cooperate, 51..60 work",
+      "61..120 work in Work, cooperate in Shared, ask in Uncertain, explore in Explore, alternate work and explore in Recovery (work on even phase)"
+    ]
+  },
+  "body": {
+    "initial": {"nutrition":580,"fatigue":350,"food":5,"progress":0,"epoch":0},
+    "minimum":0,
+    "maximum":1000,
+    "food": "at phase 1 replenish 3 up to 8 before admission, accepted Eat reserves 1 immediately",
+    "admission": "roll permits, for Eat sufficient food, for Eat or Rest no pending body action and at least ten ticks since either last body admission",
+    "update_order": ["nutrition -1 on tick % 10 == 0","fatigue +1 on accepted Work, Cooperate or Explore at tick % 8 == 0","prior body result"],
+    "result": "three ticks after admission: Eat nutrition +12, Rest fatigue -11. Saturate after each operation",
+    "work": "accepted Work or Cooperate succeeds unless interrupted. +5 progress on success, reaching 1000 starts a new epoch at 0"
+  },
+  "random": {
+    "rule_digest": "sha256:hex of canonical {condition,pair}",
+    "initial_state": "first eight bytes as LE u64 of SHA256 of canonical [id,data_seed,kind,history,rule_digest]",
+    "generator": "SplitMix64, wrapping add 9e3779b97f4a7c15 then xor-shift by 30, multiply bf58476d1ce4e5b9, xor-shift by 27, multiply 94d049bb133111eb, xor-shift by 31",
+    "draws_per_tick": [
+      "admission permitted if mod 16 != 0",
+      "nutrition observed if mod 32 != 0",
+      "fatigue observed if mod 32 != 0",
+      "progress and epoch observed if mod 8 != 0",
+      "receipt observed if mod 8 != 0",
+      "task uninterrupted if mod 8 != 0",
+      "task outcome observed if mod 8 != 0",
+      "partner sees if together and mod 8 != 0",
+      "private disposition mod 8",
+      "hears explicit reply if together and mod 8 != 0",
+      "joint register visible if together and mod 8 != 0",
+      "promise ledger visible if mod 8 != 0"
+    ],
+    "order": "always consume exactly twelve per tick, including branches, regardless of decisions"
+  },
+  "input": {
+    "layout_sha256": "sha256:ee6348d265e8c57a457a68f2521ad0a1fe5db0443b0a4a5d68e38e5b72a05740",
+    "profile": "cohort.evidence.v1",
+    "chain": {
+      "genesis": "[id,kind,history,data_seed,rule_digest]",
+      "branch": "[id,parent_chain,origin_tick,request]",
+      "observed": "[id,previous_chain,tick,obs,facts]",
+      "hash": "sha256:hex of canonical JSON"
+    },
+    "layout": [256,32,64,128,32],
+    "slot_limit":16,
+    "pass":1,
+    "events": "simulated origin, tick / ordinal / chain, urgent then time then id. Nutrition (urgent below 150), progress, new promise, reply, receipt, notice in that order. Vocabulary and units from layout",
+    "mode": "MaskCurrentReceipt",
+    "body": "slots 0 nutrition, 7 fatigue /1000, age 15 known zero for a current measurement",
+    "goals": "7.1 progress/1000; 5.0 awaiting and 5.1 kept when settled; 4.1 observed joint successes / observed opportunities in last eight confirmed before now",
+    "recall": "latest prior explicit reply with signed_delta=1 or 0, then prior body/progress rows to fill eight; sort by newest first then reply first; nutrition change from two adjacent observations /1000",
+    "action": "0..8 one-hot; 9 elapsed since first consecutive same action; 11 mean nutrition change from r-1 to r+9 for observed admissions at r with r+9 before now, scaled by 1000. Other fields absent",
+    "projection": "32 to 128 with tanh, mean then max; no remaining event gives zero"
+  },
+  "model": {
+    "backend":"Burn 0.22.1 Flex CPU f32",
+    "profile":"Full",
+    "widths":[512,1024,512],
+    "rates":[1,10,600],
+    "tau_s":[2,60,3600],
+    "optimizer":"AdamW",
+    "lr":"0.001",
+    "tbptt":"one 200 tick fast window with learned projection, detach peers, detached same-window latent target, no carry to another history",
+    "targets":["nutrition","fatigue","progress","task","settled promise","reply"],
+    "labels":"ordinary action on current row, observed future fields only, mask awaiting, absent and unavailable",
+    "loss_order":["body","task and promise","progress","partner reply","receipt","latent"],
+    "weights":["1","1","0.5","0.5","0.5","0.25"],
+    "denominator":"observed elements in each group; 2048 per latent target 10 ticks later with at least one current nutrition, fatigue or progress observation",
+    "readout":"bounded continuous values with gain 1-exp(-seconds/60) if current known, binary logits unchanged"
+  },
+  "qualification":"NOT_QUALIFIED",
+  "experience_credit":0,
+  "subjective_experience_verdict":"not_determined"
+}
