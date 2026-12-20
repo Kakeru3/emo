@@ -6,6 +6,7 @@ use super::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
 mod execution;
 mod review;
@@ -469,6 +470,21 @@ impl Clock {
     /// Checks and stages the whole batch. A failed attempt never publishes a
     /// record, comparison, trial, clock tick, or change to the deduplication sets.
     pub fn apply(&mut self, input: Cycle) -> Result<&Frame> {
+        self.apply_inner(input, None)
+    }
+
+    /// As for apply, also reporting entry into comparison on this attempt only.
+    /// An error after entry keeps the timestamp even though no frame commits.
+    pub fn apply_timed(&mut self, input: Cycle, started: &mut Option<Instant>) -> Result<&Frame> {
+        *started = None;
+        self.apply_inner(input, Some(started))
+    }
+
+    fn apply_inner(
+        &mut self,
+        input: Cycle,
+        started: Option<&mut Option<Instant>>,
+    ) -> Result<&Frame> {
         let now = self.next_point(input.current.at.world_ms)?;
         if input.expected != self.position.head
             || input.current.at != now
@@ -491,7 +507,7 @@ impl Clock {
             after.next_periodic_ai_ms = increment(now.ai_ms, PERIOD_MS)?;
         }
         let receipts = memory.receive(self, &input, &mut after, &mut reasons)?;
-        let (dispositions, review) = memory.evaluate(self, &input, &mut after, reasons)?;
+        let (dispositions, review) = memory.evaluate(self, &input, &mut after, reasons, started)?;
         self.history.push(Frame {
             input,
             receipts,

@@ -176,6 +176,7 @@ impl Memory {
         input: &Cycle,
         after: &mut Position,
         mut reasons: Vec<Reason>,
+        started: Option<&mut Option<Instant>>,
     ) -> Result<(BTreeMap<String, Disposition>, Option<Decision>)> {
         self.check_context(input)?;
         if let Some(selected) = &after.selected
@@ -203,6 +204,9 @@ impl Memory {
         }
         if reasons.is_empty() {
             return Ok((dispositions, None));
+        }
+        if let Some(stamp) = started {
+            *stamp = Some(Instant::now());
         }
         let decision = self.compare(input, after, &clock.setup.config, reasons, &forecasts)?;
         for f in &input.forecasts {
