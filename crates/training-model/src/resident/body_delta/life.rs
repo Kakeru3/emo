@@ -121,6 +121,19 @@ pub struct Life<'p> {
 }
 
 impl<'p> Life<'p> {
+    pub(in crate::resident) fn state(&self) -> (crate::SavedForward, u64, u64) {
+        (
+            self.forward.save(),
+            self.stream.consumed(),
+            self.world.tick(),
+        )
+    }
+
+    pub(in crate::resident) fn present(&self) -> Result<(&Observation, &str)> {
+        let current = self.current.as_ref().ok_or("未観測の起点")?;
+        Ok((&current.input, &current.source_sha256))
+    }
+
     pub fn new(parent: &'p Parent, spec: Spec) -> Result<Self> {
         check_spec(spec)?;
         Ok(Self {

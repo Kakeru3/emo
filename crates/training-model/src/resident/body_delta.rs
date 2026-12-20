@@ -24,6 +24,18 @@ const WIDTH: usize = 2064;
 const HIDDEN: usize = 2048;
 type Features = Box<[f32; WIDTH]>;
 
+impl Parent {
+    pub(super) fn frozen_model(&self) -> &crate::Model {
+        &self.model
+    }
+}
+
+impl Prediction {
+    pub(super) fn features(&self) -> &[f32; WIDTH] {
+        &self.features
+    }
+}
+
 fn body(input: &Observation) -> Body {
     [input.nutrition, input.fatigue]
 }

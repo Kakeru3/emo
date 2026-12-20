@@ -498,8 +498,40 @@ impl Registration {
         &self,
         root: &Path,
         issued: &Receipts,
-        mut retain: impl FnMut(&Receipts) -> Result<()>,
+        retain: impl FnMut(&Receipts) -> Result<()>,
     ) -> Result<Evidence> {
+        Ok(self.train_windows(root, issued, retain)?.0)
+    }
+
+    /// Only the live inference copy used for the final probe can cross this
+    /// boundary. No recovered copy is returned, even during seal validation.
+    pub(in crate::resident) fn train_designated(
+        &self,
+        root: &Path,
+        issued: &Receipts,
+        mut retain: impl FnMut(&Receipts) -> Result<()>,
+    ) -> Result<Frozen> {
+        if self.series != Series::A {
+            return Err("only A can release a live model".into());
+        }
+        let (evidence, current, live) = self.train_windows(root, issued, &mut retain)?;
+        let model = live.ok_or("missing final live model")?;
+        let receipts = self.seal(root, &current)?;
+        retain(&receipts)?;
+        Ok(Frozen {
+            model,
+            registration: self.clone(),
+            receipts,
+            evidence,
+        })
+    }
+
+    fn train_windows(
+        &self,
+        root: &Path,
+        issued: &Receipts,
+        mut retain: impl FnMut(&Receipts) -> Result<()>,
+    ) -> Result<(Evidence, Receipts, Option<Model>)> {
         issued.validate()?;
         let start = issued.windows.len();
         if issued.seal.is_some()
@@ -525,18 +557,22 @@ impl Registration {
             start + 1
         };
         let mut current = issued.clone();
+        let mut live = None;
         for i in start..end {
             let update = run.state.advance(&execution.device, (i * ROWS) as u64)?;
+            if i + 1 == WINDOWS {
+                live = Some(run.state.model.valid());
+            }
             let (next, window) = self.publish_window(root, &current, &run, &update, &execution)?;
             retain(&next)?;
             // Keep the live forward, source, model and optimizer for continuous A.
             run.evidence.windows.push(window);
             current = next;
         }
-        if end == WINDOWS {
-            run.evidence.probe = Some(learning::probe(self, &run.state.model.valid())?);
+        if let Some(model) = &live {
+            run.evidence.probe = Some(learning::probe(self, model)?);
         }
-        Ok(run.evidence)
+        Ok((run.evidence, current, live))
     }
 
     /// Seal once after validating both windows. No optimizer step is performed.
